@@ -60,7 +60,7 @@ input{width:100%;background:var(--surface-2);border:1px solid var(--line);border
     <a href="/app.html" class="navlink" id="volverSystem" style="display:none;border:1px solid var(--line);border-radius:8px;justify-content:center">← Volver a System</a>
     <div style="display:flex;flex-direction:column;gap:2px" id="navLinks">
       <a href="#" class="navlink" id="navHoy">Hoy</a>
-      <span class="navlink" style="opacity:.4;cursor:default">Turnos</span>
+      <a href="#" class="navlink" id="navTurnos">Turnos</a>
       <a href="#" class="navlink active" id="navServicios">Servicios</a>
       <span class="navlink" style="opacity:.4;cursor:default">Caja</span>
       <span class="navlink" style="opacity:.4;cursor:default">Pauta</span>
@@ -166,6 +166,7 @@ async function resolverCliente() {
     clientId = uc.client_id;
   }
   $('navHoy').href = `/cliente.html?client=${clientId}`;
+  $('navTurnos').href = `/turnos.html?client=${clientId}`;
 }
 
 function precioFinal(precio, descuentoPct) {

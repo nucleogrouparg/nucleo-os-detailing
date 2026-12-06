@@ -58,7 +58,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
     <a href="/app.html" class="navlink" id="volverSystem" style="display:none;border:1px solid var(--line);border-radius:8px;justify-content:center">← Volver a System</a>
     <div style="display:flex;flex-direction:column;gap:2px">
       <a href="#" class="navlink active">Hoy</a>
-      <span class="navlink" style="opacity:.4;cursor:default">Turnos</span>
+      <a href="#" class="navlink" id="navTurnos">Turnos</a>
       <a href="#" class="navlink" id="navServicios">Servicios</a>
       <span class="navlink" style="opacity:.4;cursor:default">Caja</span>
       <span class="navlink" style="opacity:.4;cursor:default">Pauta</span>
@@ -96,6 +96,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 <div class="overlay" id="overlayTurno">
   <div class="modal">
     <h3 id="tTitulo">Nuevo turno</h3>
+    <div id="tSaldoInfo" style="display:none;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px;gap:16px"></div>
     <div style="display:flex;gap:10px">
       <div class="field" style="flex:1">
         <label>Teléfono (completo o últimos 4)</label>
@@ -224,6 +225,7 @@ async function resolverCliente() {
     clientId = uc.client_id;
   }
   $('navServicios').href = `/servicios.html?client=${clientId}`;
+  $('navTurnos').href = `/turnos.html?client=${clientId}`;
 }
 
 function fechaHoy() {
@@ -270,7 +272,7 @@ async function cargarTodo() {
         <div style="font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
         <div style="flex:1;min-width:160px">
           <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
-          <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''} ${t.crm_leads ? '· ' + (t.crm_leads.nombre || t.crm_leads.telefono || '') : ''}</div>
+          <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''}${t.crm_leads ? ' · ' + [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : ''}</div>
         </div>
         ${vinculoPill}
         <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
@@ -323,7 +325,14 @@ function abrirTurno(turno) {
     $('tSena').value = '';
     const local = new Date(turno.fecha_hora);
     $('tFecha').value = new Date(local - local.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const acordado = turno.saldo ? turno.saldo.precio_acordado : turno.precio_acordado;
+    const pagado = turno.saldo ? turno.saldo.pagado : 0;
+    const restante = turno.saldo ? turno.saldo.saldo : turno.precio_acordado;
+    const col = (lbl, val) => `<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:15px">${money(val)}</div></div>`;
+    $('tSaldoInfo').style.display = 'flex';
+    $('tSaldoInfo').innerHTML = col('Acordado', acordado) + col('Señado', pagado) + col('Restante', restante);
   } else {
+    $('tSaldoInfo').style.display = 'none';
     $('tTelefono').value = ''; $('tNombre').value = ''; $('tSena').value = '';
     const ahora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     $('tFecha').value = ahora;
