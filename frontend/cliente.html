@@ -58,6 +58,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
     <div style="display:flex;flex-direction:column;gap:2px">
       <a href="#" class="navlink active">Hoy</a>
       <span class="navlink" style="opacity:.4;cursor:default">Turnos</span>
+      <a href="#" class="navlink" id="navServicios">Servicios</a>
       <span class="navlink" style="opacity:.4;cursor:default">Caja</span>
       <span class="navlink" style="opacity:.4;cursor:default">Pauta</span>
       <span class="navlink" style="opacity:.4;cursor:default">Landing</span>
@@ -207,6 +208,7 @@ async function resolverCliente() {
     if (!uc) throw new Error('Tu usuario todavía no tiene un cliente asignado. Pedile a un admin que te lo asigne.');
     clientId = uc.client_id;
   }
+  $('navServicios').href = `/servicios.html?client=${clientId}`;
 }
 
 function fechaHoy() {
@@ -267,9 +269,13 @@ function parseCliente(texto) {
 }
 
 // ---- modal turno ----
+function precioFinal(precio, descuentoPct) {
+  if (precio == null) return null;
+  return Math.round(precio * (1 - (descuentoPct || 0) / 100));
+}
 function abrirTurno() {
   $('tErr').textContent = '';
-  $('tServicio').innerHTML = servicios.map((s) => `<option value="${s.id}">${s.nombre}</option>`).join('');
+  $('tServicio').innerHTML = servicios.map((s) => `<option value="${s.id}">${s.nombre}${s.descuento_pct > 0 ? ' (-' + s.descuento_pct + '%)' : ''}</option>`).join('');
   const ahora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   $('tFecha').value = ahora;
   actualizarPrecio();
@@ -280,7 +286,7 @@ function actualizarPrecio() {
   if (!serv) return;
   const tipo = $('tVehiculo').value;
   const precio = tipo === 'camioneta' ? serv.precio_camioneta : serv.precio_auto;
-  $('tPrecio').value = precio != null ? precio : '';
+  $('tPrecio').value = precio != null ? precioFinal(precio, serv.descuento_pct) : '';
 }
 $('btnTurno').addEventListener('click', abrirTurno);
 $('tCancelar').addEventListener('click', () => $('overlayTurno').classList.remove('open'));

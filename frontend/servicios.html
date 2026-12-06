@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Servicios</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#09090f; --surface:#13131d; --surface-2:#191924; --line:#26263a; --fg:#f1f0f7; --muted:#8f8ea8;
+  --accent:#b24bf3; --accent-2:#ec4899; --good:#34d399; --warn:#f5b64c; --off:#5c5b70;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
+.wrap{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.good{color:var(--good);background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3)}
+.pill.warn{color:var(--warn);background:rgba(245,182,76,.12);border-color:rgba(245,182,76,.3)}
+.pill.off{color:var(--muted);background:var(--surface-2)}
+nav.side{flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
+.navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
+.navlink.active{background:var(--surface-2);color:var(--fg);font-weight:600}
+main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid transparent;cursor:pointer}
+.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+.btn.small{padding:5px 10px;font-size:12px}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:0 10px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+.scrollx{overflow-x:auto}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:12px}
+.checkfield{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:var(--fg)}
+.checkfield input{width:auto}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+.old{text-decoration:line-through;color:var(--off);font-size:11px;margin-right:6px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="side">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none"></div>
+      <div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px" id="clienteNombre">Panel</div>
+        <div style="font-size:11px;color:var(--muted)">Panel del cliente</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:2px" id="navLinks">
+      <a href="#" class="navlink" id="navHoy">Hoy</a>
+      <span class="navlink" style="opacity:.4;cursor:default">Turnos</span>
+      <a href="#" class="navlink active" id="navServicios">Servicios</a>
+      <span class="navlink" style="opacity:.4;cursor:default">Caja</span>
+      <span class="navlink" style="opacity:.4;cursor:default">Pauta</span>
+      <span class="navlink" style="opacity:.4;cursor:default">Landing</span>
+    </div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;color:var(--off)">Solo ve sus propios datos</div>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <main>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h1 style="font-size:24px">Servicios</h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px">Lo que se carga acá es lo que se precarga al reservar un turno y lo que va a mostrar la landing.</p>
+      </div>
+      <button class="btn primary" id="btnNuevo" type="button">+ Nuevo servicio</button>
+    </div>
+
+    <div class="card">
+      <div class="scrollx">
+      <table>
+        <tr><th>Servicio</th><th>Precio auto</th><th>Precio camioneta</th><th>Descuento</th><th>Duración</th><th>Seña</th><th>Estado</th><th></th></tr>
+        <tbody id="filas"><tr><td colspan="8" style="color:var(--muted)">Cargando…</td></tr></tbody>
+      </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="modalTitulo" style="margin-bottom:16px">Nuevo servicio</h3>
+    <input type="hidden" id="sId">
+    <div class="field"><label>Nombre</label><input id="sNombre"></div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1"><label>Precio auto</label><input id="sPrecioAuto" type="number"></div>
+      <div class="field" style="flex:1"><label>Precio camioneta</label><input id="sPrecioCamioneta" type="number"></div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1"><label>Descuento %</label><input id="sDescuento" type="number" min="0" max="100" value="0"></div>
+      <div class="field" style="flex:1"><label>Duración (min)</label><input id="sDuracion" type="number" value="60"></div>
+    </div>
+    <div class="checkfield"><input type="checkbox" id="sSena" checked><label style="margin:0" for="sSena">Pide seña</label></div>
+    <div class="checkfield"><input type="checkbox" id="sActivo" checked><label style="margin:0" for="sActivo">Activo (visible en la landing y al cargar turno)</label></div>
+    <div class="err" id="sErr"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn primary" id="sGuardar" type="button" style="flex:1">Guardar</button>
+      <button class="btn ghost" id="sCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try { await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } }); } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+async function api(path, opts = {}) {
+  const res = await fetch(`/api/${path}`, {
+    method: opts.method || 'GET',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+const money = (n) => n == null ? 'A consultar' : '$' + Number(n).toLocaleString('es-AR');
+
+let clientId = null;
+
+async function resolverCliente() {
+  const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
+  if (perfil.role === 'admin') {
+    clientId = new URLSearchParams(location.search).get('client');
+    if (!clientId) throw new Error('Falta ?client= en la URL.');
+  } else {
+    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+    if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
+    clientId = uc.client_id;
+  }
+  $('navHoy').href = `/cliente.html?client=${clientId}`;
+}
+
+function precioFinal(precio, descuentoPct) {
+  if (precio == null) return null;
+  return Math.round(precio * (1 - (descuentoPct || 0) / 100));
+}
+
+let servicios = [];
+
+async function cargar() {
+  const cliente = await sb(`clients?id=eq.${clientId}&select=nombre`);
+  $('clienteNombre').textContent = cliente[0] ? cliente[0].nombre : 'Panel';
+  servicios = await api(`servicios?clientId=${clientId}`);
+  $('filas').innerHTML = servicios.length ? servicios.map((s) => {
+    const fAuto = precioFinal(s.precio_auto, s.descuento_pct);
+    const fCam = precioFinal(s.precio_camioneta, s.descuento_pct);
+    return `
+      <tr>
+        <td style="font-family:'Space Grotesk',sans-serif">${s.nombre}</td>
+        <td>${s.descuento_pct > 0 ? `<span class="old">${money(s.precio_auto)}</span>${money(fAuto)}` : money(s.precio_auto)}</td>
+        <td>${s.descuento_pct > 0 ? `<span class="old">${money(s.precio_camioneta)}</span>${money(fCam)}` : money(s.precio_camioneta)}</td>
+        <td>${s.descuento_pct > 0 ? s.descuento_pct + '%' : '—'}</td>
+        <td>${s.duracion_min} min</td>
+        <td>${s.requiere_sena ? '<span class="pill good"><i></i>Sí</span>' : '<span class="pill off"><i></i>No</span>'}</td>
+        <td>${s.activo ? '<span class="pill good"><i></i>Activo</span>' : '<span class="pill off"><i></i>Pausado</span>'}</td>
+        <td><button class="btn ghost small" type="button" onclick="editar('${s.id}')">Editar</button></td>
+      </tr>`;
+  }).join('') : `<tr><td colspan="8" style="color:var(--muted)">Todavía no hay servicios cargados.</td></tr>`;
+}
+
+function abrirModal(servicio) {
+  $('sErr').textContent = '';
+  $('modalTitulo').textContent = servicio ? 'Editar servicio' : 'Nuevo servicio';
+  $('sId').value = servicio ? servicio.id : '';
+  $('sNombre').value = servicio ? servicio.nombre : '';
+  $('sPrecioAuto').value = servicio && servicio.precio_auto != null ? servicio.precio_auto : '';
+  $('sPrecioCamioneta').value = servicio && servicio.precio_camioneta != null ? servicio.precio_camioneta : '';
+  $('sDescuento').value = servicio ? servicio.descuento_pct : 0;
+  $('sDuracion').value = servicio ? servicio.duracion_min : 60;
+  $('sSena').checked = servicio ? servicio.requiere_sena : true;
+  $('sActivo').checked = servicio ? servicio.activo : true;
+  $('overlay').classList.add('open');
+}
+window.editar = (id) => abrirModal(servicios.find((s) => s.id === id));
+
+$('btnNuevo').addEventListener('click', () => abrirModal(null));
+$('sCancelar').addEventListener('click', () => $('overlay').classList.remove('open'));
+$('sGuardar').addEventListener('click', async () => {
+  $('sErr').textContent = '';
+  const body = {
+    clientId,
+    nombre: $('sNombre').value.trim(),
+    precioAuto: $('sPrecioAuto').value === '' ? null : Number($('sPrecioAuto').value),
+    precioCamioneta: $('sPrecioCamioneta').value === '' ? null : Number($('sPrecioCamioneta').value),
+    descuentoPct: Number($('sDescuento').value || 0),
+    duracionMin: Number($('sDuracion').value || 60),
+    requiereSena: $('sSena').checked,
+    activo: $('sActivo').checked,
+  };
+  if (!body.nombre) { $('sErr').textContent = 'Falta el nombre.'; return; }
+  try {
+    const id = $('sId').value;
+    if (id) await api(`servicios?id=${id}`, { method: 'PATCH', body });
+    else await api('servicios', { method: 'POST', body });
+    $('overlay').classList.remove('open');
+    await cargar();
+  } catch (err) {
+    $('sErr').textContent = err.message;
+  }
+});
+
+(async () => {
+  try {
+    await resolverCliente();
+    await cargar();
+  } catch (err) {
+    $('filas').innerHTML = `<tr><td colspan="8" style="color:var(--warn)">${err.message}</td></tr>`;
+  }
+})();
+</script>
+</body>
+</html>
