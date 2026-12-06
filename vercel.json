@@ -10,10 +10,6 @@
   "rewrites": [
     { "source": "/((?!api/|frontend/).*)", "destination": "/frontend/$1" }
   ],
-  "functions": {
-    "api/cron-aviso-diario.js": { "maxDuration": 60 }
-  },
-  "crons": [
-    { "path": "/api/cron-aviso-diario", "schedule": "0 21 * * *" }
-  ]
+  "buildCommand": "node scripts/build-vercel.js",
+  "outputDirectory": "."
 }

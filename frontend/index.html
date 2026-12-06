@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Ingreso</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#09090f; --surface:#13131d; --line:#26263a; --fg:#f1f0f7; --muted:#8f8ea8;
+  --accent:#b24bf3; --accent-2:#ec4899; --danger:#f5b64c;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif;padding:24px}
+.card{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:32px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:24px}
+.brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent-2),var(--accent))}
+.brand b{font-family:'Space Grotesk',sans-serif;font-size:15px}
+.brand span{color:var(--muted);font-size:12px;display:block}
+.tabs{display:flex;gap:4px;background:#191924;border-radius:10px;padding:3px;margin-bottom:20px}
+.tabs button{flex:1;padding:8px;border:none;border-radius:8px;background:transparent;color:var(--muted);font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;cursor:pointer}
+.tabs button.active{background:var(--surface);color:var(--fg)}
+h1{font-size:19px;margin:0 0 4px}
+p.sub{color:var(--muted);font-size:13px;margin:0 0 20px}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+.field{margin-bottom:14px}
+input{width:100%;background:#191924;border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:10px 12px;font-size:14px;font-family:'Inter',sans-serif}
+input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button[type=submit]{width:100%;margin-top:6px;background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff;border:none;border-radius:9px;padding:11px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;cursor:pointer}
+button[type=submit]:disabled{opacity:.6;cursor:default}
+.msg{margin-top:14px;font-size:13px;min-height:18px}
+.msg.error{color:var(--danger)}
+.msg.success{color:#34d399}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="brand">
+    <div class="mark"></div>
+    <div><b>Nucleo OS Detailing</b><span>Sistema propio de Núcleo</span></div>
+  </div>
+
+  <div class="tabs">
+    <button class="active" data-mode="login" type="button">Ingresar</button>
+    <button data-mode="signup" type="button">Crear cuenta</button>
+  </div>
+
+  <h1 id="title">Bienvenido de vuelta</h1>
+  <p class="sub" id="subtitle">Entrá con tu cuenta de Núcleo o de tu panel de cliente.</p>
+
+  <form id="authForm" autocomplete="on">
+    <div class="field" id="nameField" style="display:none">
+      <label>Nombre completo</label>
+      <input type="text" id="fullName" autocomplete="name">
+    </div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="email" autocomplete="email" required>
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <input type="password" id="password" autocomplete="current-password" required minlength="8">
+    </div>
+    <button type="submit" id="submitBtn">Ingresar →</button>
+  </form>
+
+  <div class="msg" id="msg"></div>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+
+const $ = (id) => document.getElementById(id);
+let mode = 'login';
+
+const tabs = document.querySelectorAll('.tabs button');
+const form = $('authForm'), submitBtn = $('submitBtn'), msg = $('msg');
+const title = $('title'), subtitle = $('subtitle'), nameField = $('nameField');
+
+function setMsg(text, type) { msg.textContent = text; msg.className = 'msg ' + (type || ''); }
+
+tabs.forEach((t) => t.addEventListener('click', () => {
+  tabs.forEach((x) => x.classList.remove('active'));
+  t.classList.add('active');
+  mode = t.dataset.mode;
+  setMsg('');
+  if (mode === 'login') {
+    title.textContent = 'Bienvenido de vuelta';
+    subtitle.textContent = 'Entrá con tu cuenta de Núcleo o de tu panel de cliente.';
+    submitBtn.textContent = 'Ingresar →';
+    nameField.style.display = 'none';
+  } else {
+    title.textContent = 'Crear cuenta';
+    subtitle.textContent = 'Si sos el primer usuario, pedile a un admin que te asigne tu cliente después.';
+    submitBtn.textContent = 'Crear cuenta →';
+    nameField.style.display = 'block';
+  }
+}));
+
+async function redirectByRole(session) {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${session.user?.id || ''}&select=role`, {
+      headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON },
+    });
+    const [perfil] = await r.json();
+    window.location.href = perfil && perfil.role === 'admin' ? '/app.html' : '/cliente.html';
+  } catch (e) {
+    window.location.href = '/app.html';
+  }
+}
+
+const saved = localStorage.getItem('sb_session');
+if (saved) {
+  try {
+    const s = JSON.parse(saved);
+    if (s && s.access_token && s.expires_at && s.expires_at * 1000 > Date.now()) {
+      if (!s.user || !s.user.id) {
+        fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { Authorization: `Bearer ${s.access_token}`, apikey: SUPABASE_ANON } })
+          .then((r) => r.json()).then((u) => redirectByRole({ ...s, user: u }));
+      } else {
+        redirectByRole(s);
+      }
+    }
+  } catch (e) {}
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  setMsg('');
+  submitBtn.disabled = true;
+  const email = $('email').value.trim();
+  const password = $('password').value;
+
+  try {
+    if (mode === 'signup') {
+      const fullName = $('fullName').value.trim();
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, data: { full_name: fullName || null } }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.msg || data.error_description || data.error || 'Error al crear cuenta');
+      if (data.access_token) {
+        localStorage.setItem('sb_session', JSON.stringify(data));
+        setMsg('Cuenta creada. Entrando…', 'success');
+        setTimeout(() => redirectByRole(data), 500);
+      } else {
+        setMsg('Cuenta creada. Si pide confirmar el email, revisá la casilla y después iniciá sesión.', 'success');
+        submitBtn.disabled = false;
+      }
+    } else {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error_description || data.msg || 'Email o contraseña incorrectos');
+      localStorage.setItem('sb_session', JSON.stringify(data));
+      setMsg('Entrando…', 'success');
+      setTimeout(() => redirectByRole(data), 300);
+    }
+  } catch (err) {
+    setMsg(err.message, 'error');
+    submitBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
