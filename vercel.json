@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "github": { "silent": true },
+  "headers": [
+    {
+      "source": "/(.*\\.html)",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }]
+    }
+  ],
+  "rewrites": [
+    { "source": "/((?!api/|frontend/).*)", "destination": "/frontend/$1" }
+  ],
+  "functions": {
+    "api/cron-aviso-diario.js": { "maxDuration": 60 }
+  },
+  "crons": [
+    { "path": "/api/cron-aviso-diario", "schedule": "0 21 * * *" }
+  ]
+}

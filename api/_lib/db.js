@@ -1,0 +1,67 @@
+// ============================================================
+// Helpers de acceso a Supabase (PostgREST + Auth) y chequeo de sesión.
+// Mismo patrón que ya usa Nucleo OS: fetch directo a /rest/v1, sin el
+// cliente @supabase/supabase-js en las funciones de API.
+// ============================================================
+
+const SUPABASE_URL         = process.env.SUPABASE_URL;
+const SUPABASE_ANON_KEY    = process.env.SUPABASE_ANON_KEY;
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
+
+const svc = () => ({
+  Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+  apikey: SUPABASE_SERVICE_KEY,
+  'Content-Type': 'application/json',
+});
+
+async function db(path, opts = {}) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    headers: { ...svc(), ...(opts.headers || {}) },
+    method: opts.method || 'GET',
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (!r.ok) throw new Error(`Supabase ${r.status} en ${path.split('?')[0]}: ${await r.text()}`);
+  const text = await r.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// Trae el usuario de la sesión (del header Authorization) y su perfil.
+// Lanza si no hay sesión válida o no hay perfil cargado.
+async function requireUser(req) {
+  const auth = req.headers.authorization || '';
+  if (!auth.startsWith('Bearer ')) {
+    const e = new Error('Falta sesión'); e.status = 401; throw e;
+  }
+  const uRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { Authorization: auth, apikey: SUPABASE_ANON_KEY },
+  });
+  if (!uRes.ok) { const e = new Error('Sesión inválida'); e.status = 401; throw e; }
+  const user = await uRes.json();
+  const perfil = (await db(`profiles?id=eq.${user.id}&select=id,role`))[0];
+  if (!perfil) { const e = new Error('Sin perfil'); e.status = 403; throw e; }
+  return { user, perfil };
+}
+
+async function requireAdmin(req) {
+  const { user, perfil } = await requireUser(req);
+  if (perfil.role !== 'admin') { const e = new Error('Solo Núcleo puede hacer esto'); e.status = 403; throw e; }
+  return { user, perfil };
+}
+
+// Confirma que el usuario (admin, o cliente con ese client_id asignado)
+// puede operar sobre este client_id.
+async function requireClientAccess(req, clientId) {
+  const { user, perfil } = await requireUser(req);
+  if (perfil.role === 'admin') return { user, perfil };
+  const asignado = (await db(`user_clients?user_id=eq.${user.id}&client_id=eq.${clientId}&select=client_id`))[0];
+  if (!asignado) { const e = new Error('No tenés acceso a este cliente'); e.status = 403; throw e; }
+  return { user, perfil };
+}
+
+function cors(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+}
+
+module.exports = { db, svc, requireUser, requireAdmin, requireClientAccess, cors };

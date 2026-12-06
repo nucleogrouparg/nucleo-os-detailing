@@ -1,0 +1,85 @@
+// ============================================================
+// GET  /api/turnos?clientId=&desde=&hasta=   → lista con saldo
+// POST /api/turnos                           → crea un turno
+//
+// Body de POST:
+//   { clientId, servicioId, fechaHora, vehiculo, precioAcordado, sena,
+//     origen, cliente: { telefonoCompleto?, ultimos4?, nombre? } }
+//
+// El formulario solo pide Precio acordado y Seña (opcional); Restante nunca
+// se tipea, sale de la vista turnos_saldo.
+// ============================================================
+
+const { db, cors, requireClientAccess } = require('./_lib/db');
+const { matchLead } = require('./_lib/telefono');
+const { saldoTurno, registrarIngreso } = require('./_lib/pagos');
+
+module.exports = async function handler(req, res) {
+  cors(res);
+  if (req.method === 'OPTIONS') return res.status(204).end();
+
+  try {
+    if (req.method === 'GET') {
+      const { clientId, desde, hasta } = req.query;
+      if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
+      await requireClientAccess(req, clientId);
+
+      const d0 = desde || new Date().toISOString().slice(0, 10);
+      const d1 = hasta || d0;
+      const turnos = await db(
+        `turnos?client_id=eq.${clientId}&fecha_hora=gte.${d0}&fecha_hora=lte.${d1}T23:59:59&order=fecha_hora.asc&select=*,client_services(nombre),crm_leads(nombre,telefono)`
+      );
+      const conSaldo = await Promise.all(
+        turnos.map(async (t) => ({ ...t, saldo: await saldoTurno(t.id) }))
+      );
+      return res.status(200).json(conSaldo);
+    }
+
+    if (req.method === 'POST') {
+      const { clientId, servicioId, fechaHora, vehiculo, precioAcordado, sena, origen, cliente } = req.body || {};
+      if (!clientId || !fechaHora || !precioAcordado) {
+        return res.status(400).json({ error: 'Faltan datos: clientId, fechaHora, precioAcordado' });
+      }
+      await requireClientAccess(req, clientId);
+
+      const { lead, tipo } = await matchLead(clientId, cliente || {});
+
+      const [turno] = await db('turnos', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: {
+          client_id: clientId,
+          servicio_id: servicioId || null,
+          crm_lead_id: lead ? lead.id : null,
+          fecha_hora: fechaHora,
+          vehiculo: vehiculo || {},
+          origen: origen || 'manual',
+          match_tipo: tipo,
+          precio_acordado: precioAcordado,
+        },
+      });
+
+      // Si llevaba lead pero el lead no había llegado a "turno" todavía, avanza la etapa.
+      if (lead && lead.etapa !== 'turno' && lead.etapa !== 'cliente') {
+        await db(`crm_leads?id=eq.${lead.id}`, { method: 'PATCH', body: { etapa: 'turno' } });
+      }
+
+      let saldo = null;
+      if (Number(sena) > 0) {
+        const r = await registrarIngreso({
+          clientId, leadId: lead ? lead.id : null, turnoId: turno.id,
+          monto: sena, categoria: 'seña', matchTipo: tipo,
+        });
+        saldo = r.saldo;
+      } else {
+        saldo = await saldoTurno(turno.id);
+      }
+
+      return res.status(201).json({ turno, lead, match_tipo: tipo, saldo });
+    }
+
+    return res.status(405).json({ error: 'Method not allowed' });
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
+};

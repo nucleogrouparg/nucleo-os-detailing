@@ -1,0 +1,10 @@
+{
+  "name": "nucleo-os-detailing",
+  "private": true,
+  "devDependencies": {
+    "pg": "^8.21.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.106.2"
+  }
+}
