@@ -75,7 +75,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       <a href="#" class="navlink" id="navHoy">Hoy</a>
       <a href="#" class="navlink active">Turnos</a>
       <a href="#" class="navlink" id="navServicios">Servicios</a>
-      <span class="navlink" style="opacity:.4;cursor:default">Caja</span>
+      <a href="#" class="navlink" id="navCaja">Caja</a>
       <span class="navlink" style="opacity:.4;cursor:default">Pauta</span>
       <span class="navlink" style="opacity:.4;cursor:default">Landing</span>
     </div>
@@ -222,6 +222,7 @@ async function resolverCliente() {
   }
   $('navHoy').href = `/cliente.html?client=${clientId}`;
   $('navServicios').href = `/servicios.html?client=${clientId}`;
+  $('navCaja').href = `/caja.html?client=${clientId}`;
   servicios = await sb(`client_services?client_id=eq.${clientId}&activo=eq.true&select=*`);
 }
 
@@ -292,7 +293,7 @@ async function cargarMes() {
       const serv = serviceById[t.servicio_id];
       const quien = t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : '';
       const etiqueta = [quien, serv ? serv.nombre : ''].filter(Boolean).join(' · ');
-      return `<div class="turno-mini" onclick="event.stopPropagation();editarTurno('${t.id}')"><b>${hora}</b> ${etiqueta || 'Turno'}</div>`;
+      return `<div class="turno-mini"><b>${hora}</b> ${etiqueta || 'Turno'}</div>`;
     }).join('');
     const mas = restantes > 0 ? `<div class="mas">+${restantes} más</div>` : '';
     const total = deEseDia.length ? `<div class="total-dia">${money(totalDia)}</div>` : '';

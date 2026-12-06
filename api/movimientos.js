@@ -49,6 +49,7 @@ module.exports = async function handler(req, res) {
       monto,
       categoria,
       matchTipo,
+      fecha,
     });
     return res.status(201).json({ ...resultado, lead, match_tipo: matchTipo });
   } catch (e) {

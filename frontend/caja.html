@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Caja</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#09090f; --surface:#13131d; --surface-2:#191924; --line:#26263a; --fg:#f1f0f7; --muted:#8f8ea8;
+  --accent:#b24bf3; --accent-2:#ec4899; --good:#34d399; --warn:#f5b64c; --off:#5c5b70;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
+.wrap{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.good{color:var(--good);background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3)}
+.pill.warn{color:var(--warn);background:rgba(245,182,76,.12);border-color:rgba(245,182,76,.3)}
+.pill.off{color:var(--muted);background:var(--surface-2)}
+nav.side{flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
+.navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
+.navlink.active{background:var(--surface-2);color:var(--fg);font-weight:600}
+main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi .val{font-family:'Space Grotesk',sans-serif;font-size:24px;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .val.good{color:var(--good)}
+.kpi .val.warn{color:var(--warn)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-of-type{border-top:none}
+.btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid transparent;cursor:pointer}
+.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+.btn.icon{padding:9px 13px}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px}
+.modal h3{font-size:16px;margin-bottom:16px}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="side">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none"></div>
+      <div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px" id="clienteNombre">Panel</div>
+        <div style="font-size:11px;color:var(--muted)">Panel del cliente</div>
+      </div>
+    </div>
+    <a href="/app.html" class="navlink" id="volverSystem" style="display:none;border:1px solid var(--line);border-radius:8px;justify-content:center">← Volver a System</a>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <a href="#" class="navlink" id="navHoy">Hoy</a>
+      <a href="#" class="navlink" id="navTurnos">Turnos</a>
+      <a href="#" class="navlink" id="navServicios">Servicios</a>
+      <a href="#" class="navlink active">Caja</a>
+      <span class="navlink" style="opacity:.4;cursor:default">Pauta</span>
+      <span class="navlink" style="opacity:.4;cursor:default">Landing</span>
+    </div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;color:var(--off)">Solo ve sus propios datos</div>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <main>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h1 style="font-size:24px">Caja</h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Cargando…</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn ghost icon" id="mesAnterior" type="button">←</button>
+        <div id="mesLabel" style="font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;min-width:150px;text-align:center;text-transform:capitalize"></div>
+        <button class="btn ghost icon" id="mesSiguiente" type="button">→</button>
+        <button class="btn ghost" id="irHoy" type="button">Hoy</button>
+        <button class="btn primary" id="btnIngreso" type="button">+ Ingreso</button>
+        <button class="btn ghost" id="btnGasto" type="button">+ Gasto</button>
+      </div>
+    </div>
+
+    <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px"></div>
+
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:4px">Movimientos del mes</h3>
+      <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+    </div>
+  </main>
+</div>
+
+<!-- modal: ingreso/gasto -->
+<div class="overlay" id="overlayMov">
+  <div class="modal">
+    <h3 id="movTitulo">Nuevo ingreso</h3>
+    <div class="field">
+      <label>Monto</label>
+      <input id="mMonto" type="number">
+    </div>
+    <div id="mClienteField" style="display:flex;gap:10px">
+      <div class="field" style="flex:1">
+        <label>Teléfono (completo o últimos 4)</label>
+        <input id="mTelefono" placeholder="1134829012 / 8472">
+      </div>
+      <div class="field" style="flex:1">
+        <label>Nombre</label>
+        <input id="mNombre" placeholder="Juan Pérez">
+      </div>
+    </div>
+    <div class="field">
+      <label>Categoría (opcional)</label>
+      <input id="mCategoria">
+    </div>
+    <div class="field">
+      <label>Fecha</label>
+      <input id="mFecha" type="date">
+    </div>
+    <div class="err" id="mErr"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn primary" id="mConfirmar" type="button" style="flex:1">Guardar</button>
+      <button class="btn ghost" id="mCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try { await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } }); } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+async function api(path, opts = {}) {
+  const res = await fetch(`/api/${path}`, {
+    method: opts.method || 'GET',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const fmtISO = (d) => d.toISOString().slice(0, 10);
+
+let clientId = null;
+let mesActual = new Date(); mesActual.setDate(1);
+
+async function resolverCliente() {
+  const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
+  if (perfil.role === 'admin') {
+    clientId = new URLSearchParams(location.search).get('client');
+    if (!clientId) throw new Error('Falta ?client= en la URL.');
+    $('volverSystem').style.display = 'flex';
+  } else {
+    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+    if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
+    clientId = uc.client_id;
+  }
+  $('navHoy').href = `/cliente.html?client=${clientId}`;
+  $('navTurnos').href = `/turnos.html?client=${clientId}`;
+  $('navServicios').href = `/servicios.html?client=${clientId}`;
+}
+
+// Matchea según lo más completo que haya: teléfono completo > últimos 4 > nombre.
+function datosCliente(telefono, nombre) {
+  const tel = (telefono || '').trim();
+  const soloDigitos = tel.replace(/\D/g, '');
+  const out = {};
+  if (soloDigitos.length >= 8) out.telefonoCompleto = soloDigitos;
+  else if (/^\d{4}$/.test(soloDigitos)) out.ultimos4 = soloDigitos;
+  if ((nombre || '').trim()) out.nombre = nombre.trim();
+  return out;
+}
+
+async function cargarMes() {
+  const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre`))[0];
+  $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
+
+  const anio = mesActual.getFullYear(), mes = mesActual.getMonth();
+  const primero = new Date(anio, mes, 1);
+  const ultimo = new Date(anio, mes + 1, 0);
+  $('mesLabel').textContent = primero.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+
+  const movimientos = await sb(
+    `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=*,crm_leads(nombre,telefono)&order=fecha.desc,created_at.desc`
+  );
+
+  const ingresos = movimientos.filter((m) => m.tipo === 'ingreso').reduce((a, m) => a + Number(m.monto), 0);
+  const gastos = movimientos.filter((m) => m.tipo === 'gasto').reduce((a, m) => a + Number(m.monto), 0);
+  const neto = ingresos - gastos;
+
+  $('subtitulo').textContent = `${movimientos.length} movimiento(s) este mes`;
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Ingresos del mes</div><div class="val good">${money(ingresos)}</div></div>
+    <div class="kpi"><div class="lbl">Gastos del mes</div><div class="val warn">${money(gastos)}</div></div>
+    <div class="kpi"><div class="lbl">Neto del mes</div><div class="val">${money(neto)}</div></div>
+  `;
+
+  $('lista').innerHTML = movimientos.length ? movimientos.map((m) => {
+    const fecha = new Date(m.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+    const quien = m.crm_leads ? [m.crm_leads.nombre, m.crm_leads.telefono].filter(Boolean).join(' · ') : '';
+    const vinculoPill = m.match_tipo === 'sin_vincular' && m.tipo === 'ingreso'
+      ? `<span class="pill warn"><i></i>Sin vincular</span>` : '';
+    return `
+      <div class="row">
+        <div style="font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;width:48px">${fecha}</div>
+        <span class="pill ${m.tipo === 'ingreso' ? 'good' : 'warn'}"><i></i>${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'}</span>
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:13px">${m.categoria || (m.tipo === 'ingreso' ? 'Cobro' : 'Gasto')}</div>
+          ${quien ? `<div style="font-size:12px;color:var(--muted)">${quien}</div>` : ''}
+        </div>
+        ${vinculoPill}
+        <div style="font-family:'Space Grotesk',sans-serif;font-size:14px;min-width:90px;text-align:right">${money(m.monto)}</div>
+      </div>`;
+  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay movimientos cargados este mes.</div>`;
+}
+
+// ---- modal ingreso/gasto ----
+let movTipo = 'ingreso';
+function abrirMov(tipo) {
+  movTipo = tipo;
+  $('movTitulo').textContent = tipo === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto';
+  $('mClienteField').style.display = tipo === 'ingreso' ? 'flex' : 'none';
+  $('mMonto').value = ''; $('mTelefono').value = ''; $('mNombre').value = ''; $('mCategoria').value = ''; $('mErr').textContent = '';
+  $('mFecha').value = new Date().toISOString().slice(0, 10);
+  $('overlayMov').classList.add('open');
+}
+$('btnIngreso').addEventListener('click', () => abrirMov('ingreso'));
+$('btnGasto').addEventListener('click', () => abrirMov('gasto'));
+$('mCancelar').addEventListener('click', () => $('overlayMov').classList.remove('open'));
+$('mConfirmar').addEventListener('click', async () => {
+  $('mErr').textContent = '';
+  try {
+    await api('movimientos', {
+      method: 'POST',
+      body: {
+        clientId,
+        tipo: movTipo,
+        monto: Number($('mMonto').value),
+        categoria: $('mCategoria').value || null,
+        fecha: $('mFecha').value || undefined,
+        cliente: movTipo === 'ingreso' ? datosCliente($('mTelefono').value, $('mNombre').value) : undefined,
+      },
+    });
+    $('overlayMov').classList.remove('open');
+    await cargarMes();
+  } catch (err) {
+    $('mErr').textContent = err.message;
+  }
+});
+
+function cambiarMes(delta) {
+  mesActual = new Date(mesActual.getFullYear(), mesActual.getMonth() + delta, 1);
+  cargarMes();
+}
+$('mesAnterior').addEventListener('click', () => cambiarMes(-1));
+$('mesSiguiente').addEventListener('click', () => cambiarMes(1));
+$('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.setDate(1); cargarMes(); });
+
+(async () => {
+  try {
+    await resolverCliente();
+    await cargarMes();
+  } catch (err) {
+    $('subtitulo').textContent = err.message;
+    $('lista').innerHTML = '';
+  }
+})();
+</script>
+</body>
+</html>
