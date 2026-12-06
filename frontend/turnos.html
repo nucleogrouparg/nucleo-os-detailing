@@ -24,6 +24,8 @@ nav.side{flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);paddi
 .navlink.active{background:var(--surface-2);color:var(--fg);font-weight:600}
 main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap;cursor:pointer}
+.row:first-of-type{border-top:none}
 .btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid transparent;cursor:pointer}
 .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff}
 .btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
@@ -106,6 +108,14 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
         <span><i style="background:var(--warn)"></i>Falta seña</span>
         <span><i style="background:var(--accent-2)"></i>3 o más turnos</span>
       </div>
+    </div>
+
+    <div class="card" id="diaPanel" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:10px;flex-wrap:wrap">
+        <h3 style="font-size:14px" id="diaPanelTitulo">Día</h3>
+        <button class="btn ghost" id="diaPanelNuevo" type="button">+ Turno este día</button>
+      </div>
+      <div id="diaPanelLista"></div>
     </div>
   </main>
 </div>
@@ -195,6 +205,8 @@ const fmtISO = (d) => d.toISOString().slice(0, 10);
 let clientId = null;
 let servicios = [];
 let turnosActuales = [];
+let porDiaCache = {};
+let diaSeleccionado = null;
 let mesActual = new Date(); mesActual.setDate(1);
 
 async function resolverCliente() {
@@ -256,6 +268,7 @@ async function cargarMes() {
     (porDia[key] = porDia[key] || []).push(t);
   });
   Object.values(porDia).forEach((arr) => arr.sort((a, b) => new Date(a.fecha_hora) - new Date(b.fecha_hora)));
+  porDiaCache = porDia;
 
   const hoyKey = fmtISO(new Date());
   const offsetInicio = (primero.getDay() + 6) % 7; // lunes = 0
@@ -277,7 +290,7 @@ async function cargarMes() {
     const lineas = visibles.map((t) => {
       const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
       const serv = serviceById[t.servicio_id];
-      const quien = t.crm_leads ? (t.crm_leads.nombre || t.crm_leads.telefono) : '';
+      const quien = t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : '';
       const etiqueta = [quien, serv ? serv.nombre : ''].filter(Boolean).join(' · ');
       return `<div class="turno-mini" onclick="event.stopPropagation();editarTurno('${t.id}')"><b>${hora}</b> ${etiqueta || 'Turno'}</div>`;
     }).join('');
@@ -285,16 +298,54 @@ async function cargarMes() {
     const total = deEseDia.length ? `<div class="total-dia">${money(totalDia)}</div>` : '';
 
     html += `
-      <div class="dia ${clase}" onclick="nuevoTurnoEnDia('${key}')">
+      <div class="dia ${clase}" onclick="seleccionarDia('${key}')">
         <div class="num${key === hoyKey ? ' hoy' : ''}">${d}</div>
         ${lineas}${mas}${total}
       </div>`;
   }
   $('grid').innerHTML = html;
+
+  if (diaSeleccionado) renderDiaPanel();
+}
+
+window.seleccionarDia = (key) => { diaSeleccionado = key; renderDiaPanel(); };
+function renderDiaPanel() {
+  const serviceById = Object.fromEntries(servicios.map((s) => [s.id, s]));
+  const turnos = porDiaCache[diaSeleccionado] || [];
+  const fechaFmt = new Date(diaSeleccionado + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('diaPanelTitulo').textContent = `${fechaFmt} · ${turnos.length} turno(s)`;
+  $('diaPanelNuevo').onclick = () => abrirTurno(null, diaSeleccionado);
+
+  const PAGO_LABEL = { sin_sena: 'Sin seña', senado: 'Señado', pagado: 'Pagado' };
+  const PAGO_CLASS = { sin_sena: 'off', senado: 'warn', pagado: 'good' };
+  const columna = (lbl, val) => `<div style="text-align:right;min-width:74px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:13px">${val}</div></div>`;
+
+  $('diaPanelLista').innerHTML = turnos.length ? turnos.map((t) => {
+    const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    const serv = serviceById[t.servicio_id];
+    const estado = t.saldo ? t.saldo.estado_pago : 'sin_sena';
+    const acordado = t.saldo ? t.saldo.precio_acordado : t.precio_acordado;
+    const pagado = t.saldo ? t.saldo.pagado : 0;
+    const restante = t.saldo ? t.saldo.saldo : t.precio_acordado;
+    const quien = t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : 'Sin datos';
+    return `
+      <div class="row" onclick="editarTurno('${t.id}')">
+        <div style="font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
+          <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''} · ${quien}</div>
+        </div>
+        <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
+        ${columna('Acordado', money(acordado))}
+        ${columna('Señado', money(pagado))}
+        ${columna('Restante', money(restante))}
+      </div>`;
+  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay turnos cargados para este día.</div>`;
+
+  $('diaPanel').style.display = 'block';
 }
 
 window.editarTurno = (id) => abrirTurno(turnosActuales.find((t) => t.id === id));
-window.nuevoTurnoEnDia = (fechaKey) => abrirTurno(null, fechaKey);
 
 let editandoId = null;
 function abrirTurno(turno, fechaPrevia) {
@@ -389,11 +440,13 @@ $('tEliminar').addEventListener('click', async () => {
 
 function cambiarMes(delta) {
   mesActual = new Date(mesActual.getFullYear(), mesActual.getMonth() + delta, 1);
+  diaSeleccionado = null;
+  $('diaPanel').style.display = 'none';
   cargarMes();
 }
 $('mesAnterior').addEventListener('click', () => cambiarMes(-1));
 $('mesSiguiente').addEventListener('click', () => cambiarMes(1));
-$('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.setDate(1); cargarMes(); });
+$('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.setDate(1); diaSeleccionado = null; $('diaPanel').style.display = 'none'; cargarMes(); });
 
 (async () => {
   try {
