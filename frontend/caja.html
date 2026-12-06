@@ -306,11 +306,20 @@ async function abrirEditarMov(id) {
     const opciones = await api(`turnos?clientId=${clientId}&pendientes=1`);
     if (m.turno_id && !opciones.find((t) => t.turno_id === m.turno_id)) {
       const [actual] = await api(`turnos?clientId=${clientId}&id=${m.turno_id}`);
-      if (actual) opciones.unshift({ turno_id: actual.id, fecha_hora: actual.fecha_hora, precio_acordado: actual.precio_acordado, saldo: actual.saldo ? actual.saldo.saldo : 0 });
+      if (actual) opciones.unshift({
+        turno_id: actual.id,
+        fecha_hora: actual.fecha_hora,
+        precio_acordado: actual.precio_acordado,
+        saldo: actual.saldo ? actual.saldo.saldo : 0,
+        servicio: actual.client_services ? actual.client_services.nombre : null,
+        vehiculo: (actual.vehiculo && actual.vehiculo.tipo) || null,
+        cliente: actual.crm_leads ? [actual.crm_leads.nombre, actual.crm_leads.telefono].filter(Boolean).join(' · ') : null,
+      });
     }
     $('mTurno').innerHTML += opciones.map((t) => {
       const f = new Date(t.fecha_hora).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' + new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-      return `<option value="${t.turno_id}">${f} — ${money(t.precio_acordado)} (resta ${money(t.saldo)})</option>`;
+      const detalle = [t.cliente, t.servicio, t.vehiculo].filter(Boolean).join(' · ');
+      return `<option value="${t.turno_id}">${f}${detalle ? ' — ' + detalle : ''} — ${money(t.precio_acordado)} (resta ${money(t.saldo)})</option>`;
     }).join('');
     $('mTurno').value = m.turno_id || '';
   } else {

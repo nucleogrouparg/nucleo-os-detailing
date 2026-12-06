@@ -35,12 +35,26 @@ module.exports = async function handler(req, res) {
       }
 
       // Turnos con saldo pendiente, para el selector de "vincular pago a turno"
-      // en Caja — no importa el mes, importa que falte cobrar.
+      // en Caja — con servicio/vehículo/cliente, para poder reconocer CUÁL es
+      // sin tener que adivinar solo por fecha y monto.
       if (pendientes) {
-        const rows = await db(
-          `turnos_saldo?client_id=eq.${clientId}&saldo=gt.0&order=fecha_hora.desc&limit=50&select=turno_id,fecha_hora,precio_acordado,saldo`
+        const turnos = await db(
+          `turnos?client_id=eq.${clientId}&order=fecha_hora.desc&limit=200&select=id,fecha_hora,precio_acordado,vehiculo,client_services(nombre),crm_leads(nombre,telefono)`
         );
-        return res.status(200).json(rows);
+        const conSaldo = await Promise.all(turnos.map(async (t) => ({ ...t, saldo: await saldoTurno(t.id) })));
+        const pendientes_ = conSaldo
+          .filter((t) => t.saldo && Number(t.saldo.saldo) > 0)
+          .slice(0, 50)
+          .map((t) => ({
+            turno_id: t.id,
+            fecha_hora: t.fecha_hora,
+            precio_acordado: t.precio_acordado,
+            saldo: t.saldo.saldo,
+            servicio: t.client_services ? t.client_services.nombre : null,
+            vehiculo: (t.vehiculo && t.vehiculo.tipo) || null,
+            cliente: t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : null,
+          }));
+        return res.status(200).json(pendientes_);
       }
 
       // Saldo puntual de una lista de turnos (Caja: cuánto resta de CADA
