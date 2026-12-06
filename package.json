@@ -2,7 +2,7 @@
   "name": "nucleo-os-detailing",
   "private": true,
   "scripts": {
-    "dev": "node --env-file=.env scripts/dev-server.js"
+    "dev": "PORT=5300 node --env-file=.env scripts/dev-server.js"
   },
   "devDependencies": {
     "pg": "^8.21.0"

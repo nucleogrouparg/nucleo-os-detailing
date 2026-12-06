@@ -31,7 +31,7 @@ La CLI de Vercel en esta máquina no tiene acceso al team donde vive el proyecto
 
 ```bash
 cp .env.example .env   # completar los 3 valores de Supabase
-npm run dev             # http://localhost:3000
+npm run dev             # http://localhost:5300
 ```
 
 `scripts/dev-server.js` sirve `frontend/` como estático (con el mismo reemplazo de
