@@ -63,10 +63,46 @@ function leerBody(req) {
   });
 }
 
+// Solo para desarrollo local, vive acá y no en api/ a propósito: así nunca
+// se deploya a Vercel. Fuerza la contraseña de un usuario a un valor fijo
+// usando el service role, para no pelearse con contraseñas reales/autofill
+// mientras se prueba localmente.
+const DEV_PASSWORD = 'DevLocal2026!';
+async function devLogin(req, res) {
+  const { email } = req.body || {};
+  if (!email) { res.status(400).json({ error: 'Falta email' }); return; }
+
+  const headers = {
+    Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}`,
+    apikey: process.env.SUPABASE_SERVICE_KEY,
+    'Content-Type': 'application/json',
+  };
+
+  const lista = await fetch(`${process.env.SUPABASE_URL}/auth/v1/admin/users?per_page=1000`, { headers });
+  const data = await lista.json();
+  const usuario = (data.users || []).find((u) => (u.email || '').toLowerCase() === email.toLowerCase());
+  if (!usuario) { res.status(404).json({ error: `No existe un usuario con ese email` }); return; }
+
+  const upd = await fetch(`${process.env.SUPABASE_URL}/auth/v1/admin/users/${usuario.id}`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ password: DEV_PASSWORD }),
+  });
+  if (!upd.ok) { res.status(500).json({ error: 'No se pudo fijar la contraseña de dev' }); return; }
+
+  res.status(200).json({ password: DEV_PASSWORD });
+}
+
 const server = http.createServer(async (req, res) => {
   const parsed = new URL(req.url, `http://localhost:${PORT}`);
   parsed.query = Object.fromEntries(parsed.searchParams);
   enriquecerRes(res);
+
+  if (parsed.pathname === '/api/dev-login' && req.method === 'POST') {
+    req.body = await leerBody(req);
+    try { await devLogin(req, res); } catch (e) { res.status(500).json({ error: e.message }); }
+    return;
+  }
 
   if (parsed.pathname.startsWith('/api/')) {
     const nombre = parsed.pathname.replace(/^\/api\//, '').replace(/\/$/, '');

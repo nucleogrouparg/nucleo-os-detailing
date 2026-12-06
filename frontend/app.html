@@ -141,6 +141,7 @@ function renderClientes(clientes) {
         <div><span style="color:var(--fg);font-family:'Space Grotesk',sans-serif">${c.turnos_hoy}</span> turnos hoy</div>
         <div><span style="color:var(--fg);font-family:'Space Grotesk',sans-serif">${money(c.saldo_pendiente)}</span> pendiente</div>
       </div>
+      <a href="/cliente.html?client=${c.id}" class="navlink" style="border:1px solid var(--line);border-radius:8px;justify-content:center;margin-top:4px">Ver panel →</a>
     </div>
   `).join('');
 }

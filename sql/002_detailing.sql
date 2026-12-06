@@ -110,11 +110,7 @@ alter table public.movimientos_negocio enable row level security;
 
 drop policy if exists "admin lee y escribe client_services" on public.client_services;
 create policy "admin lee y escribe client_services" on public.client_services
-  for all to authenticated using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  ) with check (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 drop policy if exists "cliente lee sus servicios" on public.client_services;
 create policy "cliente lee sus servicios" on public.client_services
   for select to authenticated using (
@@ -123,9 +119,7 @@ create policy "cliente lee sus servicios" on public.client_services
 
 drop policy if exists "admin lee todos los leads" on public.crm_leads;
 create policy "admin lee todos los leads" on public.crm_leads
-  for select to authenticated using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  for select to authenticated using (public.is_admin());
 drop policy if exists "cliente lee sus leads" on public.crm_leads;
 create policy "cliente lee sus leads" on public.crm_leads
   for select to authenticated using (
@@ -134,9 +128,7 @@ create policy "cliente lee sus leads" on public.crm_leads
 
 drop policy if exists "admin lee todos los turnos" on public.turnos;
 create policy "admin lee todos los turnos" on public.turnos
-  for select to authenticated using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  for select to authenticated using (public.is_admin());
 drop policy if exists "cliente lee sus turnos" on public.turnos;
 create policy "cliente lee sus turnos" on public.turnos
   for select to authenticated using (
@@ -145,9 +137,7 @@ create policy "cliente lee sus turnos" on public.turnos
 
 drop policy if exists "admin lee todos los movimientos" on public.movimientos_negocio;
 create policy "admin lee todos los movimientos" on public.movimientos_negocio
-  for select to authenticated using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  for select to authenticated using (public.is_admin());
 drop policy if exists "cliente lee sus movimientos" on public.movimientos_negocio;
 create policy "cliente lee sus movimientos" on public.movimientos_negocio
   for select to authenticated using (

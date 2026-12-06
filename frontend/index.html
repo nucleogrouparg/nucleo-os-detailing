@@ -66,6 +66,10 @@ button[type=submit]:disabled{opacity:.6;cursor:default}
   </form>
 
   <div class="msg" id="msg"></div>
+
+  <button type="button" id="devLoginBtn" style="display:none;margin-top:14px;background:var(--surface-2,#191924);border:1px dashed var(--line);color:var(--muted);width:100%;border-radius:9px;padding:9px;font-size:12px;cursor:pointer">
+    Entrar como admin (dev) →
+  </button>
 </div>
 
 <script>
@@ -152,22 +156,52 @@ form.addEventListener('submit', async (e) => {
         submitBtn.disabled = false;
       }
     } else {
-      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-        method: 'POST',
-        headers: { apikey: SUPABASE_ANON, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error_description || data.msg || 'Email o contraseña incorrectos');
-      localStorage.setItem('sb_session', JSON.stringify(data));
-      setMsg('Entrando…', 'success');
-      setTimeout(() => redirectByRole(data), 300);
+      await loginConPassword(email, password);
     }
   } catch (err) {
     setMsg(err.message, 'error');
     submitBtn.disabled = false;
   }
 });
+
+async function loginConPassword(email, password) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error_description || data.msg || 'Email o contraseña incorrectos');
+  localStorage.setItem('sb_session', JSON.stringify(data));
+  setMsg('Entrando…', 'success');
+  setTimeout(() => redirectByRole(data), 300);
+}
+
+// Botón de atajo solo en local: fuerza la contraseña vía /api/dev-login
+// (scripts/dev-server.js, nunca existe en producción) y entra directo.
+if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+  const devBtn = $('devLoginBtn');
+  devBtn.style.display = 'block';
+  devBtn.addEventListener('click', async () => {
+    const email = $('email').value.trim();
+    if (!email) { setMsg('Escribí el email arriba primero.', 'error'); return; }
+    devBtn.disabled = true;
+    setMsg('Entrando como admin (dev)…', 'success');
+    try {
+      const r = await fetch('/api/dev-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'No se pudo entrar');
+      await loginConPassword(email, data.password);
+    } catch (err) {
+      setMsg(err.message, 'error');
+      devBtn.disabled = false;
+    }
+  });
+}
 </script>
 </body>
 </html>

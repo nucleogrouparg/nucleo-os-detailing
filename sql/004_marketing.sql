@@ -23,11 +23,7 @@ alter table public.content_pieces enable row level security;
 
 drop policy if exists "admin maneja todas las piezas" on public.content_pieces;
 create policy "admin maneja todas las piezas" on public.content_pieces
-  for all to authenticated using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  ) with check (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "cliente ve sus piezas" on public.content_pieces;
 create policy "cliente ve sus piezas" on public.content_pieces

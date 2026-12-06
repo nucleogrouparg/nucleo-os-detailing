@@ -58,6 +58,25 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- ---------- RLS ----------
+--
+-- is_admin() existe para evitar recursión: una política de "profiles" que
+-- hace `select ... from profiles` DENTRO de su propia condición dispara
+-- "infinite recursion detected in policy for relation profiles", porque
+-- Postgres necesita re-evaluar RLS de profiles para resolver esa subconsulta
+-- — y esa evaluación cae en la misma política. SECURITY DEFINER corre la
+-- función con el dueño (en Supabase, un rol que no tiene RLS forzada sobre
+-- esta tabla), así la subconsulta no vuelve a disparar las políticas.
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles where id = auth.uid() and role = 'admin'
+  );
+$$;
 
 alter table public.clients enable row level security;
 alter table public.profiles enable row level security;
@@ -65,11 +84,7 @@ alter table public.user_clients enable row level security;
 
 drop policy if exists "admin ve y edita todos los clientes" on public.clients;
 create policy "admin ve y edita todos los clientes" on public.clients
-  for all to authenticated using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  ) with check (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "cliente ve su propio cliente" on public.clients;
 create policy "cliente ve su propio cliente" on public.clients
@@ -83,17 +98,11 @@ create policy "cada uno ve y edita su propio perfil" on public.profiles
 
 drop policy if exists "admin ve todos los perfiles" on public.profiles;
 create policy "admin ve todos los perfiles" on public.profiles
-  for select to authenticated using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  for select to authenticated using (public.is_admin());
 
 drop policy if exists "admin maneja user_clients" on public.user_clients;
 create policy "admin maneja user_clients" on public.user_clients
-  for all to authenticated using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  ) with check (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "cada uno ve sus propias asignaciones" on public.user_clients;
 create policy "cada uno ve sus propias asignaciones" on public.user_clients

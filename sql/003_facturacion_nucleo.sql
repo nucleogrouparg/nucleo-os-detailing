@@ -26,10 +26,6 @@ alter table public.facturacion_nucleo enable row level security;
 
 drop policy if exists "solo admin ve y maneja facturacion_nucleo" on public.facturacion_nucleo;
 create policy "solo admin ve y maneja facturacion_nucleo" on public.facturacion_nucleo
-  for all to authenticated using (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  ) with check (
-    exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
-  );
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 notify pgrst, 'reload schema';

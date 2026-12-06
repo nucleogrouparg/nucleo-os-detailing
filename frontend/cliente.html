@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Panel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#09090f; --surface:#13131d; --surface-2:#191924; --line:#26263a; --fg:#f1f0f7; --muted:#8f8ea8;
+  --accent:#b24bf3; --accent-2:#ec4899; --good:#34d399; --warn:#f5b64c; --off:#5c5b70;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
+.wrap{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.good{color:var(--good);background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3)}
+.pill.warn{color:var(--warn);background:rgba(245,182,76,.12);border-color:rgba(245,182,76,.3)}
+.pill.off{color:var(--muted);background:var(--surface-2)}
+nav.side{flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
+.navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
+.navlink.active{background:var(--surface-2);color:var(--fg);font-weight:600}
+main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi .val{font-family:'Space Grotesk',sans-serif;font-size:24px;margin-top:6px;font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-of-type{border-top:none}
+.btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid transparent;cursor:pointer}
+.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+.btn:disabled{opacity:.6;cursor:default}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px}
+.modal h3{font-size:16px;margin-bottom:16px}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="side">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none"></div>
+      <div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px" id="clienteNombre">Panel</div>
+        <div style="font-size:11px;color:var(--muted)">Panel del cliente</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <a href="#" class="navlink active">Hoy</a>
+      <span class="navlink" style="opacity:.4;cursor:default">Turnos</span>
+      <span class="navlink" style="opacity:.4;cursor:default">Caja</span>
+      <span class="navlink" style="opacity:.4;cursor:default">Pauta</span>
+      <span class="navlink" style="opacity:.4;cursor:default">Landing</span>
+    </div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;color:var(--off)">Solo ve sus propios datos</div>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <main>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h1 style="font-size:24px" id="titulo">Hoy</h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Cargando…</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="btnTurno" type="button">+ Turno</button>
+        <button class="btn ghost" id="btnIngreso" type="button">+ Ingreso</button>
+        <button class="btn ghost" id="btnGasto" type="button">+ Gasto</button>
+      </div>
+    </div>
+
+    <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px"></div>
+
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:4px">Turnos de hoy</h3>
+      <div id="turnos"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+    </div>
+  </main>
+</div>
+
+<!-- modal: nuevo turno -->
+<div class="overlay" id="overlayTurno">
+  <div class="modal">
+    <h3>Nuevo turno</h3>
+    <div class="field">
+      <label>Cliente (teléfono completo, últimos 4 o nombre)</label>
+      <input id="tCliente" placeholder="1134829012 / 8472 / Juan Pérez">
+    </div>
+    <div class="field">
+      <label>Vehículo</label>
+      <select id="tVehiculo"><option value="auto">Auto</option><option value="camioneta">Camioneta</option></select>
+    </div>
+    <div class="field">
+      <label>Servicio</label>
+      <select id="tServicio"></select>
+    </div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1">
+        <label>Precio acordado</label>
+        <input id="tPrecio" type="number">
+      </div>
+      <div class="field" style="flex:1">
+        <label>Seña (opcional)</label>
+        <input id="tSena" type="number" placeholder="0">
+      </div>
+    </div>
+    <div class="field">
+      <label>Fecha y hora</label>
+      <input id="tFecha" type="datetime-local">
+    </div>
+    <div class="err" id="tErr"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn primary" id="tConfirmar" type="button" style="flex:1">Confirmar turno</button>
+      <button class="btn ghost" id="tCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- modal: ingreso/gasto -->
+<div class="overlay" id="overlayMov">
+  <div class="modal">
+    <h3 id="movTitulo">Nuevo ingreso</h3>
+    <div class="field">
+      <label>Monto</label>
+      <input id="mMonto" type="number">
+    </div>
+    <div class="field" id="mClienteField">
+      <label>Cliente (teléfono completo, últimos 4 o nombre)</label>
+      <input id="mCliente" placeholder="1134829012 / 8472 / Juan Pérez">
+    </div>
+    <div class="field">
+      <label>Categoría (opcional)</label>
+      <input id="mCategoria">
+    </div>
+    <div class="err" id="mErr"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn primary" id="mConfirmar" type="button" style="flex:1">Guardar</button>
+      <button class="btn ghost" id="mCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(`/api/${path}`, {
+    method: opts.method || 'GET',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const PAGO_LABEL = { sin_sena: 'Sin seña', senado: 'Señado', pagado: 'Pagado' };
+const PAGO_CLASS = { sin_sena: 'off', senado: 'warn', pagado: 'good' };
+
+let clientId = null;
+let servicios = [];
+
+async function resolverCliente() {
+  const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
+  if (perfil.role === 'admin') {
+    clientId = new URLSearchParams(location.search).get('client');
+    if (!clientId) throw new Error('Entrá desde System → Clientes → "Ver panel", acá falta el ?client= en la URL.');
+  } else {
+    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+    if (!uc) throw new Error('Tu usuario todavía no tiene un cliente asignado. Pedile a un admin que te lo asigne.');
+    clientId = uc.client_id;
+  }
+}
+
+function fechaHoy() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function cargarTodo() {
+  const [cliente, turnos, movimientos] = await Promise.all([
+    sb(`clients?id=eq.${clientId}&select=nombre`),
+    api(`turnos?clientId=${clientId}`),
+    sb(`movimientos_negocio?client_id=eq.${clientId}&fecha=eq.${fechaHoy()}&select=tipo,monto`),
+  ]);
+  servicios = await sb(`client_services?client_id=eq.${clientId}&activo=eq.true&select=*`);
+
+  const nombreCliente = cliente[0] ? cliente[0].nombre : 'Panel';
+  $('clienteNombre').textContent = nombreCliente;
+  $('subtitulo').textContent = `${turnos.length} turno(s) hoy`;
+
+  const ingresosHoy = movimientos.filter((m) => m.tipo === 'ingreso').reduce((a, m) => a + Number(m.monto), 0);
+  const gastosHoy = movimientos.filter((m) => m.tipo === 'gasto').reduce((a, m) => a + Number(m.monto), 0);
+  const saldoPendiente = turnos.reduce((a, t) => a + Number((t.saldo && t.saldo.saldo) || 0), 0);
+
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Ingresos hoy</div><div class="val">${money(ingresosHoy)}</div></div>
+    <div class="kpi"><div class="lbl">Gastos hoy</div><div class="val">${money(gastosHoy)}</div></div>
+    <div class="kpi"><div class="lbl">Saldo pendiente</div><div class="val">${money(saldoPendiente)}</div></div>
+  `;
+
+  const serviceById = Object.fromEntries(servicios.map((s) => [s.id, s]));
+  $('turnos').innerHTML = turnos.length ? turnos.map((t) => {
+    const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    const serv = serviceById[t.servicio_id];
+    const estado = t.saldo ? t.saldo.estado_pago : 'sin_sena';
+    const vinculoPill = t.match_tipo === 'sin_vincular'
+      ? `<span class="pill warn"><i></i>Sin vincular</span>`
+      : (t.match_tipo === 'heuristico' ? `<span class="pill off"><i></i>Heurístico</span>` : '');
+    return `
+      <div class="row">
+        <div style="font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
+          <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''} ${t.crm_leads ? '· ' + (t.crm_leads.nombre || t.crm_leads.telefono || '') : ''}</div>
+        </div>
+        ${vinculoPill}
+        <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
+        <div style="font-family:'Space Grotesk',sans-serif;font-size:13px;width:80px;text-align:right">${money(t.saldo ? t.saldo.saldo : t.precio_acordado)}</div>
+      </div>`;
+  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay turnos cargados para hoy todavía.</div>`;
+}
+
+function parseCliente(texto) {
+  const t = (texto || '').trim();
+  if (!t) return {};
+  const soloDigitos = t.replace(/\D/g, '');
+  if (soloDigitos.length >= 8) return { telefonoCompleto: soloDigitos };
+  if (/^\d{4}$/.test(t)) return { ultimos4: t };
+  return { nombre: t };
+}
+
+// ---- modal turno ----
+function abrirTurno() {
+  $('tErr').textContent = '';
+  $('tServicio').innerHTML = servicios.map((s) => `<option value="${s.id}">${s.nombre}</option>`).join('');
+  const ahora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  $('tFecha').value = ahora;
+  actualizarPrecio();
+  $('overlayTurno').classList.add('open');
+}
+function actualizarPrecio() {
+  const serv = servicios.find((s) => s.id === $('tServicio').value);
+  if (!serv) return;
+  const tipo = $('tVehiculo').value;
+  const precio = tipo === 'camioneta' ? serv.precio_camioneta : serv.precio_auto;
+  $('tPrecio').value = precio != null ? precio : '';
+}
+$('btnTurno').addEventListener('click', abrirTurno);
+$('tCancelar').addEventListener('click', () => $('overlayTurno').classList.remove('open'));
+$('tServicio').addEventListener('change', actualizarPrecio);
+$('tVehiculo').addEventListener('change', actualizarPrecio);
+$('tConfirmar').addEventListener('click', async () => {
+  $('tErr').textContent = '';
+  try {
+    await api('turnos', {
+      method: 'POST',
+      body: {
+        clientId,
+        servicioId: $('tServicio').value,
+        fechaHora: new Date($('tFecha').value).toISOString(),
+        vehiculo: { tipo: $('tVehiculo').value },
+        precioAcordado: Number($('tPrecio').value),
+        sena: Number($('tSena').value || 0),
+        origen: 'manual',
+        cliente: parseCliente($('tCliente').value),
+      },
+    });
+    $('overlayTurno').classList.remove('open');
+    $('tCliente').value = ''; $('tSena').value = '';
+    await cargarTodo();
+  } catch (err) {
+    $('tErr').textContent = err.message;
+  }
+});
+
+// ---- modal ingreso/gasto ----
+let movTipo = 'ingreso';
+function abrirMov(tipo) {
+  movTipo = tipo;
+  $('movTitulo').textContent = tipo === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto';
+  $('mClienteField').style.display = tipo === 'ingreso' ? 'block' : 'none';
+  $('mMonto').value = ''; $('mCliente').value = ''; $('mCategoria').value = ''; $('mErr').textContent = '';
+  $('overlayMov').classList.add('open');
+}
+$('btnIngreso').addEventListener('click', () => abrirMov('ingreso'));
+$('btnGasto').addEventListener('click', () => abrirMov('gasto'));
+$('mCancelar').addEventListener('click', () => $('overlayMov').classList.remove('open'));
+$('mConfirmar').addEventListener('click', async () => {
+  $('mErr').textContent = '';
+  try {
+    await api('movimientos', {
+      method: 'POST',
+      body: {
+        clientId,
+        tipo: movTipo,
+        monto: Number($('mMonto').value),
+        categoria: $('mCategoria').value || null,
+        cliente: movTipo === 'ingreso' ? parseCliente($('mCliente').value) : undefined,
+      },
+    });
+    $('overlayMov').classList.remove('open');
+    await cargarTodo();
+  } catch (err) {
+    $('mErr').textContent = err.message;
+  }
+});
+
+(async () => {
+  try {
+    await resolverCliente();
+    await cargarTodo();
+  } catch (err) {
+    $('subtitulo').textContent = err.message;
+    $('turnos').innerHTML = '';
+  }
+})();
+</script>
+</body>
+</html>
