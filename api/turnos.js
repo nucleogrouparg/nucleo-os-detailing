@@ -20,9 +20,39 @@ module.exports = async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const { clientId, desde, hasta } = req.query;
+      const { clientId, desde, hasta, id, pendientes, ids } = req.query;
       if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
       await requireClientAccess(req, clientId);
+
+      // Un turno puntual (p. ej. para abrirlo desde un pago vinculado en Caja),
+      // sin importar el mes en que esté.
+      if (id) {
+        const turnos = await db(
+          `turnos?id=eq.${id}&client_id=eq.${clientId}&select=*,client_services(nombre),crm_leads(nombre,telefono)`
+        );
+        const conSaldo = await Promise.all(turnos.map(async (t) => ({ ...t, saldo: await saldoTurno(t.id) })));
+        return res.status(200).json(conSaldo);
+      }
+
+      // Turnos con saldo pendiente, para el selector de "vincular pago a turno"
+      // en Caja — no importa el mes, importa que falte cobrar.
+      if (pendientes) {
+        const rows = await db(
+          `turnos_saldo?client_id=eq.${clientId}&saldo=gt.0&order=fecha_hora.desc&limit=50&select=turno_id,fecha_hora,precio_acordado,saldo`
+        );
+        return res.status(200).json(rows);
+      }
+
+      // Saldo puntual de una lista de turnos (Caja: cuánto resta de CADA
+      // turno al que un pago está vinculado, sin importar si ya se saldó).
+      if (ids) {
+        const lista = String(ids).split(',').filter(Boolean);
+        if (!lista.length) return res.status(200).json([]);
+        const rows = await db(
+          `turnos_saldo?client_id=eq.${clientId}&turno_id=in.(${lista.join(',')})&select=turno_id,saldo`
+        );
+        return res.status(200).json(rows);
+      }
 
       const d0 = desde || new Date().toISOString().slice(0, 10);
       const d1 = hasta || d0;

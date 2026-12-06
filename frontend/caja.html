@@ -41,7 +41,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 .field{margin-bottom:12px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
 .overlay.open{display:flex}
-.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto}
 .modal h3{font-size:16px;margin-bottom:16px}
 .err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
 </style>
@@ -123,11 +123,16 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       <label>Fecha</label>
       <input id="mFecha" type="date">
     </div>
+    <div class="field" id="mVinculoField" style="display:none">
+      <label>Vincular a turno</label>
+      <select id="mTurno"><option value="">Sin vincular</option></select>
+    </div>
     <div class="err" id="mErr"></div>
     <div style="display:flex;gap:8px;margin-top:10px">
       <button class="btn primary" id="mConfirmar" type="button" style="flex:1">Guardar</button>
       <button class="btn ghost" id="mCancelar" type="button">Cancelar</button>
     </div>
+    <button class="btn ghost" id="mEliminar" type="button" style="display:none;margin-top:8px;width:100%;color:var(--warn);border-color:rgba(245,182,76,.4)">Eliminar movimiento</button>
   </div>
 </div>
 
@@ -197,6 +202,8 @@ function datosCliente(telefono, nombre) {
   return out;
 }
 
+let movimientosActuales = [];
+
 async function cargarMes() {
   const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre`))[0];
   $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
@@ -209,6 +216,7 @@ async function cargarMes() {
   const movimientos = await sb(
     `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=*,crm_leads(nombre,telefono)&order=fecha.desc,created_at.desc`
   );
+  movimientosActuales = movimientos;
 
   const ingresos = movimientos.filter((m) => m.tipo === 'ingreso').reduce((a, m) => a + Number(m.monto), 0);
   const gastos = movimientos.filter((m) => m.tipo === 'gasto').reduce((a, m) => a + Number(m.monto), 0);
@@ -221,13 +229,32 @@ async function cargarMes() {
     <div class="kpi"><div class="lbl">Neto del mes</div><div class="val">${money(neto)}</div></div>
   `;
 
+  // Para los ingresos vinculados a un turno, el dato útil no es el monto de
+  // ESTE pago sino cuánto le queda a ESE turno por cobrar en total.
+  const turnoIds = [...new Set(movimientos.filter((m) => m.turno_id).map((m) => m.turno_id))];
+  let saldosPorTurno = {};
+  if (turnoIds.length) {
+    const rows = await api(`turnos?clientId=${clientId}&ids=${turnoIds.join(',')}`);
+    saldosPorTurno = Object.fromEntries(rows.map((r) => [r.turno_id, r.saldo]));
+  }
+
   $('lista').innerHTML = movimientos.length ? movimientos.map((m) => {
     const fecha = new Date(m.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
     const quien = m.crm_leads ? [m.crm_leads.nombre, m.crm_leads.telefono].filter(Boolean).join(' · ') : '';
-    const vinculoPill = m.match_tipo === 'sin_vincular' && m.tipo === 'ingreso'
-      ? `<span class="pill warn"><i></i>Sin vincular</span>` : '';
+
+    let vinculoPill = '';
+    if (m.tipo === 'ingreso') {
+      if (m.turno_id) {
+        const restante = saldosPorTurno[m.turno_id];
+        const pagado = restante != null && Number(restante) <= 0;
+        vinculoPill = `<span class="pill ${pagado ? 'good' : 'warn'}" onclick="event.stopPropagation();verTurno('${m.turno_id}')"><i></i>${pagado ? 'Turno pagado' : 'Resta ' + money(restante)}</span>`;
+      } else {
+        vinculoPill = `<span class="pill warn" onclick="event.stopPropagation();abrirEditarMov('${m.id}')"><i></i>Sin vincular</span>`;
+      }
+    }
+
     return `
-      <div class="row">
+      <div class="row" onclick="abrirEditarMov('${m.id}')">
         <div style="font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;width:48px">${fecha}</div>
         <span class="pill ${m.tipo === 'ingreso' ? 'good' : 'warn'}"><i></i>${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'}</span>
         <div style="flex:1;min-width:160px">
@@ -240,33 +267,98 @@ async function cargarMes() {
   }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay movimientos cargados este mes.</div>`;
 }
 
+function verTurno(turnoId) {
+  location.href = `/turnos.html?client=${clientId}&turno=${turnoId}`;
+}
+
 // ---- modal ingreso/gasto ----
 let movTipo = 'ingreso';
+let editandoMovId = null;
+
 function abrirMov(tipo) {
+  editandoMovId = null;
   movTipo = tipo;
   $('movTitulo').textContent = tipo === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto';
   $('mClienteField').style.display = tipo === 'ingreso' ? 'flex' : 'none';
+  $('mVinculoField').style.display = 'none';
+  $('mEliminar').style.display = 'none';
   $('mMonto').value = ''; $('mTelefono').value = ''; $('mNombre').value = ''; $('mCategoria').value = ''; $('mErr').textContent = '';
   $('mFecha').value = new Date().toISOString().slice(0, 10);
   $('overlayMov').classList.add('open');
 }
+
+async function abrirEditarMov(id) {
+  const m = movimientosActuales.find((x) => x.id === id);
+  if (!m) return;
+  editandoMovId = id;
+  movTipo = m.tipo;
+  $('movTitulo').textContent = m.tipo === 'ingreso' ? 'Editar ingreso' : 'Editar gasto';
+  $('mClienteField').style.display = 'none';
+  $('mMonto').value = m.monto;
+  $('mCategoria').value = m.categoria || '';
+  $('mFecha').value = m.fecha;
+  $('mErr').textContent = '';
+  $('mEliminar').style.display = 'block';
+
+  if (m.tipo === 'ingreso') {
+    $('mVinculoField').style.display = 'block';
+    $('mTurno').innerHTML = '<option value="">Sin vincular</option>';
+    const opciones = await api(`turnos?clientId=${clientId}&pendientes=1`);
+    if (m.turno_id && !opciones.find((t) => t.turno_id === m.turno_id)) {
+      const [actual] = await api(`turnos?clientId=${clientId}&id=${m.turno_id}`);
+      if (actual) opciones.unshift({ turno_id: actual.id, fecha_hora: actual.fecha_hora, precio_acordado: actual.precio_acordado, saldo: actual.saldo ? actual.saldo.saldo : 0 });
+    }
+    $('mTurno').innerHTML += opciones.map((t) => {
+      const f = new Date(t.fecha_hora).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' + new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+      return `<option value="${t.turno_id}">${f} — ${money(t.precio_acordado)} (resta ${money(t.saldo)})</option>`;
+    }).join('');
+    $('mTurno').value = m.turno_id || '';
+  } else {
+    $('mVinculoField').style.display = 'none';
+  }
+  $('overlayMov').classList.add('open');
+}
+
 $('btnIngreso').addEventListener('click', () => abrirMov('ingreso'));
 $('btnGasto').addEventListener('click', () => abrirMov('gasto'));
 $('mCancelar').addEventListener('click', () => $('overlayMov').classList.remove('open'));
 $('mConfirmar').addEventListener('click', async () => {
   $('mErr').textContent = '';
   try {
-    await api('movimientos', {
-      method: 'POST',
-      body: {
-        clientId,
-        tipo: movTipo,
-        monto: Number($('mMonto').value),
-        categoria: $('mCategoria').value || null,
-        fecha: $('mFecha').value || undefined,
-        cliente: movTipo === 'ingreso' ? datosCliente($('mTelefono').value, $('mNombre').value) : undefined,
-      },
-    });
+    if (editandoMovId) {
+      await api(`movimientos?id=${editandoMovId}`, {
+        method: 'PATCH',
+        body: {
+          monto: Number($('mMonto').value),
+          categoria: $('mCategoria').value || null,
+          fecha: $('mFecha').value || undefined,
+          turnoId: movTipo === 'ingreso' ? ($('mTurno').value || null) : undefined,
+        },
+      });
+    } else {
+      await api('movimientos', {
+        method: 'POST',
+        body: {
+          clientId,
+          tipo: movTipo,
+          monto: Number($('mMonto').value),
+          categoria: $('mCategoria').value || null,
+          fecha: $('mFecha').value || undefined,
+          cliente: movTipo === 'ingreso' ? datosCliente($('mTelefono').value, $('mNombre').value) : undefined,
+        },
+      });
+    }
+    $('overlayMov').classList.remove('open');
+    await cargarMes();
+  } catch (err) {
+    $('mErr').textContent = err.message;
+  }
+});
+$('mEliminar').addEventListener('click', async () => {
+  if (!editandoMovId) return;
+  $('mErr').textContent = '';
+  try {
+    await api(`movimientos?id=${editandoMovId}`, { method: 'DELETE' });
     $('overlayMov').classList.remove('open');
     await cargarMes();
   } catch (err) {

@@ -20,38 +20,83 @@ const { registrarIngreso } = require('./_lib/pagos');
 module.exports = async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const { clientId, tipo, monto, categoria, fecha, cliente } = req.body || {};
-    if (!clientId || !tipo || !monto) {
-      return res.status(400).json({ error: 'Faltan datos: clientId, tipo, monto' });
-    }
-    if (!['ingreso', 'gasto'].includes(tipo)) {
-      return res.status(400).json({ error: 'tipo debe ser ingreso o gasto' });
-    }
-    await requireClientAccess(req, clientId);
+    if (req.method === 'POST') {
+      const { clientId, tipo, monto, categoria, fecha, cliente } = req.body || {};
+      if (!clientId || !tipo || !monto) {
+        return res.status(400).json({ error: 'Faltan datos: clientId, tipo, monto' });
+      }
+      if (!['ingreso', 'gasto'].includes(tipo)) {
+        return res.status(400).json({ error: 'tipo debe ser ingreso o gasto' });
+      }
+      await requireClientAccess(req, clientId);
 
-    if (tipo === 'gasto') {
-      const [mov] = await db('movimientos_negocio', {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: { client_id: clientId, tipo: 'gasto', monto, categoria: categoria || null, fecha: fecha || undefined },
+      if (tipo === 'gasto') {
+        const [mov] = await db('movimientos_negocio', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: { client_id: clientId, tipo: 'gasto', monto, categoria: categoria || null, fecha: fecha || undefined },
+        });
+        return res.status(201).json({ movimiento: mov });
+      }
+
+      // tipo === 'ingreso'
+      const { lead, tipo: matchTipo } = await matchLead(clientId, cliente || {});
+      const resultado = await registrarIngreso({
+        clientId,
+        leadId: lead ? lead.id : null,
+        monto,
+        categoria,
+        matchTipo,
+        fecha,
       });
-      return res.status(201).json({ movimiento: mov });
+      return res.status(201).json({ ...resultado, lead, match_tipo: matchTipo });
     }
 
-    // tipo === 'ingreso'
-    const { lead, tipo: matchTipo } = await matchLead(clientId, cliente || {});
-    const resultado = await registrarIngreso({
-      clientId,
-      leadId: lead ? lead.id : null,
-      monto,
-      categoria,
-      matchTipo,
-      fecha,
-    });
-    return res.status(201).json({ ...resultado, lead, match_tipo: matchTipo });
+    if (req.method === 'PATCH') {
+      const { id } = req.query;
+      if (!id) return res.status(400).json({ error: 'Falta id' });
+      const actual = (await db(`movimientos_negocio?id=eq.${id}&select=client_id,tipo`))[0];
+      if (!actual) return res.status(404).json({ error: 'No existe ese movimiento' });
+      await requireClientAccess(req, actual.client_id);
+
+      const { monto, categoria, fecha, turnoId } = req.body || {};
+      const patch = {};
+      if (monto !== undefined) patch.monto = monto;
+      if (categoria !== undefined) patch.categoria = categoria || null;
+      if (fecha !== undefined) patch.fecha = fecha;
+
+      // Vincular/desvincular un ingreso "sin vincular" a un turno a mano.
+      if (turnoId !== undefined && actual.tipo === 'ingreso') {
+        patch.turno_id = turnoId || null;
+        patch.match_tipo = turnoId ? 'exacto' : 'sin_vincular';
+        if (turnoId) {
+          const turno = (await db(`turnos?id=eq.${turnoId}&client_id=eq.${actual.client_id}&select=crm_lead_id`))[0];
+          if (!turno) return res.status(400).json({ error: 'Ese turno no existe para este cliente' });
+          patch.crm_lead_id = turno.crm_lead_id;
+        }
+      }
+
+      const [mov] = await db(`movimientos_negocio?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: patch,
+      });
+      return res.status(200).json({ movimiento: mov });
+    }
+
+    if (req.method === 'DELETE') {
+      const { id } = req.query;
+      if (!id) return res.status(400).json({ error: 'Falta id' });
+      const actual = (await db(`movimientos_negocio?id=eq.${id}&select=client_id`))[0];
+      if (!actual) return res.status(404).json({ error: 'No existe ese movimiento' });
+      await requireClientAccess(req, actual.client_id);
+      await db(`movimientos_negocio?id=eq.${id}`, { method: 'DELETE' });
+      return res.status(200).json({ ok: true });
+    }
+
+    return res.status(405).json({ error: 'Method not allowed' });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.message });
   }
