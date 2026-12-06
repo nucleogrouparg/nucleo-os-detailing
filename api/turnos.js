@@ -85,13 +85,21 @@ module.exports = async function handler(req, res) {
       if (!actual) return res.status(404).json({ error: 'No existe ese turno' });
       await requireClientAccess(req, actual.client_id);
 
-      const { servicioId, fechaHora, vehiculo, precioAcordado, estado } = req.body || {};
+      const { servicioId, fechaHora, vehiculo, precioAcordado, estado, cliente } = req.body || {};
       const patch = {};
       if (servicioId !== undefined) patch.servicio_id = servicioId;
       if (fechaHora !== undefined) patch.fecha_hora = fechaHora;
       if (vehiculo !== undefined) patch.vehiculo = vehiculo;
       if (precioAcordado !== undefined) patch.precio_acordado = precioAcordado;
       if (estado !== undefined) patch.estado = estado;
+
+      // Si en el modal se tocó teléfono/nombre, re-matchea para no dejar el
+      // turno vinculado a un lead viejo o sin nombre corregido.
+      if (cliente && (cliente.telefonoCompleto || cliente.ultimos4)) {
+        const { lead, tipo } = await matchLead(actual.client_id, cliente);
+        if (lead) patch.crm_lead_id = lead.id;
+        patch.match_tipo = tipo;
+      }
 
       const [turno] = await db(`turnos?id=eq.${id}`, {
         method: 'PATCH',

@@ -50,7 +50,7 @@ async function matchLead(clientId, { telefonoCompleto, ultimos4, nombre } = {}) 
       });
     } else {
       const patch = { updated_at: new Date().toISOString() };
-      if (nombre && !lead.nombre) patch.nombre = nombre;
+      if (nombre && nombre !== lead.nombre) patch.nombre = nombre;
       await db(`crm_leads?id=eq.${lead.id}`, { method: 'PATCH', body: patch });
     }
     return { lead, tipo: 'exacto' };

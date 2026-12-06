@@ -24,11 +24,10 @@ nav.side{flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);paddi
 .navlink.active{background:var(--surface-2);color:var(--fg);font-weight:600}
 main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
-.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
-.row:first-of-type{border-top:none}
 .btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid transparent;cursor:pointer}
 .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff}
 .btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+.btn.icon{padding:9px 13px}
 .logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
 label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
 input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
@@ -36,7 +35,26 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
 .overlay.open{display:flex}
 .modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px}
+.modal h3{font-size:16px;margin-bottom:16px}
 .err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+
+.diasem{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:8px}
+.diasem div{font-size:11px;color:var(--muted);text-transform:uppercase;text-align:center;letter-spacing:.5px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.dia{min-height:110px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);padding:8px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.dia.vacio{background:transparent;border-color:transparent;cursor:default}
+.dia.warn{border-color:rgba(245,182,76,.45);background:rgba(245,182,76,.07)}
+.dia.full{border-color:rgba(236,73,153,.45);background:rgba(236,73,153,.08)}
+.dia .num{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600}
+.dia .num.hoy{color:var(--accent-2)}
+.turno-mini{font-size:11px;line-height:1.3;background:var(--surface);border-radius:6px;padding:3px 6px;cursor:pointer}
+.turno-mini:hover{background:var(--bg)}
+.turno-mini b{font-weight:600}
+.mas{font-size:10px;color:var(--muted);padding:0 6px}
+.total-dia{margin-top:auto;font-family:'Space Grotesk',sans-serif;font-size:11px;color:var(--muted);padding:0 2px}
+.leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:4px}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.leyenda i{width:9px;height:9px;border-radius:3px;display:inline-block}
 </style>
 </head>
 <body>
@@ -72,26 +90,40 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
         <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Cargando…</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn ghost" id="diaAnterior" type="button">←</button>
-        <input type="date" id="fecha" style="width:auto">
-        <button class="btn ghost" id="diaSiguiente" type="button">→</button>
+        <button class="btn ghost icon" id="mesAnterior" type="button">←</button>
+        <div id="mesLabel" style="font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;min-width:150px;text-align:center;text-transform:capitalize"></div>
+        <button class="btn ghost icon" id="mesSiguiente" type="button">→</button>
+        <button class="btn ghost" id="irHoy" type="button">Hoy</button>
+        <button class="btn primary" id="btnTurno" type="button">+ Turno</button>
       </div>
     </div>
 
     <div class="card">
-      <div id="turnos"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+      <div class="diasem"><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div></div>
+      <div class="grid" id="grid"></div>
+      <div class="leyenda">
+        <span><i style="background:var(--good)"></i>Pagado</span>
+        <span><i style="background:var(--warn)"></i>Falta seña</span>
+        <span><i style="background:var(--accent-2)"></i>3 o más turnos</span>
+      </div>
     </div>
   </main>
 </div>
 
-<!-- modal: editar turno (acá solo se edita/borra, los turnos nuevos se cargan desde Hoy) -->
+<!-- modal: nuevo/editar turno -->
 <div class="overlay" id="overlayTurno">
   <div class="modal">
-    <h3 style="margin-bottom:16px">Editar turno</h3>
-    <div id="tSaldoInfo" style="display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px;gap:16px"></div>
+    <h3 id="tTitulo">Nuevo turno</h3>
+    <div id="tSaldoInfo" style="display:none;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px;gap:16px"></div>
     <div style="display:flex;gap:10px">
-      <div class="field" style="flex:1"><label>Teléfono</label><input id="tTelefono"></div>
-      <div class="field" style="flex:1"><label>Nombre</label><input id="tNombre"></div>
+      <div class="field" style="flex:1">
+        <label>Teléfono (completo o últimos 4)</label>
+        <input id="tTelefono" placeholder="1134829012 / 8472">
+      </div>
+      <div class="field" style="flex:1">
+        <label>Nombre</label>
+        <input id="tNombre" placeholder="Juan Pérez">
+      </div>
     </div>
     <div class="field">
       <label>Vehículo</label>
@@ -101,9 +133,15 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       <label>Servicio</label>
       <select id="tServicio"></select>
     </div>
-    <div class="field">
-      <label>Precio acordado</label>
-      <input id="tPrecio" type="number">
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1">
+        <label>Precio acordado</label>
+        <input id="tPrecio" type="number">
+      </div>
+      <div class="field" style="flex:1" id="tSenaField">
+        <label>Seña (opcional)</label>
+        <input id="tSena" type="number" placeholder="0">
+      </div>
     </div>
     <div class="field">
       <label>Fecha y hora</label>
@@ -111,10 +149,10 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
     </div>
     <div class="err" id="tErr"></div>
     <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="btn primary" id="tConfirmar" type="button" style="flex:1">Guardar cambios</button>
+      <button class="btn primary" id="tConfirmar" type="button" style="flex:1">Confirmar turno</button>
       <button class="btn ghost" id="tCancelar" type="button">Cancelar</button>
     </div>
-    <button class="btn ghost" id="tEliminar" type="button" style="margin-top:8px;width:100%;color:var(--warn);border-color:rgba(245,182,76,.4)">Eliminar turno</button>
+    <button class="btn ghost" id="tEliminar" type="button" style="display:none;margin-top:8px;width:100%;color:var(--warn);border-color:rgba(245,182,76,.4)">Eliminar turno</button>
   </div>
 </div>
 
@@ -152,12 +190,12 @@ async function api(path, opts = {}) {
 }
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
-const PAGO_LABEL = { sin_sena: 'Sin seña', senado: 'Señado', pagado: 'Pagado' };
-const PAGO_CLASS = { sin_sena: 'off', senado: 'warn', pagado: 'good' };
+const fmtISO = (d) => d.toISOString().slice(0, 10);
 
 let clientId = null;
 let servicios = [];
 let turnosActuales = [];
+let mesActual = new Date(); mesActual.setDate(1);
 
 async function resolverCliente() {
   const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
@@ -185,112 +223,185 @@ function opcionServicio(s) {
   return `<option value="${s.id}">${s.nombre} — Auto ${fa != null ? money(fa) : '—'} · Camioneta ${fc != null ? money(fc) : '—'}</option>`;
 }
 
-async function cargarDia() {
-  const fecha = $('fecha').value;
+// Matchea según lo más completo que haya: teléfono completo > últimos 4 > nombre.
+function datosCliente(telefono, nombre) {
+  const tel = (telefono || '').trim();
+  const soloDigitos = tel.replace(/\D/g, '');
+  const out = {};
+  if (soloDigitos.length >= 8) out.telefonoCompleto = soloDigitos;
+  else if (/^\d{4}$/.test(soloDigitos)) out.ultimos4 = soloDigitos;
+  if ((nombre || '').trim()) out.nombre = nombre.trim();
+  return out;
+}
+
+async function cargarMes() {
   const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre`))[0];
   $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
 
-  const turnos = await api(`turnos?clientId=${clientId}&desde=${fecha}&hasta=${fecha}`);
+  const anio = mesActual.getFullYear(), mes = mesActual.getMonth();
+  const primero = new Date(anio, mes, 1);
+  const ultimo = new Date(anio, mes + 1, 0);
+  $('mesLabel').textContent = primero.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+
+  const turnos = await api(`turnos?clientId=${clientId}&desde=${fmtISO(primero)}&hasta=${fmtISO(ultimo)}`);
   turnosActuales = turnos;
-  $('subtitulo').textContent = `${turnos.length} turno(s) el ${new Date(fecha + 'T12:00:00').toLocaleDateString('es-AR')}`;
+
+  const pagados = turnos.filter((t) => t.saldo && t.saldo.estado_pago === 'pagado').length;
+  $('subtitulo').textContent = `${turnos.length} turno(s) este mes · ${pagados} pagado(s)`;
 
   const serviceById = Object.fromEntries(servicios.map((s) => [s.id, s]));
-  const columna = (lbl, val) => `<div style="text-align:right;min-width:74px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:13px">${val}</div></div>`;
-  $('turnos').innerHTML = turnos.length ? turnos.map((t) => {
-    const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-    const serv = serviceById[t.servicio_id];
-    const estado = t.saldo ? t.saldo.estado_pago : 'sin_sena';
-    const acordado = t.saldo ? t.saldo.precio_acordado : t.precio_acordado;
-    const pagado = t.saldo ? t.saldo.pagado : 0;
-    const restante = t.saldo ? t.saldo.saldo : t.precio_acordado;
-    const vinculoPill = t.match_tipo === 'sin_vincular'
-      ? `<span class="pill warn"><i></i>Sin vincular</span>`
-      : (t.match_tipo === 'heuristico' ? `<span class="pill off"><i></i>Heurístico</span>` : '');
-    return `
-      <div class="row" style="cursor:pointer" onclick="editarTurno('${t.id}')">
-        <div style="font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
-        <div style="flex:1;min-width:160px">
-          <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
-          <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''}${t.crm_leads ? ' · ' + [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : ''}</div>
-        </div>
-        ${vinculoPill}
-        <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
-        ${columna('Acordado', money(acordado))}
-        ${columna('Señado', money(pagado))}
-        ${columna('Restante', money(restante))}
+  const porDia = {};
+  turnos.forEach((t) => {
+    const key = fmtISO(new Date(t.fecha_hora));
+    (porDia[key] = porDia[key] || []).push(t);
+  });
+  Object.values(porDia).forEach((arr) => arr.sort((a, b) => new Date(a.fecha_hora) - new Date(b.fecha_hora)));
+
+  const hoyKey = fmtISO(new Date());
+  const offsetInicio = (primero.getDay() + 6) % 7; // lunes = 0
+  const totalDias = ultimo.getDate();
+
+  let html = '';
+  for (let i = 0; i < offsetInicio; i++) html += `<div class="dia vacio"></div>`;
+
+  for (let d = 1; d <= totalDias; d++) {
+    const fecha = new Date(anio, mes, d);
+    const key = fmtISO(fecha);
+    const deEseDia = porDia[key] || [];
+    const sinSena = deEseDia.some((t) => t.saldo && t.saldo.estado_pago === 'sin_sena');
+    const clase = sinSena ? 'warn' : (deEseDia.length >= 3 ? 'full' : '');
+    const totalDia = deEseDia.reduce((a, t) => a + Number(t.precio_acordado || 0), 0);
+    const visibles = deEseDia.slice(0, 2);
+    const restantes = deEseDia.length - visibles.length;
+
+    const lineas = visibles.map((t) => {
+      const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+      const serv = serviceById[t.servicio_id];
+      const quien = t.crm_leads ? (t.crm_leads.nombre || t.crm_leads.telefono) : '';
+      const etiqueta = [quien, serv ? serv.nombre : ''].filter(Boolean).join(' · ');
+      return `<div class="turno-mini" onclick="event.stopPropagation();editarTurno('${t.id}')"><b>${hora}</b> ${etiqueta || 'Turno'}</div>`;
+    }).join('');
+    const mas = restantes > 0 ? `<div class="mas">+${restantes} más</div>` : '';
+    const total = deEseDia.length ? `<div class="total-dia">${money(totalDia)}</div>` : '';
+
+    html += `
+      <div class="dia ${clase}" onclick="nuevoTurnoEnDia('${key}')">
+        <div class="num${key === hoyKey ? ' hoy' : ''}">${d}</div>
+        ${lineas}${mas}${total}
       </div>`;
-  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay turnos cargados para este día.</div>`;
+  }
+  $('grid').innerHTML = html;
 }
 
 window.editarTurno = (id) => abrirTurno(turnosActuales.find((t) => t.id === id));
+window.nuevoTurnoEnDia = (fechaKey) => abrirTurno(null, fechaKey);
+
 let editandoId = null;
-function abrirTurno(turno) {
-  if (!turno) return;
+function abrirTurno(turno, fechaPrevia) {
   $('tErr').textContent = '';
   $('tServicio').innerHTML = servicios.map(opcionServicio).join('');
-  editandoId = turno.id;
-  $('tTelefono').value = (turno.crm_leads && turno.crm_leads.telefono) || '';
-  $('tNombre').value = (turno.crm_leads && turno.crm_leads.nombre) || '';
-  $('tVehiculo').value = (turno.vehiculo && turno.vehiculo.tipo) || 'auto';
-  $('tServicio').value = turno.servicio_id || '';
-  $('tPrecio').value = turno.precio_acordado;
-  const local = new Date(turno.fecha_hora);
-  $('tFecha').value = new Date(local - local.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  const acordado = turno.saldo ? turno.saldo.precio_acordado : turno.precio_acordado;
-  const pagado = turno.saldo ? turno.saldo.pagado : 0;
-  const restante = turno.saldo ? turno.saldo.saldo : turno.precio_acordado;
-  const col = (lbl, val) => `<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:15px">${money(val)}</div></div>`;
-  $('tSaldoInfo').innerHTML = col('Acordado', acordado) + col('Señado', pagado) + col('Restante', restante);
+  editandoId = turno ? turno.id : null;
+  $('tTitulo').textContent = turno ? 'Editar turno' : 'Nuevo turno';
+  $('tConfirmar').textContent = turno ? 'Guardar cambios' : 'Confirmar turno';
+  $('tEliminar').style.display = turno ? 'block' : 'none';
+  $('tSenaField').style.display = turno ? 'none' : 'block';
+  if (turno) {
+    $('tTelefono').value = (turno.crm_leads && turno.crm_leads.telefono) || '';
+    $('tNombre').value = (turno.crm_leads && turno.crm_leads.nombre) || '';
+    $('tVehiculo').value = (turno.vehiculo && turno.vehiculo.tipo) || 'auto';
+    $('tServicio').value = turno.servicio_id || '';
+    $('tPrecio').value = turno.precio_acordado;
+    $('tSena').value = '';
+    const local = new Date(turno.fecha_hora);
+    $('tFecha').value = new Date(local - local.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const acordado = turno.saldo ? turno.saldo.precio_acordado : turno.precio_acordado;
+    const pagado = turno.saldo ? turno.saldo.pagado : 0;
+    const restante = turno.saldo ? turno.saldo.saldo : turno.precio_acordado;
+    const col = (lbl, val) => `<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:15px">${money(val)}</div></div>`;
+    $('tSaldoInfo').style.display = 'flex';
+    $('tSaldoInfo').innerHTML = col('Acordado', acordado) + col('Señado', pagado) + col('Restante', restante);
+  } else {
+    $('tSaldoInfo').style.display = 'none';
+    $('tTelefono').value = ''; $('tNombre').value = ''; $('tSena').value = '';
+    const base = fechaPrevia ? new Date(fechaPrevia + 'T09:00') : new Date();
+    $('tFecha').value = new Date(base - base.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    actualizarPrecio();
+  }
   $('overlayTurno').classList.add('open');
 }
+function actualizarPrecio() {
+  const serv = servicios.find((s) => s.id === $('tServicio').value);
+  if (!serv) return;
+  const tipo = $('tVehiculo').value;
+  const precio = tipo === 'camioneta' ? serv.precio_camioneta : serv.precio_auto;
+  $('tPrecio').value = precio != null ? precioFinal(precio, serv.descuento_pct) : '';
+}
+$('btnTurno').addEventListener('click', () => abrirTurno());
 $('tCancelar').addEventListener('click', () => $('overlayTurno').classList.remove('open'));
+$('tServicio').addEventListener('change', () => { if (!editandoId) actualizarPrecio(); });
+$('tVehiculo').addEventListener('change', () => { if (!editandoId) actualizarPrecio(); });
 $('tConfirmar').addEventListener('click', async () => {
   $('tErr').textContent = '';
   try {
-    await api(`turnos?id=${editandoId}`, {
-      method: 'PATCH',
-      body: {
-        servicioId: $('tServicio').value,
-        fechaHora: new Date($('tFecha').value).toISOString(),
-        vehiculo: { tipo: $('tVehiculo').value },
-        precioAcordado: Number($('tPrecio').value),
-      },
-    });
+    if (editandoId) {
+      await api(`turnos?id=${editandoId}`, {
+        method: 'PATCH',
+        body: {
+          servicioId: $('tServicio').value,
+          fechaHora: new Date($('tFecha').value).toISOString(),
+          vehiculo: { tipo: $('tVehiculo').value },
+          precioAcordado: Number($('tPrecio').value),
+          cliente: datosCliente($('tTelefono').value, $('tNombre').value),
+        },
+      });
+    } else {
+      await api('turnos', {
+        method: 'POST',
+        body: {
+          clientId,
+          servicioId: $('tServicio').value,
+          fechaHora: new Date($('tFecha').value).toISOString(),
+          vehiculo: { tipo: $('tVehiculo').value },
+          precioAcordado: Number($('tPrecio').value),
+          sena: Number($('tSena').value || 0),
+          origen: 'manual',
+          cliente: datosCliente($('tTelefono').value, $('tNombre').value),
+        },
+      });
+    }
     $('overlayTurno').classList.remove('open');
-    await cargarDia();
+    await cargarMes();
   } catch (err) {
     $('tErr').textContent = err.message;
   }
 });
 $('tEliminar').addEventListener('click', async () => {
+  if (!editandoId) return;
   $('tErr').textContent = '';
   try {
     await api(`turnos?id=${editandoId}`, { method: 'DELETE' });
     $('overlayTurno').classList.remove('open');
-    await cargarDia();
+    await cargarMes();
   } catch (err) {
     $('tErr').textContent = err.message;
   }
 });
 
-function cambiarDia(delta) {
-  const d = new Date($('fecha').value + 'T12:00:00');
-  d.setDate(d.getDate() + delta);
-  $('fecha').value = d.toISOString().slice(0, 10);
-  cargarDia();
+function cambiarMes(delta) {
+  mesActual = new Date(mesActual.getFullYear(), mesActual.getMonth() + delta, 1);
+  cargarMes();
 }
-$('diaAnterior').addEventListener('click', () => cambiarDia(-1));
-$('diaSiguiente').addEventListener('click', () => cambiarDia(1));
-$('fecha').addEventListener('change', cargarDia);
+$('mesAnterior').addEventListener('click', () => cambiarMes(-1));
+$('mesSiguiente').addEventListener('click', () => cambiarMes(1));
+$('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.setDate(1); cargarMes(); });
 
 (async () => {
   try {
-    $('fecha').value = new Date().toISOString().slice(0, 10);
     await resolverCliente();
-    await cargarDia();
+    await cargarMes();
   } catch (err) {
     $('subtitulo').textContent = err.message;
-    $('turnos').innerHTML = '';
+    $('grid').innerHTML = '';
   }
 })();
 </script>

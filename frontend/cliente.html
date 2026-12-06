@@ -362,6 +362,7 @@ $('tConfirmar').addEventListener('click', async () => {
           fechaHora: new Date($('tFecha').value).toISOString(),
           vehiculo: { tipo: $('tVehiculo').value },
           precioAcordado: Number($('tPrecio').value),
+          cliente: datosCliente($('tTelefono').value, $('tNombre').value),
         },
       });
     } else {
