@@ -9,15 +9,21 @@
 -- client_id via user_clients.
 -- ============================================================
 
+-- El precio puede variar por tipo de vehículo (RDETAIL: auto vs. camioneta),
+-- y un servicio sin precio fijo ("a consultar") deja ambos en null.
+-- La capacidad NO va acá: no es por servicio, es un cupo compartido del
+-- local entero (ver clients.cupo_simultaneo) — RDETAIL atiende 3 vehículos
+-- al mismo tiempo sin importar qué servicio sea cada uno.
 create table if not exists public.client_services (
-  id           uuid primary key default gen_random_uuid(),
-  client_id    uuid not null references public.clients(id) on delete cascade,
-  nombre       text not null,
-  precio       numeric(12,2) not null,
-  duracion_min integer not null default 60,
-  capacidad    integer not null default 1,
-  activo       boolean not null default true,
-  created_at   timestamptz default now()
+  id             uuid primary key default gen_random_uuid(),
+  client_id      uuid not null references public.clients(id) on delete cascade,
+  nombre         text not null,
+  precio_auto      numeric(12,2),
+  precio_camioneta numeric(12,2),
+  duracion_min   integer not null default 60,
+  requiere_sena  boolean not null default true,
+  activo         boolean not null default true,
+  created_at     timestamptz default now()
 );
 create index if not exists idx_client_services_client on public.client_services(client_id);
 

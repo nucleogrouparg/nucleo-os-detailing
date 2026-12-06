@@ -9,11 +9,14 @@
 -- ============================================================
 
 create table if not exists public.clients (
-  id         uuid primary key default gen_random_uuid(),
-  nombre     text not null,
-  vertical   text not null default 'detailing',
-  zona       text,
-  created_at timestamptz default now()
+  id               uuid primary key default gen_random_uuid(),
+  nombre           text not null,
+  vertical         text not null default 'detailing',
+  zona             text,
+  -- cupo del LOCAL, no de un servicio: cuántos vehículos atiende al mismo
+  -- tiempo sin importar qué servicio sea cada uno (RDETAIL: 3).
+  cupo_simultaneo  integer,
+  created_at       timestamptz default now()
 );
 
 -- Un perfil por usuario de auth.users. role decide si es equipo de Núcleo
