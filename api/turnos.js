@@ -78,6 +78,42 @@ module.exports = async function handler(req, res) {
       return res.status(201).json({ turno, lead, match_tipo: tipo, saldo });
     }
 
+    if (req.method === 'PATCH') {
+      const { id } = req.query;
+      if (!id) return res.status(400).json({ error: 'Falta id' });
+      const actual = (await db(`turnos?id=eq.${id}&select=client_id`))[0];
+      if (!actual) return res.status(404).json({ error: 'No existe ese turno' });
+      await requireClientAccess(req, actual.client_id);
+
+      const { servicioId, fechaHora, vehiculo, precioAcordado, estado } = req.body || {};
+      const patch = {};
+      if (servicioId !== undefined) patch.servicio_id = servicioId;
+      if (fechaHora !== undefined) patch.fecha_hora = fechaHora;
+      if (vehiculo !== undefined) patch.vehiculo = vehiculo;
+      if (precioAcordado !== undefined) patch.precio_acordado = precioAcordado;
+      if (estado !== undefined) patch.estado = estado;
+
+      const [turno] = await db(`turnos?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: patch,
+      });
+      const saldo = await saldoTurno(id);
+      return res.status(200).json({ turno, saldo });
+    }
+
+    if (req.method === 'DELETE') {
+      const { id } = req.query;
+      if (!id) return res.status(400).json({ error: 'Falta id' });
+      const actual = (await db(`turnos?id=eq.${id}&select=client_id`))[0];
+      if (!actual) return res.status(404).json({ error: 'No existe ese turno' });
+      await requireClientAccess(req, actual.client_id);
+
+      // Los ingresos ya cobrados no se borran, solo quedan sin turno asociado.
+      await db(`turnos?id=eq.${id}`, { method: 'DELETE' });
+      return res.status(200).json({ ok: true });
+    }
+
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.message });

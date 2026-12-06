@@ -95,10 +95,16 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 <!-- modal: nuevo turno -->
 <div class="overlay" id="overlayTurno">
   <div class="modal">
-    <h3>Nuevo turno</h3>
-    <div class="field">
-      <label>Cliente (teléfono completo, últimos 4 o nombre)</label>
-      <input id="tCliente" placeholder="1134829012 / 8472 / Juan Pérez">
+    <h3 id="tTitulo">Nuevo turno</h3>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1">
+        <label>Teléfono (completo o últimos 4)</label>
+        <input id="tTelefono" placeholder="1134829012 / 8472">
+      </div>
+      <div class="field" style="flex:1">
+        <label>Nombre</label>
+        <input id="tNombre" placeholder="Juan Pérez">
+      </div>
     </div>
     <div class="field">
       <label>Vehículo</label>
@@ -113,7 +119,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
         <label>Precio acordado</label>
         <input id="tPrecio" type="number">
       </div>
-      <div class="field" style="flex:1">
+      <div class="field" style="flex:1" id="tSenaField">
         <label>Seña (opcional)</label>
         <input id="tSena" type="number" placeholder="0">
       </div>
@@ -127,6 +133,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       <button class="btn primary" id="tConfirmar" type="button" style="flex:1">Confirmar turno</button>
       <button class="btn ghost" id="tCancelar" type="button">Cancelar</button>
     </div>
+    <button class="btn ghost" id="tEliminar" type="button" style="display:none;margin-top:8px;width:100%;color:var(--warn);border-color:rgba(245,182,76,.4)">Eliminar turno</button>
   </div>
 </div>
 
@@ -138,9 +145,15 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       <label>Monto</label>
       <input id="mMonto" type="number">
     </div>
-    <div class="field" id="mClienteField">
-      <label>Cliente (teléfono completo, últimos 4 o nombre)</label>
-      <input id="mCliente" placeholder="1134829012 / 8472 / Juan Pérez">
+    <div id="mClienteField" style="display:flex;gap:10px">
+      <div class="field" style="flex:1">
+        <label>Teléfono (completo o últimos 4)</label>
+        <input id="mTelefono" placeholder="1134829012 / 8472">
+      </div>
+      <div class="field" style="flex:1">
+        <label>Nombre</label>
+        <input id="mNombre" placeholder="Juan Pérez">
+      </div>
     </div>
     <div class="field">
       <label>Categoría (opcional)</label>
@@ -239,16 +252,21 @@ async function cargarTodo() {
     <div class="kpi"><div class="lbl">Saldo pendiente</div><div class="val">${money(saldoPendiente)}</div></div>
   `;
 
+  turnosActuales = turnos;
   const serviceById = Object.fromEntries(servicios.map((s) => [s.id, s]));
+  const columna = (lbl, val) => `<div style="text-align:right;min-width:74px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:13px">${val}</div></div>`;
   $('turnos').innerHTML = turnos.length ? turnos.map((t) => {
     const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
     const serv = serviceById[t.servicio_id];
     const estado = t.saldo ? t.saldo.estado_pago : 'sin_sena';
+    const acordado = t.saldo ? t.saldo.precio_acordado : t.precio_acordado;
+    const pagado = t.saldo ? t.saldo.pagado : 0;
+    const restante = t.saldo ? t.saldo.saldo : t.precio_acordado;
     const vinculoPill = t.match_tipo === 'sin_vincular'
       ? `<span class="pill warn"><i></i>Sin vincular</span>`
       : (t.match_tipo === 'heuristico' ? `<span class="pill off"><i></i>Heurístico</span>` : '');
     return `
-      <div class="row">
+      <div class="row" style="cursor:pointer" onclick="editarTurno('${t.id}')">
         <div style="font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
         <div style="flex:1;min-width:160px">
           <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
@@ -256,18 +274,24 @@ async function cargarTodo() {
         </div>
         ${vinculoPill}
         <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
-        <div style="font-family:'Space Grotesk',sans-serif;font-size:13px;width:80px;text-align:right">${money(t.saldo ? t.saldo.saldo : t.precio_acordado)}</div>
+        ${columna('Acordado', money(acordado))}
+        ${columna('Señado', money(pagado))}
+        ${columna('Restante', money(restante))}
       </div>`;
   }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay turnos cargados para hoy todavía.</div>`;
 }
+let turnosActuales = [];
+window.editarTurno = (id) => abrirTurno(turnosActuales.find((t) => t.id === id));
 
-function parseCliente(texto) {
-  const t = (texto || '').trim();
-  if (!t) return {};
-  const soloDigitos = t.replace(/\D/g, '');
-  if (soloDigitos.length >= 8) return { telefonoCompleto: soloDigitos };
-  if (/^\d{4}$/.test(t)) return { ultimos4: t };
-  return { nombre: t };
+// Matchea según lo más completo que haya: teléfono completo > últimos 4 > nombre.
+function datosCliente(telefono, nombre) {
+  const tel = (telefono || '').trim();
+  const soloDigitos = tel.replace(/\D/g, '');
+  const out = {};
+  if (soloDigitos.length >= 8) out.telefonoCompleto = soloDigitos;
+  else if (/^\d{4}$/.test(soloDigitos)) out.ultimos4 = soloDigitos;
+  if ((nombre || '').trim()) out.nombre = nombre.trim();
+  return out;
 }
 
 // ---- modal turno ----
@@ -275,12 +299,36 @@ function precioFinal(precio, descuentoPct) {
   if (precio == null) return null;
   return Math.round(precio * (1 - (descuentoPct || 0) / 100));
 }
-function abrirTurno() {
+function opcionServicio(s) {
+  const fa = precioFinal(s.precio_auto, s.descuento_pct);
+  const fc = precioFinal(s.precio_camioneta, s.descuento_pct);
+  const precios = `Auto ${fa != null ? money(fa) : '—'} · Camioneta ${fc != null ? money(fc) : '—'}`;
+  return `<option value="${s.id}">${s.nombre} — ${precios}</option>`;
+}
+let editandoId = null;
+function abrirTurno(turno) {
   $('tErr').textContent = '';
-  $('tServicio').innerHTML = servicios.map((s) => `<option value="${s.id}">${s.nombre}${s.descuento_pct > 0 ? ' (-' + s.descuento_pct + '%)' : ''}</option>`).join('');
-  const ahora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  $('tFecha').value = ahora;
-  actualizarPrecio();
+  $('tServicio').innerHTML = servicios.map(opcionServicio).join('');
+  editandoId = turno ? turno.id : null;
+  $('tTitulo').textContent = turno ? 'Editar turno' : 'Nuevo turno';
+  $('tConfirmar').textContent = turno ? 'Guardar cambios' : 'Confirmar turno';
+  $('tEliminar').style.display = turno ? 'block' : 'none';
+  $('tSenaField').style.display = turno ? 'none' : 'block';
+  if (turno) {
+    $('tTelefono').value = (turno.crm_leads && turno.crm_leads.telefono) || '';
+    $('tNombre').value = (turno.crm_leads && turno.crm_leads.nombre) || '';
+    $('tVehiculo').value = (turno.vehiculo && turno.vehiculo.tipo) || 'auto';
+    $('tServicio').value = turno.servicio_id || '';
+    $('tPrecio').value = turno.precio_acordado;
+    $('tSena').value = '';
+    const local = new Date(turno.fecha_hora);
+    $('tFecha').value = new Date(local - local.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  } else {
+    $('tTelefono').value = ''; $('tNombre').value = ''; $('tSena').value = '';
+    const ahora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    $('tFecha').value = ahora;
+    actualizarPrecio();
+  }
   $('overlayTurno').classList.add('open');
 }
 function actualizarPrecio() {
@@ -290,28 +338,50 @@ function actualizarPrecio() {
   const precio = tipo === 'camioneta' ? serv.precio_camioneta : serv.precio_auto;
   $('tPrecio').value = precio != null ? precioFinal(precio, serv.descuento_pct) : '';
 }
-$('btnTurno').addEventListener('click', abrirTurno);
+$('btnTurno').addEventListener('click', () => abrirTurno());
 $('tCancelar').addEventListener('click', () => $('overlayTurno').classList.remove('open'));
-$('tServicio').addEventListener('change', actualizarPrecio);
-$('tVehiculo').addEventListener('change', actualizarPrecio);
+$('tServicio').addEventListener('change', () => { if (!editandoId) actualizarPrecio(); });
+$('tVehiculo').addEventListener('change', () => { if (!editandoId) actualizarPrecio(); });
 $('tConfirmar').addEventListener('click', async () => {
   $('tErr').textContent = '';
   try {
-    await api('turnos', {
-      method: 'POST',
-      body: {
-        clientId,
-        servicioId: $('tServicio').value,
-        fechaHora: new Date($('tFecha').value).toISOString(),
-        vehiculo: { tipo: $('tVehiculo').value },
-        precioAcordado: Number($('tPrecio').value),
-        sena: Number($('tSena').value || 0),
-        origen: 'manual',
-        cliente: parseCliente($('tCliente').value),
-      },
-    });
+    if (editandoId) {
+      await api(`turnos?id=${editandoId}`, {
+        method: 'PATCH',
+        body: {
+          servicioId: $('tServicio').value,
+          fechaHora: new Date($('tFecha').value).toISOString(),
+          vehiculo: { tipo: $('tVehiculo').value },
+          precioAcordado: Number($('tPrecio').value),
+        },
+      });
+    } else {
+      await api('turnos', {
+        method: 'POST',
+        body: {
+          clientId,
+          servicioId: $('tServicio').value,
+          fechaHora: new Date($('tFecha').value).toISOString(),
+          vehiculo: { tipo: $('tVehiculo').value },
+          precioAcordado: Number($('tPrecio').value),
+          sena: Number($('tSena').value || 0),
+          origen: 'manual',
+          cliente: datosCliente($('tTelefono').value, $('tNombre').value),
+        },
+      });
+    }
     $('overlayTurno').classList.remove('open');
-    $('tCliente').value = ''; $('tSena').value = '';
+    await cargarTodo();
+  } catch (err) {
+    $('tErr').textContent = err.message;
+  }
+});
+$('tEliminar').addEventListener('click', async () => {
+  if (!editandoId) return;
+  $('tErr').textContent = '';
+  try {
+    await api(`turnos?id=${editandoId}`, { method: 'DELETE' });
+    $('overlayTurno').classList.remove('open');
     await cargarTodo();
   } catch (err) {
     $('tErr').textContent = err.message;
@@ -323,8 +393,8 @@ let movTipo = 'ingreso';
 function abrirMov(tipo) {
   movTipo = tipo;
   $('movTitulo').textContent = tipo === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto';
-  $('mClienteField').style.display = tipo === 'ingreso' ? 'block' : 'none';
-  $('mMonto').value = ''; $('mCliente').value = ''; $('mCategoria').value = ''; $('mErr').textContent = '';
+  $('mClienteField').style.display = tipo === 'ingreso' ? 'flex' : 'none';
+  $('mMonto').value = ''; $('mTelefono').value = ''; $('mNombre').value = ''; $('mCategoria').value = ''; $('mErr').textContent = '';
   $('overlayMov').classList.add('open');
 }
 $('btnIngreso').addEventListener('click', () => abrirMov('ingreso'));
@@ -340,7 +410,7 @@ $('mConfirmar').addEventListener('click', async () => {
         tipo: movTipo,
         monto: Number($('mMonto').value),
         categoria: $('mCategoria').value || null,
-        cliente: movTipo === 'ingreso' ? parseCliente($('mCliente').value) : undefined,
+        cliente: movTipo === 'ingreso' ? datosCliente($('mTelefono').value, $('mNombre').value) : undefined,
       },
     });
     $('overlayMov').classList.remove('open');
