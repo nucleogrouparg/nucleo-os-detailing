@@ -57,6 +57,7 @@ input{width:100%;background:var(--surface-2);border:1px solid var(--line);border
         <div style="font-size:11px;color:var(--muted)">Panel del cliente</div>
       </div>
     </div>
+    <a href="/app.html" class="navlink" id="volverSystem" style="display:none;border:1px solid var(--line);border-radius:8px;justify-content:center">← Volver a System</a>
     <div style="display:flex;flex-direction:column;gap:2px" id="navLinks">
       <a href="#" class="navlink" id="navHoy">Hoy</a>
       <span class="navlink" style="opacity:.4;cursor:default">Turnos</span>
@@ -79,6 +80,8 @@ input{width:100%;background:var(--surface-2);border:1px solid var(--line);border
       </div>
       <button class="btn primary" id="btnNuevo" type="button">+ Nuevo servicio</button>
     </div>
+
+    <div class="card" id="clienteInfo" style="display:flex;gap:28px;flex-wrap:wrap"></div>
 
     <div class="card">
       <div class="scrollx">
@@ -156,6 +159,7 @@ async function resolverCliente() {
   if (perfil.role === 'admin') {
     clientId = new URLSearchParams(location.search).get('client');
     if (!clientId) throw new Error('Falta ?client= en la URL.');
+    $('volverSystem').style.display = 'flex';
   } else {
     const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
     if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
@@ -172,8 +176,17 @@ function precioFinal(precio, descuentoPct) {
 let servicios = [];
 
 async function cargar() {
-  const cliente = await sb(`clients?id=eq.${clientId}&select=nombre`);
-  $('clienteNombre').textContent = cliente[0] ? cliente[0].nombre : 'Panel';
+  const cliente = (await sb(`clients?id=eq.${clientId}&select=*`))[0];
+  $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
+  if (cliente) {
+    const campo = (lbl, val) => `<div><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:15px;margin-top:4px">${val ?? '—'}</div></div>`;
+    $('clienteInfo').innerHTML =
+      campo('Cliente', cliente.nombre) +
+      campo('Rubro', cliente.vertical) +
+      campo('Zona', cliente.zona) +
+      campo('Cupo simultáneo', cliente.cupo_simultaneo != null ? cliente.cupo_simultaneo + ' vehículos' : null) +
+      campo('Alta', new Date(cliente.created_at).toLocaleDateString('es-AR'));
+  }
   servicios = await api(`servicios?clientId=${clientId}`);
   $('filas').innerHTML = servicios.length ? servicios.map((s) => {
     const fAuto = precioFinal(s.precio_auto, s.descuento_pct);

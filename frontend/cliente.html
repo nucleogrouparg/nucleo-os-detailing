@@ -55,6 +55,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
         <div style="font-size:11px;color:var(--muted)">Panel del cliente</div>
       </div>
     </div>
+    <a href="/app.html" class="navlink" id="volverSystem" style="display:none;border:1px solid var(--line);border-radius:8px;justify-content:center">← Volver a System</a>
     <div style="display:flex;flex-direction:column;gap:2px">
       <a href="#" class="navlink active">Hoy</a>
       <span class="navlink" style="opacity:.4;cursor:default">Turnos</span>
@@ -203,6 +204,7 @@ async function resolverCliente() {
   if (perfil.role === 'admin') {
     clientId = new URLSearchParams(location.search).get('client');
     if (!clientId) throw new Error('Entrá desde System → Clientes → "Ver panel", acá falta el ?client= en la URL.');
+    $('volverSystem').style.display = 'flex';
   } else {
     const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
     if (!uc) throw new Error('Tu usuario todavía no tiene un cliente asignado. Pedile a un admin que te lo asigne.');
