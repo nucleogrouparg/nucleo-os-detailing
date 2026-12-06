@@ -35,7 +35,7 @@ button[type=submit]:disabled{opacity:.6;cursor:default}
 </head>
 <body>
 
-<div class="card">
+<div class="card" id="loginCard">
   <div class="brand">
     <div class="mark"></div>
     <div><b>Nucleo OS Detailing</b><span>Sistema propio de Núcleo</span></div>
@@ -65,11 +65,33 @@ button[type=submit]:disabled{opacity:.6;cursor:default}
     <button type="submit" id="submitBtn">Ingresar →</button>
   </form>
 
+  <div style="text-align:right;margin-top:-8px" id="forgotWrap">
+    <button type="button" id="forgotBtn" style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;padding:0;text-decoration:underline">¿Olvidaste tu contraseña?</button>
+  </div>
+
   <div class="msg" id="msg"></div>
 
   <button type="button" id="devLoginBtn" style="display:none;margin-top:14px;background:var(--surface-2,#191924);border:1px dashed var(--line);color:var(--muted);width:100%;border-radius:9px;padding:9px;font-size:12px;cursor:pointer">
     Entrar como admin (dev) →
   </button>
+</div>
+
+<!-- se muestra en vez de la de arriba cuando venís de un link de reset -->
+<div class="card" id="recoveryCard" style="display:none">
+  <div class="brand">
+    <div class="mark"></div>
+    <div><b>Nucleo OS Detailing</b><span>Sistema propio de Núcleo</span></div>
+  </div>
+  <h1>Elegí tu nueva contraseña</h1>
+  <p class="sub">Esto reemplaza la anterior.</p>
+  <form id="recoveryForm">
+    <div class="field">
+      <label>Contraseña nueva</label>
+      <input type="password" id="recoveryPassword" autocomplete="new-password" required minlength="8">
+    </div>
+    <button type="submit" id="recoverySubmit">Guardar y entrar →</button>
+  </form>
+  <div class="msg" id="recoveryMsg"></div>
 </div>
 
 <script>
@@ -115,7 +137,64 @@ async function redirectByRole(session) {
   }
 }
 
-const saved = localStorage.getItem('sb_session');
+// ---- recuperar contraseña (llega por el link del mail, con #type=recovery) ----
+const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+const recoveryToken = hashParams.get('access_token');
+const isRecovery = hashParams.get('type') === 'recovery' && !!recoveryToken;
+
+if (isRecovery) {
+  $('loginCard').style.display = 'none';
+  $('recoveryCard').style.display = 'block';
+
+  $('recoveryForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('recoverySubmit');
+    btn.disabled = true;
+    const recMsg = $('recoveryMsg');
+    recMsg.textContent = '';
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${recoveryToken}`, apikey: SUPABASE_ANON, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: $('recoveryPassword').value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.msg || data.error_description || 'No se pudo guardar la contraseña');
+      localStorage.setItem('sb_session', JSON.stringify({
+        access_token: recoveryToken,
+        refresh_token: hashParams.get('refresh_token'),
+        expires_at: Number(hashParams.get('expires_at')) || Math.floor(Date.now() / 1000) + 3600,
+        user: data,
+      }));
+      recMsg.textContent = 'Listo, entrando…';
+      recMsg.className = 'msg success';
+      setTimeout(() => redirectByRole({ access_token: recoveryToken, user: data }), 400);
+    } catch (err) {
+      recMsg.textContent = err.message;
+      recMsg.className = 'msg error';
+      btn.disabled = false;
+    }
+  });
+}
+
+$('forgotBtn').addEventListener('click', async () => {
+  const email = $('email').value.trim();
+  if (!email) { setMsg('Escribí tu email arriba primero.', 'error'); return; }
+  setMsg('Enviando el mail…', 'success');
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin + '/index.html')}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    if (!res.ok) { const d = await res.json(); throw new Error(d.msg || d.error_description || 'No se pudo enviar el mail'); }
+    setMsg('Listo, revisá tu correo.', 'success');
+  } catch (err) {
+    setMsg(err.message, 'error');
+  }
+});
+
+const saved = !isRecovery && localStorage.getItem('sb_session');
 if (saved) {
   try {
     const s = JSON.parse(saved);
