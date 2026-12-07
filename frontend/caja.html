@@ -67,7 +67,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       <a href="#" class="navlink" id="navTurnos">Turnos</a>
       <a href="#" class="navlink" id="navServicios">Servicios</a>
       <a href="#" class="navlink active">Caja</a>
-      <span class="navlink" style="opacity:.4;cursor:default">Pauta</span>
+      <a href="#" class="navlink" id="navPauta">Pauta</a>
       <span class="navlink" style="opacity:.4;cursor:default">Landing</span>
     </div>
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
@@ -205,6 +205,7 @@ async function resolverCliente() {
   }
   $('navHoy').href = `/cliente.html?client=${clientId}`;
   $('navTurnos').href = `/turnos.html?client=${clientId}`;
+  $('navPauta').href = `/pauta.html?client=${clientId}`;
   $('navServicios').href = `/servicios.html?client=${clientId}`;
 }
 

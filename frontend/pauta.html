@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Pauta</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#09090f; --surface:#13131d; --surface-2:#191924; --line:#26263a; --fg:#f1f0f7; --muted:#8f8ea8;
+  --accent:#b24bf3; --accent-2:#ec4899; --good:#34d399; --warn:#f5b64c; --off:#5c5b70;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
+.wrap{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap}
+nav.side{flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
+.navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
+.navlink.active{background:var(--surface-2);color:var(--fg);font-weight:600}
+main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;max-width:640px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid transparent;cursor:pointer}
+.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:16px}
+.field .hint{font-size:11px;color:var(--off);margin-top:5px}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+.ok{color:var(--good);font-size:12px;margin-top:10px;min-height:16px}
+.split-row{display:flex;align-items:center;gap:12px}
+.split-row input[type=range]{accent-color:var(--accent)}
+.split-pills{display:flex;gap:10px;margin-top:10px}
+.split-pill{flex:1;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.split-pill .n{font-family:'Space Grotesk',sans-serif;font-size:20px}
+.split-pill .l{font-size:11px;color:var(--muted);text-transform:uppercase;margin-top:2px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="side">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none"></div>
+      <div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px" id="clienteNombre">Panel</div>
+        <div style="font-size:11px;color:var(--muted)">Panel del cliente</div>
+      </div>
+    </div>
+    <a href="/app.html" class="navlink" id="volverSystem" style="display:none;border:1px solid var(--line);border-radius:8px;justify-content:center">← Volver a System</a>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <a href="#" class="navlink" id="navHoy">Métricas</a>
+      <a href="#" class="navlink" id="navTurnos">Turnos</a>
+      <a href="#" class="navlink" id="navServicios">Servicios</a>
+      <a href="#" class="navlink" id="navCaja">Caja</a>
+      <a href="#" class="navlink active">Pauta</a>
+      <span class="navlink" style="opacity:.4;cursor:default">Landing</span>
+    </div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;color:var(--off)">Solo ve sus propios datos</div>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <main>
+    <div>
+      <h1 style="font-size:24px">Pauta</h1>
+      <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Cargando…</p>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:16px">Objetivo y presupuesto</h3>
+      <div style="display:flex;gap:10px">
+        <div class="field" style="flex:1">
+          <label>Presupuesto diario</label>
+          <input id="pPresupuesto" inputmode="numeric" placeholder="$0">
+        </div>
+        <div class="field" style="flex:1">
+          <label>Costo objetivo por mensaje</label>
+          <input id="pCosto" inputmode="numeric" placeholder="$0">
+        </div>
+      </div>
+      <div class="field">
+        <label>Zona (radio alrededor del local)</label>
+        <input id="pZona" inputmode="numeric" placeholder="Km">
+        <div class="hint">Es presencial — no tiene sentido pautarle a gente que no puede llegar hasta el local.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:4px">Split del presupuesto</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Cuánto va a mensajes (conversación real) vs. reels (alcance/awareness). Por defecto 80/20, pero es por cliente.</p>
+      <div class="split-row">
+        <input id="pSplit" type="range" min="0" max="100" step="5" value="80" style="flex:1">
+      </div>
+      <div class="split-pills">
+        <div class="split-pill"><div class="n" id="pctMensajesVal">80%</div><div class="l">Mensajes</div></div>
+        <div class="split-pill"><div class="n" id="pctReelsVal">20%</div><div class="l">Reels</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:4px">Cuenta de Meta</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Todavía no conectada — estos campos quedan listos para cuando se vincule.</p>
+      <div class="field">
+        <label>Ad Account ID</label>
+        <input id="pAdAccount" placeholder="act_...">
+      </div>
+      <div class="field">
+        <label>Page ID</label>
+        <input id="pPageId" placeholder="Id de la página de Facebook">
+      </div>
+    </div>
+
+    <div>
+      <button class="btn primary" id="pGuardar" type="button">Guardar</button>
+      <div class="err" id="pErr"></div>
+      <div class="ok" id="pOk"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try { await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } }); } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+async function api(path, opts = {}) {
+  const res = await fetch(`/api/${path}`, {
+    method: opts.method || 'GET',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+function formatMonto(el) {
+  const digits = el.value.replace(/\D/g, '');
+  el.value = digits ? Number(digits).toLocaleString('es-AR') : '';
+}
+function montoValor(el) {
+  return Number(el.value.replace(/\D/g, '')) || 0;
+}
+function setMonto(el, n) {
+  el.value = n ? Number(n).toLocaleString('es-AR') : '';
+}
+$('pPresupuesto').addEventListener('input', () => formatMonto($('pPresupuesto')));
+$('pCosto').addEventListener('input', () => formatMonto($('pCosto')));
+
+let clientId = null;
+
+async function resolverCliente() {
+  const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
+  if (perfil.role === 'admin') {
+    clientId = new URLSearchParams(location.search).get('client');
+    if (!clientId) throw new Error('Falta ?client= en la URL.');
+    $('volverSystem').style.display = 'flex';
+  } else {
+    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+    if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
+    clientId = uc.client_id;
+  }
+  $('navHoy').href = `/cliente.html?client=${clientId}`;
+  $('navTurnos').href = `/turnos.html?client=${clientId}`;
+  $('navServicios').href = `/servicios.html?client=${clientId}`;
+  $('navCaja').href = `/caja.html?client=${clientId}`;
+}
+
+function actualizarSplitUI() {
+  const pm = Number($('pSplit').value);
+  $('pctMensajesVal').textContent = `${pm}%`;
+  $('pctReelsVal').textContent = `${100 - pm}%`;
+}
+$('pSplit').addEventListener('input', actualizarSplitUI);
+
+async function cargar() {
+  const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre`))[0];
+  $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
+  $('subtitulo').textContent = `Config de pauta de ${cliente ? cliente.nombre : 'este cliente'}`;
+
+  const config = await api(`pauta?clientId=${clientId}`);
+  if (config) {
+    setMonto($('pPresupuesto'), config.presupuesto_diario);
+    setMonto($('pCosto'), config.costo_objetivo_mensaje);
+    $('pZona').value = config.zona_radio_km || '';
+    $('pAdAccount').value = config.meta_ad_account_id || '';
+    $('pPageId').value = config.meta_page_id || '';
+    $('pSplit').value = config.pct_mensajes;
+  }
+  actualizarSplitUI();
+}
+
+$('pGuardar').addEventListener('click', async () => {
+  $('pErr').textContent = ''; $('pOk').textContent = '';
+  const pctMensajes = Number($('pSplit').value);
+  try {
+    await api('pauta', {
+      method: 'POST',
+      body: {
+        clientId,
+        presupuestoDiario: montoValor($('pPresupuesto')),
+        costoObjetivoMensaje: montoValor($('pCosto')),
+        pctMensajes,
+        pctReels: 100 - pctMensajes,
+        zonaRadioKm: Number($('pZona').value) || null,
+        metaAdAccountId: $('pAdAccount').value.trim() || null,
+        metaPageId: $('pPageId').value.trim() || null,
+      },
+    });
+    $('pOk').textContent = 'Guardado.';
+  } catch (err) {
+    $('pErr').textContent = err.message;
+  }
+});
+
+(async () => {
+  try {
+    await resolverCliente();
+    await cargar();
+  } catch (err) {
+    $('subtitulo').textContent = err.message;
+  }
+})();
+</script>
+</body>
+</html>
