@@ -113,7 +113,13 @@ const server = http.createServer(async (req, res) => {
     req.body = (req.method === 'POST' || req.method === 'PATCH') ? await leerBody(req) : {};
 
     try {
-      delete require.cache[require.resolve(archivo)]; // recarga en caliente, sin reiniciar el server
+      // Recarga en caliente, sin reiniciar el server: hay que tirar del
+      // cache no solo el archivo de /api sino también todo lo que cuelga de
+      // api/_lib/ (si no, un cambio ahí queda "pegado" con la versión vieja
+      // hasta reiniciar — así se nos pasó un fix a telefono.js, 07/12/2026).
+      Object.keys(require.cache)
+        .filter((k) => k.startsWith(API_DIR))
+        .forEach((k) => { delete require.cache[k]; });
       const handler = require(archivo);
       await handler(req, res);
     } catch (e) {
