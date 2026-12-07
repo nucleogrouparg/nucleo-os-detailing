@@ -388,15 +388,28 @@ $('btnGasto').addEventListener('click', () => abrirMov('gasto'));
 $('mCancelar').addEventListener('click', () => $('overlayMov').classList.remove('open'));
 $('mConfirmar').addEventListener('click', async () => {
   $('mErr').textContent = '';
-  // Un nombre solo no identifica a nadie (puede haber dos "Juan"): hace
-  // falta el teléfono para vincularlo a un cliente, si no queda sin vincular.
-  if (movTipo === 'ingreso' && !editandoMovId && $('mNombre').value.trim() && !$('mTelefono').value.trim()) {
-    $('mErr').textContent = 'Para vincularlo a un cliente hace falta el teléfono (completo o los últimos 4), no alcanza con el nombre.';
-    return;
+  if (movTipo === 'ingreso' && !editandoMovId) {
+    const telVal = $('mTelefono').value.trim();
+    const nomVal = $('mNombre').value.trim();
+    const datosTel = datosCliente(telVal, nomVal);
+    // Un nombre solo no identifica a nadie (puede haber dos "Juan"): hace
+    // falta el teléfono para vincularlo a un cliente, si no queda sin vincular.
+    if (nomVal && !telVal) {
+      $('mErr').textContent = 'Para vincularlo a un cliente hace falta el teléfono (completo o los últimos 4), no alcanza con el nombre.';
+      return;
+    }
+    // Un teléfono que no son ni los 10/11 dígitos completos ni exactamente
+    // los últimos 4 no sirve para nada — mejor avisar en vez de descartarlo.
+    if (telVal && !datosTel.telefonoCompleto && !datosTel.ultimos4) {
+      $('mErr').textContent = 'Ese teléfono no es válido: escribí el número completo (10 u 11 dígitos) o exactamente los últimos 4.';
+      return;
+    }
   }
+  const intentoVincular = movTipo === 'ingreso' && !editandoMovId && ($('mTelefono').value.trim() || $('mNombre').value.trim());
   try {
+    let resultado;
     if (editandoMovId) {
-      await api(`movimientos?id=${editandoMovId}`, {
+      resultado = await api(`movimientos?id=${editandoMovId}`, {
         method: 'PATCH',
         body: {
           monto: montoValor($('mMonto')),
@@ -406,7 +419,7 @@ $('mConfirmar').addEventListener('click', async () => {
         },
       });
     } else {
-      await api('movimientos', {
+      resultado = await api('movimientos', {
         method: 'POST',
         body: {
           clientId,
@@ -418,8 +431,15 @@ $('mConfirmar').addEventListener('click', async () => {
         },
       });
     }
-    $('overlayMov').classList.remove('open');
     await cargarMes();
+    // El movimiento se guarda sí o sí; esto avisa cuando lo que NO pasó fue
+    // el vínculo con un cliente (últimos 4 dígitos que no matchean a nadie
+    // todavía no crean un lead nuevo, solo el teléfono completo lo hace).
+    if (intentoVincular && resultado.movimiento && !resultado.movimiento.crm_lead_id) {
+      $('mErr').textContent = 'Se guardó el ingreso, pero no lo vinculé a ningún cliente: no encontré a nadie con esos datos. Con los últimos 4 dígitos solo matchea si ya existe un cliente cargado con ese número — para uno nuevo hace falta el teléfono completo.';
+      return;
+    }
+    $('overlayMov').classList.remove('open');
   } catch (err) {
     $('mErr').textContent = err.message;
   }

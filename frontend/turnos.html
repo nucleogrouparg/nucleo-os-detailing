@@ -456,16 +456,28 @@ $('tPrecio').addEventListener('input', () => formatMonto($('tPrecio')));
 $('tSena').addEventListener('input', () => formatMonto($('tSena')));
 $('tConfirmar').addEventListener('click', async () => {
   $('tErr').textContent = '';
+  const telVal = $('tTelefono').value.trim();
+  const nomVal = $('tNombre').value.trim();
+  const datosTel = datosCliente(telVal, nomVal);
   // Un nombre solo no identifica a nadie (puede haber dos "Juan"): hace
   // falta el teléfono para poder vincularlo a un cliente. Sin este chequeo
   // el PATCH lo ignora en silencio y parece que "no se guardó nada".
-  if ($('tNombre').value.trim() && !$('tTelefono').value.trim()) {
+  if (nomVal && !telVal) {
     $('tErr').textContent = 'Para guardar el nombre hace falta el teléfono (completo o los últimos 4) — si no, no hay forma de saber que es la misma persona la próxima vez.';
     return;
   }
+  // Un teléfono que no son ni los 10/11 dígitos completos ni exactamente los
+  // últimos 4 no sirve para nada — mejor avisar que tipear algo raro, en vez
+  // de que datosCliente() lo descarte en silencio.
+  if (telVal && !datosTel.telefonoCompleto && !datosTel.ultimos4) {
+    $('tErr').textContent = 'Ese teléfono no es válido: escribí el número completo (10 u 11 dígitos) o exactamente los últimos 4.';
+    return;
+  }
+  const intentoVincular = $('tTelefono').value.trim() || $('tNombre').value.trim();
   try {
+    let resultado;
     if (editandoId) {
-      await api(`turnos?id=${editandoId}`, {
+      resultado = await api(`turnos?id=${editandoId}`, {
         method: 'PATCH',
         body: {
           servicioId: $('tServicio').value,
@@ -476,7 +488,7 @@ $('tConfirmar').addEventListener('click', async () => {
         },
       });
     } else {
-      await api('turnos', {
+      resultado = await api('turnos', {
         method: 'POST',
         body: {
           clientId,
@@ -490,8 +502,15 @@ $('tConfirmar').addEventListener('click', async () => {
         },
       });
     }
-    $('overlayTurno').classList.remove('open');
     await cargarMes();
+    // El resto se guardó sí o sí; esto avisa cuando lo que NO pasó fue el
+    // vínculo con un cliente (p. ej. últimos 4 dígitos que no matchean a
+    // nadie todavía — eso nunca crea un lead nuevo, solo el teléfono completo).
+    if (intentoVincular && resultado.turno && !resultado.turno.crm_lead_id) {
+      $('tErr').textContent = 'Se guardó el turno, pero no vinculé ningún cliente: no encontré a nadie con esos datos. Con los últimos 4 dígitos solo matchea si ya existe un cliente cargado con ese número — para uno nuevo hace falta el teléfono completo.';
+      return;
+    }
+    $('overlayTurno').classList.remove('open');
   } catch (err) {
     $('tErr').textContent = err.message;
   }
