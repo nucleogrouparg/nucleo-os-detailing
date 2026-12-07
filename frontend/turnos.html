@@ -456,6 +456,13 @@ $('tPrecio').addEventListener('input', () => formatMonto($('tPrecio')));
 $('tSena').addEventListener('input', () => formatMonto($('tSena')));
 $('tConfirmar').addEventListener('click', async () => {
   $('tErr').textContent = '';
+  // Un nombre solo no identifica a nadie (puede haber dos "Juan"): hace
+  // falta el teléfono para poder vincularlo a un cliente. Sin este chequeo
+  // el PATCH lo ignora en silencio y parece que "no se guardó nada".
+  if ($('tNombre').value.trim() && !$('tTelefono').value.trim()) {
+    $('tErr').textContent = 'Para guardar el nombre hace falta el teléfono (completo o los últimos 4) — si no, no hay forma de saber que es la misma persona la próxima vez.';
+    return;
+  }
   try {
     if (editandoId) {
       await api(`turnos?id=${editandoId}`, {

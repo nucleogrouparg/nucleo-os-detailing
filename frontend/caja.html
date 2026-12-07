@@ -388,6 +388,12 @@ $('btnGasto').addEventListener('click', () => abrirMov('gasto'));
 $('mCancelar').addEventListener('click', () => $('overlayMov').classList.remove('open'));
 $('mConfirmar').addEventListener('click', async () => {
   $('mErr').textContent = '';
+  // Un nombre solo no identifica a nadie (puede haber dos "Juan"): hace
+  // falta el teléfono para vincularlo a un cliente, si no queda sin vincular.
+  if (movTipo === 'ingreso' && !editandoMovId && $('mNombre').value.trim() && !$('mTelefono').value.trim()) {
+    $('mErr').textContent = 'Para vincularlo a un cliente hace falta el teléfono (completo o los últimos 4), no alcanza con el nombre.';
+    return;
+  }
   try {
     if (editandoMovId) {
       await api(`movimientos?id=${editandoMovId}`, {
