@@ -90,12 +90,12 @@ input{width:100%;background:var(--surface-2);border:1px solid var(--line);border
         <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Cargando…</p>
       </div>
       <div class="tabs">
-        <button class="tab-btn active" id="tabBtnConfig" type="button">Configuración</button>
-        <button class="tab-btn" id="tabBtnMetricas" type="button">Métricas</button>
+        <button class="tab-btn active" id="tabBtnMetricas" type="button">Métricas</button>
+        <button class="tab-btn" id="tabBtnConfig" type="button">Configuración</button>
       </div>
     </div>
 
-    <div id="tabConfig" class="config-wrap">
+    <div id="tabConfig" class="config-wrap" style="display:none">
       <div class="card">
         <h3>Objetivo y presupuesto</h3>
         <div class="field">
@@ -142,7 +142,7 @@ input{width:100%;background:var(--surface-2);border:1px solid var(--line);border
       </div>
     </div>
 
-    <div id="tabMetricas" style="display:none;flex-direction:column;gap:20px">
+    <div id="tabMetricas" style="display:flex;flex-direction:column;gap:20px">
       <div class="demo-banner">Esto es una plantilla con datos de ejemplo (semana ficticia) — se reemplaza por datos reales apenas se conecte la cuenta de Meta.</div>
 
       <div id="metKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px"></div>
