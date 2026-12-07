@@ -26,7 +26,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'POST') {
       await requireAdmin(req);
       const {
-        clientId, presupuestoDiario, costoObjetivoMensaje,
+        clientId, presupuestoDiario,
         pctMensajes, pctReels, zonaRadioKm, metaAdAccountId, metaPageId,
       } = req.body || {};
       if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
@@ -41,7 +41,6 @@ module.exports = async function handler(req, res) {
           client_id: clientId,
           objetivo: 'mensajes',
           presupuesto_diario: presupuestoDiario || null,
-          costo_objetivo_mensaje: costoObjetivoMensaje || null,
           pct_mensajes: Number(pctMensajes),
           pct_reels: Number(pctReels),
           zona_radio_km: zonaRadioKm || null,
