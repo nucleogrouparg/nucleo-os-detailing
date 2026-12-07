@@ -23,7 +23,7 @@ module.exports = async function handler(req, res) {
 
   try {
     if (req.method === 'POST') {
-      const { clientId, tipo, monto, categoria, fecha, cliente } = req.body || {};
+      const { clientId, tipo, monto, categoria, fecha, cliente, turnoId } = req.body || {};
       if (!clientId || !tipo || !monto) {
         return res.status(400).json({ error: 'Faltan datos: clientId, tipo, monto' });
       }
@@ -41,7 +41,18 @@ module.exports = async function handler(req, res) {
         return res.status(201).json({ movimiento: mov });
       }
 
-      // tipo === 'ingreso'
+      // tipo === 'ingreso', con turno explícito (p. ej. "Registrar pago del
+      // restante" desde el modal de un turno) — no hace falta adivinar lead.
+      if (turnoId) {
+        const turno = (await db(`turnos?id=eq.${turnoId}&client_id=eq.${clientId}&select=crm_lead_id`))[0];
+        if (!turno) return res.status(400).json({ error: 'Ese turno no existe para este cliente' });
+        const resultado = await registrarIngreso({
+          clientId, leadId: turno.crm_lead_id, turnoId, monto, categoria, matchTipo: 'exacto', fecha,
+        });
+        return res.status(201).json({ ...resultado, lead: null, match_tipo: 'exacto' });
+      }
+
+      // tipo === 'ingreso', sin turno — matchea por teléfono/nombre como siempre.
       const { lead, tipo: matchTipo } = await matchLead(clientId, cliente || {});
       const resultado = await registrarIngreso({
         clientId,

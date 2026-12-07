@@ -103,7 +103,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
     <h3 id="movTitulo">Nuevo ingreso</h3>
     <div class="field">
       <label>Monto</label>
-      <input id="mMonto" type="number">
+      <input id="mMonto" inputmode="numeric" placeholder="$0">
     </div>
     <div id="mClienteField" style="display:flex;gap:10px">
       <div class="field" style="flex:1">
@@ -171,6 +171,18 @@ async function api(path, opts = {}) {
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
 const fmtISO = (d) => d.toISOString().slice(0, 10);
+
+function formatMonto(el) {
+  const digits = el.value.replace(/\D/g, '');
+  el.value = digits ? Number(digits).toLocaleString('es-AR') : '';
+}
+function montoValor(el) {
+  return Number(el.value.replace(/\D/g, '')) || 0;
+}
+function setMonto(el, n) {
+  el.value = n ? Number(n).toLocaleString('es-AR') : '';
+}
+$('mMonto').addEventListener('input', () => formatMonto($('mMonto')));
 
 let clientId = null;
 let mesActual = new Date(); mesActual.setDate(1);
@@ -294,7 +306,7 @@ async function abrirEditarMov(id) {
   movTipo = m.tipo;
   $('movTitulo').textContent = m.tipo === 'ingreso' ? 'Editar ingreso' : 'Editar gasto';
   $('mClienteField').style.display = 'none';
-  $('mMonto').value = m.monto;
+  setMonto($('mMonto'), m.monto);
   $('mCategoria').value = m.categoria || '';
   $('mFecha').value = m.fecha;
   $('mErr').textContent = '';
@@ -338,7 +350,7 @@ $('mConfirmar').addEventListener('click', async () => {
       await api(`movimientos?id=${editandoMovId}`, {
         method: 'PATCH',
         body: {
-          monto: Number($('mMonto').value),
+          monto: montoValor($('mMonto')),
           categoria: $('mCategoria').value || null,
           fecha: $('mFecha').value || undefined,
           turnoId: movTipo === 'ingreso' ? ($('mTurno').value || null) : undefined,
@@ -350,7 +362,7 @@ $('mConfirmar').addEventListener('click', async () => {
         body: {
           clientId,
           tipo: movTipo,
-          monto: Number($('mMonto').value),
+          monto: montoValor($('mMonto')),
           categoria: $('mCategoria').value || null,
           fecha: $('mFecha').value || undefined,
           cliente: movTipo === 'ingreso' ? datosCliente($('mTelefono').value, $('mNombre').value) : undefined,

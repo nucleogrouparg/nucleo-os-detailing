@@ -125,6 +125,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
   <div class="modal">
     <h3 id="tTitulo">Nuevo turno</h3>
     <div id="tSaldoInfo" style="display:none;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px;gap:16px"></div>
+    <button class="btn ghost" id="tPagarRestante" type="button" style="display:none;width:100%;margin-bottom:16px;color:var(--good);border-color:rgba(52,211,153,.4)">Registrar pago del restante</button>
     <div id="tPagos" style="margin-bottom:16px"></div>
     <div style="display:flex;gap:10px">
       <div class="field" style="flex:1">
@@ -147,11 +148,11 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
     <div style="display:flex;gap:10px">
       <div class="field" style="flex:1">
         <label>Precio acordado</label>
-        <input id="tPrecio" type="number">
+        <input id="tPrecio" inputmode="numeric" placeholder="$0">
       </div>
       <div class="field" style="flex:1" id="tSenaField">
         <label>Seña (opcional)</label>
-        <input id="tSena" type="number" placeholder="0">
+        <input id="tSena" inputmode="numeric" placeholder="$0">
       </div>
     </div>
     <div class="field">
@@ -202,6 +203,19 @@ async function api(path, opts = {}) {
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
 const fmtISO = (d) => d.toISOString().slice(0, 10);
+
+// Inputs de plata: se tipea/muestra con separador de miles, pero el valor
+// real que viaja al back es siempre el número limpio (montoValor).
+function formatMonto(el) {
+  const digits = el.value.replace(/\D/g, '');
+  el.value = digits ? Number(digits).toLocaleString('es-AR') : '';
+}
+function montoValor(el) {
+  return Number(el.value.replace(/\D/g, '')) || 0;
+}
+function setMonto(el, n) {
+  el.value = n ? Number(n).toLocaleString('es-AR') : '';
+}
 
 let clientId = null;
 let servicios = [];
@@ -364,7 +378,7 @@ async function abrirTurno(turno, fechaPrevia) {
     $('tNombre').value = (turno.crm_leads && turno.crm_leads.nombre) || '';
     $('tVehiculo').value = (turno.vehiculo && turno.vehiculo.tipo) || 'auto';
     $('tServicio').value = turno.servicio_id || '';
-    $('tPrecio').value = turno.precio_acordado;
+    setMonto($('tPrecio'), turno.precio_acordado);
     $('tSena').value = '';
     const local = new Date(turno.fecha_hora);
     $('tFecha').value = new Date(local - local.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -374,17 +388,47 @@ async function abrirTurno(turno, fechaPrevia) {
     const col = (lbl, val) => `<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:15px">${money(val)}</div></div>`;
     $('tSaldoInfo').style.display = 'flex';
     $('tSaldoInfo').innerHTML = col('Acordado', acordado) + col('Señado', pagado) + col('Restante', restante);
+    mostrarBotonRestante(turno.id, restante);
     $('overlayTurno').classList.add('open');
     cargarPagosTurno(turno.id);
     return;
   } else {
     $('tSaldoInfo').style.display = 'none';
+    $('tPagarRestante').style.display = 'none';
     $('tTelefono').value = ''; $('tNombre').value = ''; $('tSena').value = '';
     const base = fechaPrevia ? new Date(fechaPrevia + 'T09:00') : new Date();
     $('tFecha').value = new Date(base - base.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     actualizarPrecio();
   }
   $('overlayTurno').classList.add('open');
+}
+function mostrarBotonRestante(turnoId, restante) {
+  if (Number(restante) > 0) {
+    $('tPagarRestante').style.display = 'block';
+    $('tPagarRestante').textContent = `Registrar pago del restante (${money(restante)})`;
+    $('tPagarRestante').onclick = () => pagarRestante(turnoId, restante);
+  } else {
+    $('tPagarRestante').style.display = 'none';
+  }
+}
+async function pagarRestante(turnoId, monto) {
+  $('tErr').textContent = '';
+  try {
+    await api('movimientos', { method: 'POST', body: { clientId, tipo: 'ingreso', monto, categoria: 'Pago restante', turnoId } });
+    const [turno] = await api(`turnos?clientId=${clientId}&id=${turnoId}`);
+    if (turno) {
+      const acordado = turno.saldo ? turno.saldo.precio_acordado : turno.precio_acordado;
+      const pagado = turno.saldo ? turno.saldo.pagado : 0;
+      const restante = turno.saldo ? turno.saldo.saldo : 0;
+      const col = (lbl, val) => `<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:15px">${money(val)}</div></div>`;
+      $('tSaldoInfo').innerHTML = col('Acordado', acordado) + col('Señado', pagado) + col('Restante', restante);
+      mostrarBotonRestante(turnoId, restante);
+      cargarPagosTurno(turnoId);
+    }
+    await cargarMes();
+  } catch (err) {
+    $('tErr').textContent = err.message;
+  }
 }
 async function cargarPagosTurno(turnoId) {
   try {
@@ -402,12 +446,14 @@ function actualizarPrecio() {
   if (!serv) return;
   const tipo = $('tVehiculo').value;
   const precio = tipo === 'camioneta' ? serv.precio_camioneta : serv.precio_auto;
-  $('tPrecio').value = precio != null ? precioFinal(precio, serv.descuento_pct) : '';
+  setMonto($('tPrecio'), precio != null ? precioFinal(precio, serv.descuento_pct) : '');
 }
 $('btnTurno').addEventListener('click', () => abrirTurno());
 $('tCancelar').addEventListener('click', () => $('overlayTurno').classList.remove('open'));
 $('tServicio').addEventListener('change', () => { if (!editandoId) actualizarPrecio(); });
 $('tVehiculo').addEventListener('change', () => { if (!editandoId) actualizarPrecio(); });
+$('tPrecio').addEventListener('input', () => formatMonto($('tPrecio')));
+$('tSena').addEventListener('input', () => formatMonto($('tSena')));
 $('tConfirmar').addEventListener('click', async () => {
   $('tErr').textContent = '';
   try {
@@ -418,7 +464,7 @@ $('tConfirmar').addEventListener('click', async () => {
           servicioId: $('tServicio').value,
           fechaHora: new Date($('tFecha').value).toISOString(),
           vehiculo: { tipo: $('tVehiculo').value },
-          precioAcordado: Number($('tPrecio').value),
+          precioAcordado: montoValor($('tPrecio')),
           cliente: datosCliente($('tTelefono').value, $('tNombre').value),
         },
       });
@@ -430,8 +476,8 @@ $('tConfirmar').addEventListener('click', async () => {
           servicioId: $('tServicio').value,
           fechaHora: new Date($('tFecha').value).toISOString(),
           vehiculo: { tipo: $('tVehiculo').value },
-          precioAcordado: Number($('tPrecio').value),
-          sena: Number($('tSena').value || 0),
+          precioAcordado: montoValor($('tPrecio')),
+          sena: montoValor($('tSena')),
           origen: 'manual',
           cliente: datosCliente($('tTelefono').value, $('tNombre').value),
         },
