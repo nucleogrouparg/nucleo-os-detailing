@@ -57,14 +57,26 @@ module.exports = async function handler(req, res) {
         return res.status(200).json(pendientes_);
       }
 
-      // Saldo puntual de una lista de turnos (Caja: cuánto resta de CADA
-      // turno al que un pago está vinculado, sin importar si ya se saldó).
+      // Saldo + contexto de una lista de turnos (Caja: cuánto resta de CADA
+      // turno al que un pago está vinculado, y de qué turno se trata —
+      // cliente/servicio/vehículo — para no mostrar la fila "a ciegas").
       if (ids) {
         const lista = String(ids).split(',').filter(Boolean);
         if (!lista.length) return res.status(200).json([]);
-        const rows = await db(
-          `turnos_saldo?client_id=eq.${clientId}&turno_id=in.(${lista.join(',')})&select=turno_id,saldo`
+        const turnos = await db(
+          `turnos?client_id=eq.${clientId}&id=in.(${lista.join(',')})&select=id,fecha_hora,client_services(nombre),vehiculo,crm_leads(nombre,telefono)`
         );
+        const rows = await Promise.all(turnos.map(async (t) => {
+          const saldo = await saldoTurno(t.id);
+          return {
+            turno_id: t.id,
+            saldo: saldo ? saldo.saldo : null,
+            fecha_hora: t.fecha_hora,
+            servicio: t.client_services ? t.client_services.nombre : null,
+            vehiculo: (t.vehiculo && t.vehiculo.tipo) || null,
+            cliente: t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : null,
+          };
+        }));
         return res.status(200).json(rows);
       }
 

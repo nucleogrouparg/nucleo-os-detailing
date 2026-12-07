@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nucleo OS Detailing · Panel</title>
+<title>Nucleo OS Detailing · Métricas</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{
@@ -14,11 +14,6 @@
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
 h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
 .wrap{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
-.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
-.pill.good{color:var(--good);background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3)}
-.pill.warn{color:var(--warn);background:rgba(245,182,76,.12);border-color:rgba(245,182,76,.3)}
-.pill.off{color:var(--muted);background:var(--surface-2)}
 nav.side{flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
 .navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
 .navlink.active{background:var(--surface-2);color:var(--fg);font-weight:600}
@@ -27,21 +22,12 @@ main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;displa
 .kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .kpi .val{font-family:'Space Grotesk',sans-serif;font-size:24px;margin-top:6px;font-variant-numeric:tabular-nums}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
-.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
-.row:first-of-type{border-top:none}
+.card h3{font-size:14px;margin-bottom:14px}
 .btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid transparent;cursor:pointer}
-.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff}
 .btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
-.btn:disabled{opacity:.6;cursor:default}
+.btn.icon{padding:9px 13px}
 .logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
-label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
-input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
-.field{margin-bottom:12px}
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
-.overlay.open{display:flex}
-.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto}
-.modal h3{font-size:16px;margin-bottom:16px}
-.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 </style>
 </head>
 <body>
@@ -57,7 +43,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
     </div>
     <a href="/app.html" class="navlink" id="volverSystem" style="display:none;border:1px solid var(--line);border-radius:8px;justify-content:center">← Volver a System</a>
     <div style="display:flex;flex-direction:column;gap:2px">
-      <a href="#" class="navlink active">Hoy</a>
+      <a href="#" class="navlink active">Métricas</a>
       <a href="#" class="navlink" id="navTurnos">Turnos</a>
       <a href="#" class="navlink" id="navServicios">Servicios</a>
       <a href="#" class="navlink" id="navCaja">Caja</a>
@@ -73,100 +59,51 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
   <main>
     <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div>
-        <h1 style="font-size:24px" id="titulo">Hoy</h1>
+        <h1 style="font-size:24px">Métricas</h1>
         <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Cargando…</p>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn primary" id="btnTurno" type="button">+ Turno</button>
-        <button class="btn ghost" id="btnIngreso" type="button">+ Ingreso</button>
-        <button class="btn ghost" id="btnGasto" type="button">+ Gasto</button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn ghost icon" id="mesAnterior" type="button">←</button>
+        <div id="mesLabel" style="font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;min-width:150px;text-align:center;text-transform:capitalize"></div>
+        <button class="btn ghost icon" id="mesSiguiente" type="button">→</button>
+        <button class="btn ghost" id="irHoy" type="button">Hoy</button>
       </div>
     </div>
 
-    <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px"></div>
+    <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px"></div>
 
     <div class="card">
-      <h3 style="font-size:14px;margin-bottom:4px">Turnos de hoy</h3>
-      <div id="turnos"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+      <h3>Ingresos vs. gastos · últimos 6 meses</h3>
+      <div id="seisMeses"></div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card">
+        <h3>Ingresos por servicio</h3>
+        <div id="ingresosServicio"></div>
+      </div>
+      <div class="card">
+        <h3>Trabajos por servicio</h3>
+        <div id="trabajosServicio"></div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card">
+        <h3>Turnos por día</h3>
+        <div id="turnosPorDia"></div>
+      </div>
+      <div class="card">
+        <h3>Auto vs. camioneta</h3>
+        <div id="autoCamioneta"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Clientes del mes</h3>
+      <div id="clientesMes"></div>
     </div>
   </main>
-</div>
-
-<!-- modal: nuevo turno -->
-<div class="overlay" id="overlayTurno">
-  <div class="modal">
-    <h3 id="tTitulo">Nuevo turno</h3>
-    <div id="tSaldoInfo" style="display:none;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px;gap:16px"></div>
-    <div id="tPagos" style="margin-bottom:16px"></div>
-    <div style="display:flex;gap:10px">
-      <div class="field" style="flex:1">
-        <label>Teléfono (completo o últimos 4)</label>
-        <input id="tTelefono" placeholder="1134829012 / 8472">
-      </div>
-      <div class="field" style="flex:1">
-        <label>Nombre</label>
-        <input id="tNombre" placeholder="Juan Pérez">
-      </div>
-    </div>
-    <div class="field">
-      <label>Vehículo</label>
-      <select id="tVehiculo"><option value="auto">Auto</option><option value="camioneta">Camioneta</option></select>
-    </div>
-    <div class="field">
-      <label>Servicio</label>
-      <select id="tServicio"></select>
-    </div>
-    <div style="display:flex;gap:10px">
-      <div class="field" style="flex:1">
-        <label>Precio acordado</label>
-        <input id="tPrecio" type="number">
-      </div>
-      <div class="field" style="flex:1" id="tSenaField">
-        <label>Seña (opcional)</label>
-        <input id="tSena" type="number" placeholder="0">
-      </div>
-    </div>
-    <div class="field">
-      <label>Fecha y hora</label>
-      <input id="tFecha" type="datetime-local">
-    </div>
-    <div class="err" id="tErr"></div>
-    <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="btn primary" id="tConfirmar" type="button" style="flex:1">Confirmar turno</button>
-      <button class="btn ghost" id="tCancelar" type="button">Cancelar</button>
-    </div>
-    <button class="btn ghost" id="tEliminar" type="button" style="display:none;margin-top:8px;width:100%;color:var(--warn);border-color:rgba(245,182,76,.4)">Eliminar turno</button>
-  </div>
-</div>
-
-<!-- modal: ingreso/gasto -->
-<div class="overlay" id="overlayMov">
-  <div class="modal">
-    <h3 id="movTitulo">Nuevo ingreso</h3>
-    <div class="field">
-      <label>Monto</label>
-      <input id="mMonto" type="number">
-    </div>
-    <div id="mClienteField" style="display:flex;gap:10px">
-      <div class="field" style="flex:1">
-        <label>Teléfono (completo o últimos 4)</label>
-        <input id="mTelefono" placeholder="1134829012 / 8472">
-      </div>
-      <div class="field" style="flex:1">
-        <label>Nombre</label>
-        <input id="mNombre" placeholder="Juan Pérez">
-      </div>
-    </div>
-    <div class="field">
-      <label>Categoría (opcional)</label>
-      <input id="mCategoria">
-    </div>
-    <div class="err" id="mErr"></div>
-    <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="btn primary" id="mConfirmar" type="button" style="flex:1">Guardar</button>
-      <button class="btn ghost" id="mCancelar" type="button">Cancelar</button>
-    </div>
-  </div>
 </div>
 
 <script>
@@ -181,38 +118,22 @@ if (!session || !session.access_token || (session.expires_at && session.expires_
 }
 
 $('logoutBtn').addEventListener('click', async () => {
-  try {
-    await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
-  } catch (e) {}
+  try { await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } }); } catch (e) {}
   localStorage.removeItem('sb_session');
   window.location.href = '/index.html';
 });
 
 async function sb(path) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` },
-  });
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
   if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
   return res.json();
 }
 
-async function api(path, opts = {}) {
-  const res = await fetch(`/api/${path}`, {
-    method: opts.method || 'GET',
-    headers: { Authorization: `Bearer ${session.access_token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
-  return data;
-}
-
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
-const PAGO_LABEL = { sin_sena: 'Sin seña', senado: 'Señado', pagado: 'Pagado' };
-const PAGO_CLASS = { sin_sena: 'off', senado: 'warn', pagado: 'good' };
+const fmtISO = (d) => d.toISOString().slice(0, 10);
 
 let clientId = null;
-let servicios = [];
+let mesActual = new Date(); mesActual.setDate(1);
 
 async function resolverCliente() {
   const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
@@ -225,233 +146,172 @@ async function resolverCliente() {
     if (!uc) throw new Error('Tu usuario todavía no tiene un cliente asignado. Pedile a un admin que te lo asigne.');
     clientId = uc.client_id;
   }
-  $('navServicios').href = `/servicios.html?client=${clientId}`;
   $('navTurnos').href = `/turnos.html?client=${clientId}`;
+  $('navServicios').href = `/servicios.html?client=${clientId}`;
   $('navCaja').href = `/caja.html?client=${clientId}`;
 }
 
-function fechaHoy() {
-  return new Date().toISOString().slice(0, 10);
+// ---- helpers de render: barras horizontales (ranking por categoría) y
+// barras verticales (una o varias series por etiqueta, ej. mes o día) ----
+function barraLista(items, { montoFmt = true } = {}) {
+  if (!items.length) return `<div style="font-size:13px;color:var(--muted);padding:8px 0">Sin datos este mes.</div>`;
+  const max = Math.max(1, ...items.map((i) => i.value));
+  return items.map((i) => {
+    const pct = Math.max(2, Math.round((i.value / max) * 100));
+    const val = montoFmt ? money(i.value) : i.value;
+    return `
+      <div style="margin-bottom:11px">
+        <div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:4px">
+          <span>${i.label}</span><span style="color:var(--muted);white-space:nowrap">${val}</span>
+        </div>
+        <div style="background:var(--surface-2);border-radius:4px;height:6px;overflow:hidden">
+          <div style="width:${pct}%;height:100%;background:var(--accent);border-radius:4px"></div>
+        </div>
+      </div>`;
+  }).join('');
 }
 
-async function cargarTodo() {
-  const [cliente, turnos, movimientos] = await Promise.all([
-    sb(`clients?id=eq.${clientId}&select=nombre`),
-    api(`turnos?clientId=${clientId}`),
-    sb(`movimientos_negocio?client_id=eq.${clientId}&fecha=eq.${fechaHoy()}&select=tipo,monto`),
-  ]);
-  servicios = await sb(`client_services?client_id=eq.${clientId}&activo=eq.true&select=*`);
+function leyenda(items) {
+  return `<div style="display:flex;gap:16px;font-size:11px;color:var(--muted);margin-bottom:12px">${items.map((i) =>
+    `<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:9px;height:9px;border-radius:3px;background:${i.color};display:inline-block"></i>${i.label}</span>`
+  ).join('')}</div>`;
+}
 
-  const nombreCliente = cliente[0] ? cliente[0].nombre : 'Panel';
-  $('clienteNombre').textContent = nombreCliente;
-  $('subtitulo').textContent = `${turnos.length} turno(s) hoy`;
+function barrasVerticales(labels, series, colors, alturaPx = 140) {
+  const max = Math.max(1, ...series.flat());
+  return `
+    <div style="display:flex;align-items:flex-end;gap:10px;height:${alturaPx}px">
+      ${labels.map((lbl, idx) => `
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0">
+          <div style="display:flex;gap:3px;align-items:flex-end;height:100%">
+            ${series.map((serie, s) => {
+              const v = serie[idx] || 0;
+              const h = v > 0 ? Math.max(3, Math.round((v / max) * (alturaPx - 22))) : 1;
+              return `<div title="${lbl}: ${v}" style="width:14px;height:${h}px;background:${colors[s]};border-radius:3px 3px 0 0;opacity:${v > 0 ? 1 : .25}"></div>`;
+            }).join('')}
+          </div>
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;white-space:nowrap">${lbl}</div>
+        </div>
+      `).join('')}
+    </div>`;
+}
 
-  const ingresosHoy = movimientos.filter((m) => m.tipo === 'ingreso').reduce((a, m) => a + Number(m.monto), 0);
-  const gastosHoy = movimientos.filter((m) => m.tipo === 'gasto').reduce((a, m) => a + Number(m.monto), 0);
-  const saldoPendiente = turnos.reduce((a, t) => a + Number((t.saldo && t.saldo.saldo) || 0), 0);
+async function cargarMes() {
+  const anio = mesActual.getFullYear(), mes = mesActual.getMonth();
+  const primero = new Date(anio, mes, 1);
+  const ultimo = new Date(anio, mes + 1, 0);
+  $('mesLabel').textContent = primero.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+
+  const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre,cupo_simultaneo`))[0];
+  $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
+  const cupo = cliente ? cliente.cupo_simultaneo : null;
+
+  const turnos = await sb(
+    `turnos?client_id=eq.${clientId}&fecha_hora=gte.${fmtISO(primero)}&fecha_hora=lte.${fmtISO(ultimo)}T23:59:59&select=id,fecha_hora,precio_acordado,vehiculo,crm_lead_id,client_services(nombre)&order=fecha_hora.asc`
+  );
+  $('subtitulo').textContent = `${turnos.length} turno(s) este mes`;
+
+  // Cuánto se cobró de cada turno (sin importar en qué mes se registró el pago).
+  const idsTurnos = turnos.map((t) => t.id);
+  let pagosPorTurno = {};
+  if (idsTurnos.length) {
+    const pagos = await sb(`movimientos_negocio?turno_id=in.(${idsTurnos.join(',')})&tipo=eq.ingreso&select=turno_id,monto`);
+    pagos.forEach((p) => { pagosPorTurno[p.turno_id] = (pagosPorTurno[p.turno_id] || 0) + Number(p.monto); });
+  }
+
+  const trabajosCobrados = turnos.filter((t) => (pagosPorTurno[t.id] || 0) > 0).length;
+  const ticketProm = turnos.length ? turnos.reduce((a, t) => a + Number(t.precio_acordado || 0), 0) / turnos.length : 0;
+
+  const porServicio = {};
+  turnos.forEach((t) => {
+    const nombre = t.client_services ? t.client_services.nombre : 'Sin servicio';
+    if (!porServicio[nombre]) porServicio[nombre] = { monto: 0, trabajos: 0 };
+    porServicio[nombre].monto += Number(t.precio_acordado || 0);
+    porServicio[nombre].trabajos += 1;
+  });
+  const porMonto = Object.entries(porServicio).sort((a, b) => b[1].monto - a[1].monto);
+  const porTrabajos = Object.entries(porServicio).sort((a, b) => b[1].trabajos - a[1].trabajos);
+  const estrella = porMonto[0];
+
+  const diasDelMes = ultimo.getDate();
+  const esMesActual = anio === new Date().getFullYear() && mes === new Date().getMonth();
+  const diasTranscurridos = esMesActual ? new Date().getDate() : diasDelMes;
+  const ocupacion = cupo ? Math.round((turnos.length / (cupo * diasTranscurridos)) * 100) : null;
 
   $('kpis').innerHTML = `
-    <div class="kpi"><div class="lbl">Ingresos hoy</div><div class="val">${money(ingresosHoy)}</div></div>
-    <div class="kpi"><div class="lbl">Gastos hoy</div><div class="val">${money(gastosHoy)}</div></div>
-    <div class="kpi"><div class="lbl">Saldo pendiente</div><div class="val">${money(saldoPendiente)}</div></div>
+    <div class="kpi"><div class="lbl">Trabajos cobrados</div><div class="val">${trabajosCobrados}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">en el mes</div></div>
+    <div class="kpi"><div class="lbl">Ticket promedio</div><div class="val">${money(ticketProm)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">por trabajo</div></div>
+    <div class="kpi"><div class="lbl">Servicio estrella</div><div class="val" style="font-size:16px">${estrella ? estrella[0] : '—'}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${estrella ? money(estrella[1].monto) + ' facturado' : ''}</div></div>
+    <div class="kpi"><div class="lbl">Ocupación</div><div class="val">${ocupacion != null ? ocupacion + '%' : '—'}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${turnos.length} turnos${cupo ? ' · capacidad ' + cupo + '/día' : ''}</div></div>
   `;
 
-  turnosActuales = turnos;
-  const serviceById = Object.fromEntries(servicios.map((s) => [s.id, s]));
-  const columna = (lbl, val) => `<div style="text-align:right;min-width:74px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:13px">${val}</div></div>`;
-  $('turnos').innerHTML = turnos.length ? turnos.map((t) => {
-    const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-    const serv = serviceById[t.servicio_id];
-    const estado = t.saldo ? t.saldo.estado_pago : 'sin_sena';
-    const acordado = t.saldo ? t.saldo.precio_acordado : t.precio_acordado;
-    const pagado = t.saldo ? t.saldo.pagado : 0;
-    const restante = t.saldo ? t.saldo.saldo : t.precio_acordado;
-    const vinculoPill = t.match_tipo === 'sin_vincular'
-      ? `<span class="pill warn"><i></i>Sin vincular</span>`
-      : (t.match_tipo === 'heuristico' ? `<span class="pill off"><i></i>Heurístico</span>` : '');
-    return `
-      <div class="row" style="cursor:pointer" onclick="editarTurno('${t.id}')">
-        <div style="font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
-        <div style="flex:1;min-width:160px">
-          <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
-          <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''}${t.crm_leads ? ' · ' + [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : ''}</div>
-        </div>
-        ${vinculoPill}
-        <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
-        ${columna('Acordado', money(acordado))}
-        ${columna('Señado', money(pagado))}
-        ${columna('Restante', money(restante))}
-      </div>`;
-  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay turnos cargados para hoy todavía.</div>`;
-}
-let turnosActuales = [];
-window.editarTurno = (id) => abrirTurno(turnosActuales.find((t) => t.id === id));
+  $('ingresosServicio').innerHTML = barraLista(porMonto.map(([nombre, d]) => ({ label: nombre, value: d.monto })));
+  $('trabajosServicio').innerHTML = barraLista(porTrabajos.map(([nombre, d]) => ({ label: nombre, value: d.trabajos })), { montoFmt: false });
 
-// Matchea según lo más completo que haya: teléfono completo > últimos 4 > nombre.
-function datosCliente(telefono, nombre) {
-  const tel = (telefono || '').trim();
-  const soloDigitos = tel.replace(/\D/g, '');
-  const out = {};
-  if (soloDigitos.length >= 8) out.telefonoCompleto = soloDigitos;
-  else if (/^\d{4}$/.test(soloDigitos)) out.ultimos4 = soloDigitos;
-  if ((nombre || '').trim()) out.nombre = nombre.trim();
-  return out;
+  const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  const porDiaSemana = [0, 0, 0, 0, 0, 0, 0];
+  turnos.forEach((t) => { porDiaSemana[(new Date(t.fecha_hora).getDay() + 6) % 7]++; });
+  $('turnosPorDia').innerHTML = barrasVerticales(DIAS, [porDiaSemana], ['var(--accent-2)']);
+
+  const LABEL_VEHICULO = { auto: 'Auto', camioneta: 'Camioneta' };
+  const porVehiculo = {};
+  turnos.forEach((t) => {
+    const tipo = (t.vehiculo && t.vehiculo.tipo) || 'auto';
+    if (!porVehiculo[tipo]) porVehiculo[tipo] = { monto: 0, trabajos: 0 };
+    porVehiculo[tipo].monto += Number(t.precio_acordado || 0);
+    porVehiculo[tipo].trabajos += 1;
+  });
+  $('autoCamioneta').innerHTML = barraLista(
+    Object.entries(porVehiculo).sort((a, b) => b[1].monto - a[1].monto)
+      .map(([tipo, d]) => ({ label: `${LABEL_VEHICULO[tipo] || tipo} (${d.trabajos})`, value: d.monto }))
+  );
+
+  const leadIds = [...new Set(turnos.filter((t) => t.crm_lead_id).map((t) => t.crm_lead_id))];
+  let yaHabianVenido = 0;
+  if (leadIds.length) {
+    const previos = await sb(`turnos?crm_lead_id=in.(${leadIds.join(',')})&fecha_hora=lt.${fmtISO(primero)}&select=crm_lead_id`);
+    yaHabianVenido = new Set(previos.map((p) => p.crm_lead_id)).size;
+  }
+  const pctRecurrentes = leadIds.length ? Math.round((yaHabianVenido / leadIds.length) * 100) : 0;
+  $('clientesMes').innerHTML = `
+    <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:center">
+      <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Atendidos</div><div style="font-family:'Space Grotesk',sans-serif;font-size:26px">${leadIds.length}</div></div>
+      <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Ya habían venido</div><div style="font-family:'Space Grotesk',sans-serif;font-size:26px">${yaHabianVenido}</div></div>
+      <div style="font-size:12px;color:var(--muted)">${pctRecurrentes}% de los clientes del mes ya habían venido antes.</div>
+    </div>`;
+
+  // Últimos 6 meses (ingresos vs. gastos), terminando en el mes que se está viendo.
+  const seisAtras = new Date(anio, mes - 5, 1);
+  const movs6 = await sb(`movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(seisAtras)}&fecha=lte.${fmtISO(ultimo)}&select=tipo,monto,fecha`);
+  const buckets = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(anio, mes - i, 1);
+    buckets.push({ key: `${d.getFullYear()}-${d.getMonth()}`, label: d.toLocaleDateString('es-AR', { month: 'short' }).replace('.', ''), ingresos: 0, gastos: 0 });
+  }
+  movs6.forEach((m) => {
+    const d = new Date(m.fecha + 'T12:00:00');
+    const b = buckets.find((x) => x.key === `${d.getFullYear()}-${d.getMonth()}`);
+    if (!b) return;
+    if (m.tipo === 'ingreso') b.ingresos += Number(m.monto); else b.gastos += Number(m.monto);
+  });
+  $('seisMeses').innerHTML = leyenda([{ label: 'Ingresos', color: 'var(--good)' }, { label: 'Gastos', color: 'var(--warn)' }])
+    + barrasVerticales(buckets.map((b) => b.label), [buckets.map((b) => b.ingresos), buckets.map((b) => b.gastos)], ['var(--good)', 'var(--warn)'], 160);
 }
 
-// ---- modal turno ----
-function precioFinal(precio, descuentoPct) {
-  if (precio == null) return null;
-  return Math.round(precio * (1 - (descuentoPct || 0) / 100));
+function cambiarMes(delta) {
+  mesActual = new Date(mesActual.getFullYear(), mesActual.getMonth() + delta, 1);
+  cargarMes();
 }
-function opcionServicio(s) {
-  const fa = precioFinal(s.precio_auto, s.descuento_pct);
-  const fc = precioFinal(s.precio_camioneta, s.descuento_pct);
-  const precios = `Auto ${fa != null ? money(fa) : '—'} · Camioneta ${fc != null ? money(fc) : '—'}`;
-  return `<option value="${s.id}">${s.nombre} — ${precios}</option>`;
-}
-let editandoId = null;
-function abrirTurno(turno) {
-  $('tErr').textContent = '';
-  $('tServicio').innerHTML = servicios.map(opcionServicio).join('');
-  editandoId = turno ? turno.id : null;
-  $('tTitulo').textContent = turno ? 'Editar turno' : 'Nuevo turno';
-  $('tConfirmar').textContent = turno ? 'Guardar cambios' : 'Confirmar turno';
-  $('tEliminar').style.display = turno ? 'block' : 'none';
-  $('tSenaField').style.display = turno ? 'none' : 'block';
-  $('tPagos').innerHTML = '';
-  if (turno) {
-    $('tTelefono').value = (turno.crm_leads && turno.crm_leads.telefono) || '';
-    $('tNombre').value = (turno.crm_leads && turno.crm_leads.nombre) || '';
-    $('tVehiculo').value = (turno.vehiculo && turno.vehiculo.tipo) || 'auto';
-    $('tServicio').value = turno.servicio_id || '';
-    $('tPrecio').value = turno.precio_acordado;
-    $('tSena').value = '';
-    const local = new Date(turno.fecha_hora);
-    $('tFecha').value = new Date(local - local.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    const acordado = turno.saldo ? turno.saldo.precio_acordado : turno.precio_acordado;
-    const pagado = turno.saldo ? turno.saldo.pagado : 0;
-    const restante = turno.saldo ? turno.saldo.saldo : turno.precio_acordado;
-    const col = (lbl, val) => `<div><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Space Grotesk',sans-serif;font-size:15px">${money(val)}</div></div>`;
-    $('tSaldoInfo').style.display = 'flex';
-    $('tSaldoInfo').innerHTML = col('Acordado', acordado) + col('Señado', pagado) + col('Restante', restante);
-    cargarPagosTurno(turno.id);
-  } else {
-    $('tSaldoInfo').style.display = 'none';
-    $('tTelefono').value = ''; $('tNombre').value = ''; $('tSena').value = '';
-    const ahora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    $('tFecha').value = ahora;
-    actualizarPrecio();
-  }
-  $('overlayTurno').classList.add('open');
-}
-async function cargarPagosTurno(turnoId) {
-  try {
-    const pagos = await sb(`movimientos_negocio?turno_id=eq.${turnoId}&tipo=eq.ingreso&select=*&order=created_at.asc`);
-    if (!pagos.length) { $('tPagos').innerHTML = ''; return; }
-    const filas = pagos.map((p) => {
-      const fecha = new Date(p.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
-      return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--muted)">${fecha} · ${p.categoria || 'Pago'}</span><span>${money(p.monto)}</span></div>`;
-    }).join('');
-    $('tPagos').innerHTML = `<div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Pagos recibidos</div>${filas}`;
-  } catch (e) { $('tPagos').innerHTML = ''; }
-}
-function actualizarPrecio() {
-  const serv = servicios.find((s) => s.id === $('tServicio').value);
-  if (!serv) return;
-  const tipo = $('tVehiculo').value;
-  const precio = tipo === 'camioneta' ? serv.precio_camioneta : serv.precio_auto;
-  $('tPrecio').value = precio != null ? precioFinal(precio, serv.descuento_pct) : '';
-}
-$('btnTurno').addEventListener('click', () => abrirTurno());
-$('tCancelar').addEventListener('click', () => $('overlayTurno').classList.remove('open'));
-$('tServicio').addEventListener('change', () => { if (!editandoId) actualizarPrecio(); });
-$('tVehiculo').addEventListener('change', () => { if (!editandoId) actualizarPrecio(); });
-$('tConfirmar').addEventListener('click', async () => {
-  $('tErr').textContent = '';
-  try {
-    if (editandoId) {
-      await api(`turnos?id=${editandoId}`, {
-        method: 'PATCH',
-        body: {
-          servicioId: $('tServicio').value,
-          fechaHora: new Date($('tFecha').value).toISOString(),
-          vehiculo: { tipo: $('tVehiculo').value },
-          precioAcordado: Number($('tPrecio').value),
-          cliente: datosCliente($('tTelefono').value, $('tNombre').value),
-        },
-      });
-    } else {
-      await api('turnos', {
-        method: 'POST',
-        body: {
-          clientId,
-          servicioId: $('tServicio').value,
-          fechaHora: new Date($('tFecha').value).toISOString(),
-          vehiculo: { tipo: $('tVehiculo').value },
-          precioAcordado: Number($('tPrecio').value),
-          sena: Number($('tSena').value || 0),
-          origen: 'manual',
-          cliente: datosCliente($('tTelefono').value, $('tNombre').value),
-        },
-      });
-    }
-    $('overlayTurno').classList.remove('open');
-    await cargarTodo();
-  } catch (err) {
-    $('tErr').textContent = err.message;
-  }
-});
-$('tEliminar').addEventListener('click', async () => {
-  if (!editandoId) return;
-  $('tErr').textContent = '';
-  try {
-    await api(`turnos?id=${editandoId}`, { method: 'DELETE' });
-    $('overlayTurno').classList.remove('open');
-    await cargarTodo();
-  } catch (err) {
-    $('tErr').textContent = err.message;
-  }
-});
-
-// ---- modal ingreso/gasto ----
-let movTipo = 'ingreso';
-function abrirMov(tipo) {
-  movTipo = tipo;
-  $('movTitulo').textContent = tipo === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto';
-  $('mClienteField').style.display = tipo === 'ingreso' ? 'flex' : 'none';
-  $('mMonto').value = ''; $('mTelefono').value = ''; $('mNombre').value = ''; $('mCategoria').value = ''; $('mErr').textContent = '';
-  $('overlayMov').classList.add('open');
-}
-$('btnIngreso').addEventListener('click', () => abrirMov('ingreso'));
-$('btnGasto').addEventListener('click', () => abrirMov('gasto'));
-$('mCancelar').addEventListener('click', () => $('overlayMov').classList.remove('open'));
-$('mConfirmar').addEventListener('click', async () => {
-  $('mErr').textContent = '';
-  try {
-    await api('movimientos', {
-      method: 'POST',
-      body: {
-        clientId,
-        tipo: movTipo,
-        monto: Number($('mMonto').value),
-        categoria: $('mCategoria').value || null,
-        cliente: movTipo === 'ingreso' ? datosCliente($('mTelefono').value, $('mNombre').value) : undefined,
-      },
-    });
-    $('overlayMov').classList.remove('open');
-    await cargarTodo();
-  } catch (err) {
-    $('mErr').textContent = err.message;
-  }
-});
+$('mesAnterior').addEventListener('click', () => cambiarMes(-1));
+$('mesSiguiente').addEventListener('click', () => cambiarMes(1));
+$('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.setDate(1); cargarMes(); });
 
 (async () => {
   try {
     await resolverCliente();
-    await cargarTodo();
+    await cargarMes();
   } catch (err) {
     $('subtitulo').textContent = err.message;
-    $('turnos').innerHTML = '';
   }
 })();
 </script>
