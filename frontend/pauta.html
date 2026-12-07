@@ -17,8 +17,28 @@ h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
 nav.side{flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
 .navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
 .navlink.active{background:var(--surface-2);color:var(--fg);font-weight:600}
-main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;max-width:640px}
+main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px}
+.config-wrap{display:flex;flex-direction:column;gap:20px;max-width:640px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{font-size:14px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi .val{font-family:'Space Grotesk',sans-serif;font-size:22px;margin-top:6px;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:8px}
+.tab-btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:8px 14px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.tab-btn.active{background:var(--surface-2);color:var(--fg)}
+.demo-banner{background:rgba(178,75,243,.1);border:1px solid rgba(178,75,243,.35);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--fg)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:0 10px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.scrollx{overflow-x:auto}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.good{color:var(--good);background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3)}
+.pill.warn{color:var(--warn);background:rgba(245,182,76,.12);border-color:rgba(245,182,76,.3)}
+.pill.off{color:var(--muted);background:var(--surface-2)}
 .btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid transparent;cursor:pointer}
 .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff}
 .btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
@@ -64,54 +84,99 @@ input{width:100%;background:var(--surface-2);border:1px solid var(--line);border
   </nav>
 
   <main>
-    <div>
-      <h1 style="font-size:24px">Pauta</h1>
-      <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Cargando…</p>
-    </div>
-
-    <div class="card">
-      <h3 style="font-size:14px;margin-bottom:16px">Objetivo y presupuesto</h3>
-      <div class="field">
-        <label>Presupuesto diario</label>
-        <input id="pPresupuesto" inputmode="numeric" placeholder="$0">
-        <div class="hint">El costo por mensaje no se fija acá como objetivo — en Métricas se va a ver como tendencia (sube/baja en el tiempo), no comparado contra un número adivinado.</div>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h1 style="font-size:24px">Pauta</h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Cargando…</p>
       </div>
-      <div class="field">
-        <label>Zona (radio alrededor del local)</label>
-        <input id="pZona" inputmode="numeric" placeholder="Km">
-        <div class="hint">Es presencial — no tiene sentido pautarle a gente que no puede llegar hasta el local.</div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabBtnConfig" type="button">Configuración</button>
+        <button class="tab-btn" id="tabBtnMetricas" type="button">Métricas</button>
       </div>
     </div>
 
-    <div class="card">
-      <h3 style="font-size:14px;margin-bottom:4px">Split del presupuesto</h3>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Cuánto va a mensajes (conversación real) vs. reels (alcance/awareness). Por defecto 80/20, pero es por cliente.</p>
-      <div class="split-row">
-        <input id="pSplit" type="range" min="0" max="100" step="5" value="80" style="flex:1">
+    <div id="tabConfig" class="config-wrap">
+      <div class="card">
+        <h3>Objetivo y presupuesto</h3>
+        <div class="field">
+          <label>Presupuesto diario</label>
+          <input id="pPresupuesto" inputmode="numeric" placeholder="$0">
+          <div class="hint">El costo por mensaje no se fija acá como objetivo — en Métricas se va a ver como tendencia (sube/baja en el tiempo), no comparado contra un número adivinado.</div>
+        </div>
+        <div class="field">
+          <label>Zona (radio alrededor del local)</label>
+          <input id="pZona" inputmode="numeric" placeholder="Km">
+          <div class="hint">Es presencial — no tiene sentido pautarle a gente que no puede llegar hasta el local.</div>
+        </div>
       </div>
-      <div class="split-pills">
-        <div class="split-pill"><div class="n" id="pctMensajesVal">80%</div><div class="l">Mensajes</div></div>
-        <div class="split-pill"><div class="n" id="pctReelsVal">20%</div><div class="l">Reels</div></div>
+
+      <div class="card">
+        <h3 style="margin-bottom:4px">Split del presupuesto</h3>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Cuánto va a mensajes (conversación real) vs. reels (alcance/awareness). Por defecto 80/20, pero es por cliente.</p>
+        <div class="split-row">
+          <input id="pSplit" type="range" min="0" max="100" step="5" value="80" style="flex:1">
+        </div>
+        <div class="split-pills">
+          <div class="split-pill"><div class="n" id="pctMensajesVal">80%</div><div class="l">Mensajes</div></div>
+          <div class="split-pill"><div class="n" id="pctReelsVal">20%</div><div class="l">Reels</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:4px">Cuenta de Meta</h3>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Todavía no conectada — estos campos quedan listos para cuando se vincule.</p>
+        <div class="field">
+          <label>Ad Account ID</label>
+          <input id="pAdAccount" placeholder="act_...">
+        </div>
+        <div class="field">
+          <label>Page ID</label>
+          <input id="pPageId" placeholder="Id de la página de Facebook">
+        </div>
+      </div>
+
+      <div>
+        <button class="btn primary" id="pGuardar" type="button">Guardar</button>
+        <div class="err" id="pErr"></div>
+        <div class="ok" id="pOk"></div>
       </div>
     </div>
 
-    <div class="card">
-      <h3 style="font-size:14px;margin-bottom:4px">Cuenta de Meta</h3>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Todavía no conectada — estos campos quedan listos para cuando se vincule.</p>
-      <div class="field">
-        <label>Ad Account ID</label>
-        <input id="pAdAccount" placeholder="act_...">
-      </div>
-      <div class="field">
-        <label>Page ID</label>
-        <input id="pPageId" placeholder="Id de la página de Facebook">
-      </div>
-    </div>
+    <div id="tabMetricas" style="display:none;flex-direction:column;gap:20px">
+      <div class="demo-banner">Esto es una plantilla con datos de ejemplo (semana ficticia) — se reemplaza por datos reales apenas se conecte la cuenta de Meta.</div>
 
-    <div>
-      <button class="btn primary" id="pGuardar" type="button">Guardar</button>
-      <div class="err" id="pErr"></div>
-      <div class="ok" id="pOk"></div>
+      <div id="metKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px"></div>
+
+      <div class="card">
+        <h3>Gasto y mensajes por día</h3>
+        <div id="metSerieDiaria"></div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <h3>Costo por mensaje · tendencia</h3>
+          <div id="metCostoTendencia"></div>
+        </div>
+        <div class="card">
+          <h3>Split configurado vs. ejecutado</h3>
+          <div id="metSplit"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Por campaña</h3>
+        <div class="scrollx">
+          <table>
+            <thead><tr><th>Campaña</th><th>Gasto</th><th>Mensajes</th><th>Costo/msj</th><th>Etiqueta</th></tr></thead>
+            <tbody id="metCampanias"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Resumen</h3>
+        <div id="metResumen"></div>
+      </div>
     </div>
   </main>
 </div>
@@ -149,6 +214,7 @@ async function api(path, opts = {}) {
   return data;
 }
 
+const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
 function formatMonto(el) {
   const digits = el.value.replace(/\D/g, '');
   el.value = digits ? Number(digits).toLocaleString('es-AR') : '';
@@ -225,10 +291,137 @@ $('pGuardar').addEventListener('click', async () => {
   }
 });
 
+// ---- tabs ----
+$('tabBtnConfig').addEventListener('click', () => {
+  $('tabBtnConfig').classList.add('active'); $('tabBtnMetricas').classList.remove('active');
+  $('tabConfig').style.display = 'flex'; $('tabMetricas').style.display = 'none';
+});
+$('tabBtnMetricas').addEventListener('click', () => {
+  $('tabBtnMetricas').classList.add('active'); $('tabBtnConfig').classList.remove('active');
+  $('tabConfig').style.display = 'none'; $('tabMetricas').style.display = 'flex';
+});
+
+// ---- Métricas (plantilla con datos ficticios, hasta conectar Meta) ----
+function barraLista(items, { montoFmt = true, sufijo = '' } = {}) {
+  if (!items.length) return `<div style="font-size:13px;color:var(--muted);padding:8px 0">Sin datos.</div>`;
+  const max = Math.max(1, ...items.map((i) => i.value));
+  return items.map((i) => {
+    const pct = Math.max(2, Math.round((i.value / max) * 100));
+    const val = montoFmt ? money(i.value) : `${i.value}${sufijo}`;
+    return `
+      <div style="margin-bottom:11px">
+        <div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-bottom:4px">
+          <span>${i.label}</span><span style="color:var(--muted);white-space:nowrap">${val}</span>
+        </div>
+        <div style="background:var(--surface-2);border-radius:4px;height:6px;overflow:hidden">
+          <div style="width:${pct}%;height:100%;background:${i.color || 'var(--accent)'};border-radius:4px"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+function leyenda(items) {
+  return `<div style="display:flex;gap:16px;font-size:11px;color:var(--muted);margin-bottom:12px">${items.map((i) =>
+    `<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:9px;height:9px;border-radius:3px;background:${i.color};display:inline-block"></i>${i.label}</span>`
+  ).join('')}</div>`;
+}
+function barrasVerticales(labels, series, colors, alturaPx = 140) {
+  const max = Math.max(1, ...series.flat());
+  return `
+    <div style="display:flex;align-items:flex-end;gap:10px;height:${alturaPx}px">
+      ${labels.map((lbl, idx) => `
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0">
+          <div style="display:flex;gap:3px;align-items:flex-end;height:100%">
+            ${series.map((serie, s) => {
+              const v = serie[idx] || 0;
+              const h = v > 0 ? Math.max(3, Math.round((v / max) * (alturaPx - 22))) : 1;
+              return `<div title="${lbl}: ${v}" style="width:14px;height:${h}px;background:${colors[s]};border-radius:3px 3px 0 0;opacity:${v > 0 ? 1 : .25}"></div>`;
+            }).join('')}
+          </div>
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;white-space:nowrap">${lbl}</div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+function lineaTendencia(labels, serie, color, alturaPx = 100) {
+  const max = Math.max(1, ...serie);
+  const min = Math.min(...serie);
+  const puntos = serie.map((v, i) => {
+    const x = (i / (serie.length - 1)) * 100;
+    const y = 100 - ((v - min) / Math.max(1, max - min)) * 100;
+    return `${x},${y}`;
+  }).join(' ');
+  return `
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:${alturaPx}px">
+      <polyline points="${puntos}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);text-transform:uppercase">
+      ${labels.map((l) => `<span>${l}</span>`).join('')}
+    </div>`;
+}
+
+function renderMetricasMock() {
+  const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  const gastoDia = [10000, 14000, 9000, 15000, 11000, 13000, 12000];
+  const mensajesDia = [5, 7, 4, 8, 6, 9, 7];
+  const gastoTotal = gastoDia.reduce((a, b) => a + b, 0);
+  const mensajesTotal = mensajesDia.reduce((a, b) => a + b, 0);
+  const costoPorMensajeDia = gastoDia.map((g, i) => mensajesDia[i] ? Math.round(g / mensajesDia[i]) : 0);
+  const turnosGenerados = 18;
+  const pctConversion = Math.round((turnosGenerados / mensajesTotal) * 100);
+  const ingresoAtribuible = 3240000;
+  const roas = (ingresoAtribuible / gastoTotal).toFixed(1);
+
+  $('metKpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Gasto total</div><div class="val">${money(gastoTotal)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">esta semana</div></div>
+    <div class="kpi"><div class="lbl">Mensajes iniciados</div><div class="val">${mensajesTotal}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${money(Math.round(gastoTotal / mensajesTotal))} por mensaje</div></div>
+    <div class="kpi"><div class="lbl">Turnos generados</div><div class="val">${turnosGenerados}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${pctConversion}% de los mensajes</div></div>
+    <div class="kpi"><div class="lbl">Ingreso atribuible</div><div class="val">${money(ingresoAtribuible)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">ROAS ${roas}x</div></div>
+  `;
+
+  $('metSerieDiaria').innerHTML = leyenda([{ label: 'Gasto', color: 'var(--accent-2)' }, { label: 'Mensajes', color: 'var(--good)' }])
+    + barrasVerticales(DIAS, [gastoDia, mensajesDia.map((m) => m * 1500)], ['var(--accent-2)', 'var(--good)'], 150);
+
+  $('metCostoTendencia').innerHTML = lineaTendencia(DIAS, costoPorMensajeDia, 'var(--accent)')
+    + `<div style="font-size:12px;color:var(--muted);margin-top:8px">De ${money(costoPorMensajeDia[0])} a ${money(costoPorMensajeDia[costoPorMensajeDia.length - 1])} en la semana.</div>`;
+
+  const pctConfigMensajes = Number($('pSplit').value) || 80;
+  $('metSplit').innerHTML = barraLista([
+    { label: 'Mensajes — configurado', value: pctConfigMensajes, color: 'var(--accent)' },
+    { label: 'Mensajes — ejecutado', value: 74, color: 'var(--good)' },
+    { label: 'Reels — configurado', value: 100 - pctConfigMensajes, color: 'var(--accent)' },
+    { label: 'Reels — ejecutado', value: 26, color: 'var(--warn)' },
+  ], { montoFmt: false, sufijo: '%' });
+
+  const ETIQUETA_CLASS = { Rinde: 'good', 'En prueba': 'off', Revisar: 'warn', Apagado: 'off' };
+  const campanias = [
+    { nombre: 'Mensajes — Lavado premium', gasto: 38000, mensajes: 24, etiqueta: 'Rinde' },
+    { nombre: 'Mensajes — Preventa', gasto: 21000, mensajes: 14, etiqueta: 'Rinde' },
+    { nombre: 'Reels — Marca', gasto: 16000, mensajes: 5, etiqueta: 'Revisar' },
+    { nombre: 'Mensajes — Público nuevo (testeo)', gasto: 9000, mensajes: 3, etiqueta: 'En prueba' },
+  ];
+  $('metCampanias').innerHTML = campanias.map((c) => `
+    <tr>
+      <td>${c.nombre}</td>
+      <td>${money(c.gasto)}</td>
+      <td>${c.mensajes}</td>
+      <td>${money(Math.round(c.gasto / c.mensajes))}</td>
+      <td><span class="pill ${ETIQUETA_CLASS[c.etiqueta]}"><i></i>${c.etiqueta}</span></td>
+    </tr>`).join('');
+
+  $('metResumen').innerHTML = `
+    <p style="font-size:13px;line-height:1.6">
+      Esta semana se gastaron <b>${money(gastoTotal)}</b> y se generaron <b>${turnosGenerados} turnos</b>
+      (ingreso atribuible ${money(ingresoAtribuible)}) — un ROAS de <b>${roas}x</b>.
+      El costo por mensaje viene <b>bajando</b> en la semana. La campaña <b>"Reels — Marca"</b> tiene el costo
+      por mensaje más alto del grupo: convendría revisarla o apagarla.
+    </p>`;
+}
+
 (async () => {
   try {
     await resolverCliente();
     await cargar();
+    renderMetricasMock();
   } catch (err) {
     $('subtitulo').textContent = err.message;
   }
