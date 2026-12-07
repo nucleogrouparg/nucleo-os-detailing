@@ -202,6 +202,7 @@ async function api(path, opts = {}) {
 }
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const capitalizar = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const fmtISO = (d) => d.toISOString().slice(0, 10);
 
 // Inputs de plata: se tipea/muestra con separador de miles, pero el valor
@@ -436,7 +437,7 @@ async function cargarPagosTurno(turnoId) {
     if (!pagos.length) { $('tPagos').innerHTML = ''; return; }
     const filas = pagos.map((p) => {
       const fecha = new Date(p.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
-      return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--muted)">${fecha} · ${p.categoria || 'Pago'}</span><span>${money(p.monto)}</span></div>`;
+      return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span style="color:var(--muted)">${fecha} · ${capitalizar(p.categoria) || 'Pago'}</span><span>${money(p.monto)}</span></div>`;
     }).join('');
     $('tPagos').innerHTML = `<div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Pagos recibidos</div>${filas}`;
   } catch (e) { $('tPagos').innerHTML = ''; }

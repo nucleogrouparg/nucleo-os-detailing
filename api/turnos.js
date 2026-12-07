@@ -124,7 +124,7 @@ module.exports = async function handler(req, res) {
       if (Number(sena) > 0) {
         const r = await registrarIngreso({
           clientId, leadId: lead ? lead.id : null, turnoId: turno.id,
-          monto: sena, categoria: 'seña', matchTipo: tipo,
+          monto: sena, categoria: 'Seña', matchTipo: tipo,
         });
         saldo = r.saldo;
       } else {

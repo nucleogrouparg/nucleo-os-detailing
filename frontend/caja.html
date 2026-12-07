@@ -174,6 +174,7 @@ async function api(path, opts = {}) {
 }
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const capitalizar = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const fmtISO = (d) => d.toISOString().slice(0, 10);
 
 function formatMonto(el) {
@@ -259,7 +260,10 @@ async function cargarMes() {
     const fecha = new Date(m.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
     const infoTurno = m.turno_id ? turnoPorId[m.turno_id] : null;
     const quienMov = m.crm_leads ? [m.crm_leads.nombre, m.crm_leads.telefono].filter(Boolean).join(' · ') : '';
-    const quien = [quienMov || (infoTurno && infoTurno.cliente) || '', infoTurno && infoTurno.servicio, infoTurno && infoTurno.vehiculo]
+    const fechaTurno = infoTurno && infoTurno.fecha_hora
+      ? new Date(infoTurno.fecha_hora).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
+      : null;
+    const quien = [quienMov || (infoTurno && infoTurno.cliente) || '', infoTurno && infoTurno.servicio, infoTurno && infoTurno.vehiculo, fechaTurno]
       .filter(Boolean).join(' · ');
 
     let vinculoPill = '';
@@ -288,7 +292,7 @@ async function cargarMes() {
         <div style="font-family:'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;width:48px">${fecha}</div>
         <span class="pill ${m.tipo === 'ingreso' ? 'good' : 'warn'}"><i></i>${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'}</span>
         <div style="flex:1;min-width:160px">
-          <div style="font-size:13px">${m.categoria || (m.tipo === 'ingreso' ? 'Cobro' : 'Gasto')}</div>
+          <div style="font-size:13px">${capitalizar(m.categoria) || (m.tipo === 'ingreso' ? 'Cobro' : 'Gasto')}</div>
           ${quien ? `<div style="font-size:12px;color:var(--muted)">${quien}</div>` : ''}
         </div>
         ${vinculoPill}
