@@ -507,7 +507,7 @@ $('tConfirmar').addEventListener('click', async () => {
     // vínculo con un cliente (p. ej. últimos 4 dígitos que no matchean a
     // nadie todavía — eso nunca crea un lead nuevo, solo el teléfono completo).
     if (intentoVincular && resultado.turno && !resultado.turno.crm_lead_id) {
-      $('tErr').textContent = 'Se guardó el turno, pero no vinculé ningún cliente: no encontré a nadie con esos datos. Con los últimos 4 dígitos solo matchea si ya existe un cliente cargado con ese número — para uno nuevo hace falta el teléfono completo.';
+      $('tErr').textContent = 'Se guardó el turno, pero no vinculé ningún cliente: con solo los últimos 4 dígitos y sin nombre, nada más matchea contra alguien que ya exista con ese número. Agregá el nombre para crear un cliente nuevo, o cargá el teléfono completo.';
       return;
     }
     $('overlayTurno').classList.remove('open');

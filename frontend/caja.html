@@ -436,7 +436,7 @@ $('mConfirmar').addEventListener('click', async () => {
     // el vínculo con un cliente (últimos 4 dígitos que no matchean a nadie
     // todavía no crean un lead nuevo, solo el teléfono completo lo hace).
     if (intentoVincular && resultado.movimiento && !resultado.movimiento.crm_lead_id) {
-      $('mErr').textContent = 'Se guardó el ingreso, pero no lo vinculé a ningún cliente: no encontré a nadie con esos datos. Con los últimos 4 dígitos solo matchea si ya existe un cliente cargado con ese número — para uno nuevo hace falta el teléfono completo.';
+      $('mErr').textContent = 'Se guardó el ingreso, pero no lo vinculé a ningún cliente: con solo los últimos 4 dígitos y sin nombre, nada más matchea contra alguien que ya exista con ese número. Agregá el nombre para crear un cliente nuevo, o cargá el teléfono completo.';
       return;
     }
     $('overlayMov').classList.remove('open');

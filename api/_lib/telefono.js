@@ -4,12 +4,20 @@
 // El mismo cliente puede escribir como "Fede" por WhatsApp y llamar como
 // "Federico Gómez" por teléfono. Si se identifica por nombre, la cuenta de
 // "cuántos leads se vuelven turnos" no cierra nunca. Acá se resuelven las
-// 5 formas de cargar un turno o un ingreso:
+// 6 formas de cargar un turno o un ingreso:
 //   1. Número completo            → match exacto
 //   2. Nombre + número completo   → match exacto (el nombre solo se guarda)
 //   3. Solo nombre                → sin vincular, no se adivina
 //   4. Últimos 4 dígitos          → heurístico, puede haber más de un candidato
-//   5. Nombre + últimos 4 dígitos → heurístico, el nombre filtra candidatos
+//   5. Nombre + últimos 4 dígitos, YA existe alguien con esos 4 dígitos
+//                                  → heurístico, el nombre filtra candidatos
+//   6. Nombre + últimos 4 dígitos, NADIE tiene esos 4 dígitos todavía
+//                                  → crea un lead nuevo con esos 4 dígitos
+//                                    como teléfono (heurístico: decisión de
+//                                    Nahuel, 07/12/2026 — más débil que un
+//                                    número completo, puede duplicarse si
+//                                    después aparece el número real, pero
+//                                    mejor que perder el nombre del cliente)
 // Ante más de un candidato por últimos 4 dígitos, gana el que tuvo actividad
 // más reciente (decisión de Nahuel, 05/12/2026) — por eso se marca
 // "heuristico" y no "exacto": es una suposición, no una certeza.
@@ -65,8 +73,18 @@ async function matchLead(clientId, { telefonoCompleto, ultimos4, nombre } = {}) 
       const filtrados = candidatos.filter((c) => (c.nombre || '').trim().toLowerCase().includes(nombreNorm));
       if (filtrados.length) candidatos = filtrados;
     }
-    if (!candidatos.length) return { lead: null, tipo: 'sin_vincular' };
-    return { lead: candidatos[0], tipo: 'heuristico' }; // el primero ya es el más reciente (order desc)
+    if (candidatos.length) return { lead: candidatos[0], tipo: 'heuristico' }; // el primero ya es el más reciente (order desc)
+
+    // Nadie tiene esos 4 dígitos todavía: sin nombre no hay nada confiable
+    // para crear (ver caso 4 del comentario de arriba), pero con nombre sí
+    // vale la pena — queda igual marcado "heuristico", nunca "exacto".
+    if (!nombre) return { lead: null, tipo: 'sin_vincular' };
+    const [lead] = await db(`crm_leads`, {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: { client_id: clientId, telefono: String(ultimos4), nombre, etapa: 'turno' },
+    });
+    return { lead, tipo: 'heuristico' };
   }
 
   // Solo nombre, o nada: no hay dato confiable para vincular.
