@@ -151,10 +151,12 @@ module.exports = async function handler(req, res) {
 
       // Si en el modal se tocó teléfono/nombre, re-matchea para no dejar el
       // turno vinculado a un lead viejo o sin nombre corregido.
+      let reMatch = null;
       if (cliente && (cliente.telefonoCompleto || cliente.ultimos4)) {
         const { lead, tipo } = await matchLead(actual.client_id, cliente);
         if (lead) patch.crm_lead_id = lead.id;
         patch.match_tipo = tipo;
+        reMatch = { leadId: lead ? lead.id : null, tipo };
       }
 
       const [turno] = await db(`turnos?id=eq.${id}`, {
@@ -162,6 +164,18 @@ module.exports = async function handler(req, res) {
         headers: { Prefer: 'return=representation' },
         body: patch,
       });
+
+      // Los pagos ya cargados contra este turno (p. ej. la seña) se hicieron
+      // con el cliente que se pudo identificar EN ESE MOMENTO. Si el
+      // re-match de arriba encontró algo distinto, esos pagos quedan
+      // vinculados al cliente viejo para siempre si no se actualizan acá.
+      if (reMatch) {
+        await db(`movimientos_negocio?turno_id=eq.${id}`, {
+          method: 'PATCH',
+          body: { crm_lead_id: reMatch.leadId, match_tipo: reMatch.tipo },
+        });
+      }
+
       const saldo = await saldoTurno(id);
       return res.status(200).json({ turno, saldo });
     }

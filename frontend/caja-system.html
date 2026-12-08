@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
+  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
+a{color:var(--accent)}
+.wrap{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap}
+nav.side{background:var(--surface-2);flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
+.navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
+.navlink.active{background:var(--accent-tint);color:var(--accent);font-weight:600}
+main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:16px}
+.kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi .val{font-family:'Space Grotesk',sans-serif;font-size:28px;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .val.good{color:var(--good)}
+.kpi .val.warn{color:var(--warn)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:18px}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap;text-decoration:none;color:var(--fg)}
+.row:first-of-type{border-top:none}
+.row:hover{color:var(--fg)}
+.btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff;border-color:transparent}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap;flex:none}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.good{color:var(--good);background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.3)}
+.pill.warn{color:var(--warn);background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.3)}
+.pill.off{color:var(--muted);background:var(--surface-2)}
+.rowbtn{background:transparent;border:none;color:inherit;text-align:left;width:100%;cursor:pointer;font:inherit}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input,select,textarea{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:16px}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="side">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none"></div>
+      <div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px">Nucleo OS</div>
+        <div style="font-size:11px;color:var(--muted)">Detailing · System</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <a href="/app.html" class="navlink">Clientes</a>
+      <a href="/alertas.html" class="navlink">Alertas</a>
+      <a href="/pauta-system.html" class="navlink">Pauta</a>
+      <a href="/reservas.html" class="navlink">Reservas</a>
+      <a href="/marketing-system.html" class="navlink">Marketing</a>
+      <a href="/caja-system.html" class="navlink active">Caja</a>
+      <span class="navlink" style="opacity:.4;cursor:default">Configuración</span>
+      <a href="/usuarios-system.html" class="navlink">Usuarios y accesos</a>
+    </div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;color:var(--off)" id="whoami">admin · Núcleo</div>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <main>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h1 style="font-size:24px">Caja</h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px">El negocio de cada cliente, y tu propia caja, mes a mes.</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn" id="mesAnterior" type="button">←</button>
+        <div id="mesLabel" style="font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;min-width:150px;text-align:center;text-transform:capitalize"></div>
+        <button class="btn" id="mesSiguiente" type="button">→</button>
+        <button class="btn" id="irHoy" type="button">Hoy</button>
+      </div>
+    </div>
+
+    <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px"></div>
+
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:4px">Negocio de los clientes</h3>
+      <p style="color:var(--muted);font-size:12px;margin-bottom:8px">Lo que factura y gasta cada lavadero puertas adentro — no es tu plata.</p>
+      <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px">
+        <div>
+          <h3 style="font-size:14px">Tu caja (Núcleo)</h3>
+          <p style="color:var(--muted);font-size:12px;margin-top:2px">Lo que cada cliente te paga a vos, y tus gastos relacionados.</p>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn primary" id="btnIngresoNucleo" type="button">+ Ingreso</button>
+          <button class="btn" id="btnGastoNucleo" type="button">+ Gasto</button>
+        </div>
+      </div>
+      <div id="kpisNucleo" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:14px 0"></div>
+
+      <h4 style="font-size:13px;color:var(--muted);margin-bottom:4px">Facturación a clientes</h4>
+      <div id="listaFacturacion"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+
+      <h4 style="font-size:13px;color:var(--muted);margin:18px 0 4px">Gastos de Núcleo</h4>
+      <div id="listaGastosNucleo"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+    </div>
+  </main>
+</div>
+
+<div class="overlay" id="overlayIngreso">
+  <div class="modal">
+    <h3 id="ingresoTitulo">Registrar pago de cliente</h3>
+    <div class="field"><label>Cliente</label><select id="iCliente"></select></div>
+    <div class="field"><label>Período</label><input id="iPeriodo" disabled></div>
+    <div class="field"><label>Monto</label><input id="iMonto" inputmode="numeric" placeholder="0"></div>
+    <div class="field">
+      <label>Estado</label>
+      <select id="iEstado">
+        <option value="mes1">Mes 1 (prueba)</option>
+        <option value="mes2_evaluacion">Mes 2 (evaluación)</option>
+        <option value="mes2_sin_cargo">Mes 2 (sin cargo)</option>
+        <option value="mes2_cobro">Mes 2 (cobro)</option>
+        <option value="normal">Normal</option>
+      </select>
+    </div>
+    <div class="field"><label>Cobrado el (opcional)</label><input id="iCobradoEl" type="date"></div>
+    <div class="err" id="iErr"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn primary" id="iGuardar" type="button" style="flex:1">Guardar</button>
+      <button class="btn" id="iCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlayGasto">
+  <div class="modal">
+    <h3>Registrar gasto de Núcleo</h3>
+    <div class="field"><label>Cliente (opcional)</label><select id="gCliente"><option value="">— General —</option></select></div>
+    <div class="field"><label>Monto</label><input id="gMonto" inputmode="numeric" placeholder="0"></div>
+    <div class="field"><label>Categoría</label><input id="gCategoria" placeholder="Pauta, herramientas, etc."></div>
+    <div class="field"><label>Descripción (opcional)</label><input id="gDescripcion"></div>
+    <div class="field"><label>Fecha</label><input id="gFecha" type="date"></div>
+    <div class="err" id="gErr"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn primary" id="gGuardar" type="button" style="flex:1">Guardar</button>
+      <button class="btn" id="gCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` },
+    });
+  } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+
+async function sbWrite(path, method, body, extraHeaders) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_ANON,
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+      ...(extraHeaders || {}),
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error((await res.text()) || `Supabase ${res.status}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const fmtISO = (d) => d.toISOString().slice(0, 10);
+
+let mesActual = new Date(); mesActual.setDate(1);
+let clientesCache = [];
+
+const ESTADO_LABEL = {
+  mes1: 'Mes 1 (prueba)', mes2_evaluacion: 'Mes 2 (evaluación)',
+  mes2_sin_cargo: 'Mes 2 (sin cargo)', mes2_cobro: 'Mes 2 (cobro)', normal: 'Normal',
+};
+const ESTADO_CLASS = {
+  mes1: 'warn', mes2_evaluacion: 'warn', mes2_sin_cargo: 'off', mes2_cobro: 'good', normal: 'good',
+};
+
+async function cargarMes() {
+  const anio = mesActual.getFullYear(), mes = mesActual.getMonth();
+  const primero = new Date(anio, mes, 1);
+  const ultimo = new Date(anio, mes + 1, 0);
+  $('mesLabel').textContent = primero.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+  $('lista').innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div>`;
+
+  try {
+    // RLS: un admin lee movimientos_negocio de TODOS los clientes, no hace
+    // falta filtrar por client_id acá (ver sql/002).
+    const [movimientos, clientes] = await Promise.all([
+      sb(`movimientos_negocio?fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=client_id,tipo,monto,clients(nombre)`),
+      sb(`clients?select=id,nombre&order=nombre.asc`),
+    ]);
+    clientesCache = clientes;
+
+    const ingresos = movimientos.filter((m) => m.tipo === 'ingreso').reduce((a, m) => a + Number(m.monto), 0);
+    const gastos = movimientos.filter((m) => m.tipo === 'gasto').reduce((a, m) => a + Number(m.monto), 0);
+    const neto = ingresos - gastos;
+
+    $('kpis').innerHTML = `
+      <div class="kpi"><div class="lbl">Ingresos del mes</div><div class="val good">${money(ingresos)}</div></div>
+      <div class="kpi"><div class="lbl">Gastos del mes</div><div class="val warn">${money(gastos)}</div></div>
+      <div class="kpi"><div class="lbl">Neto del mes</div><div class="val">${money(neto)}</div></div>
+      <div class="kpi"><div class="lbl">Movimientos</div><div class="val">${movimientos.length}</div></div>
+    `;
+
+    const porCliente = {};
+    clientes.forEach((c) => { porCliente[c.id] = { nombre: c.nombre, ingresos: 0, gastos: 0 }; });
+    movimientos.forEach((m) => {
+      if (!porCliente[m.client_id]) porCliente[m.client_id] = { nombre: m.clients ? m.clients.nombre : '—', ingresos: 0, gastos: 0 };
+      if (m.tipo === 'ingreso') porCliente[m.client_id].ingresos += Number(m.monto);
+      else porCliente[m.client_id].gastos += Number(m.monto);
+    });
+
+    const filas = Object.entries(porCliente)
+      .map(([id, c]) => ({ id, ...c, neto: c.ingresos - c.gastos }))
+      .sort((a, b) => b.ingresos - a.ingresos);
+
+    $('lista').innerHTML = filas.length ? filas.map((c) => `
+      <a href="/caja.html?client=${c.id}" class="row">
+        <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
+        <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Ingresos</div><div style="font-family:'Space Grotesk',sans-serif;font-size:13px;color:var(--good)">${money(c.ingresos)}</div></div>
+        <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Gastos</div><div style="font-family:'Space Grotesk',sans-serif;font-size:13px;color:var(--warn)">${money(c.gastos)}</div></div>
+        <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Neto</div><div style="font-family:'Space Grotesk',sans-serif;font-size:13px">${money(c.neto)}</div></div>
+      </a>
+    `).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
+  } catch (err) {
+    $('lista').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
+  }
+}
+
+function periodoActual() {
+  return `${mesActual.getFullYear()}-${String(mesActual.getMonth() + 1).padStart(2, '0')}`;
+}
+
+async function cargarCajaNucleo() {
+  const periodo = periodoActual();
+  $('listaFacturacion').innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div>`;
+  $('listaGastosNucleo').innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div>`;
+
+  try {
+    const anio = mesActual.getFullYear(), mes = mesActual.getMonth();
+    const primero = new Date(anio, mes, 1);
+    const ultimo = new Date(anio, mes + 1, 0);
+
+    const [facturacion, gastos] = await Promise.all([
+      sb(`facturacion_nucleo?periodo=eq.${periodo}&select=*,clients(nombre)`),
+      sb(`gastos_nucleo?fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=*,clients(nombre)&order=fecha.desc`),
+    ]);
+
+    const facturado = facturacion.reduce((a, f) => a + Number(f.monto || 0), 0);
+    const gastado = gastos.reduce((a, g) => a + Number(g.monto || 0), 0);
+    $('kpisNucleo').innerHTML = `
+      <div class="kpi"><div class="lbl">Facturado del mes</div><div class="val good">${money(facturado)}</div></div>
+      <div class="kpi"><div class="lbl">Gastos de Núcleo</div><div class="val warn">${money(gastado)}</div></div>
+      <div class="kpi"><div class="lbl">Neto de Núcleo</div><div class="val">${money(facturado - gastado)}</div></div>
+    `;
+
+    const facturacionPorCliente = Object.fromEntries(facturacion.map((f) => [f.client_id, f]));
+    facturacionCache = facturacionPorCliente;
+    $('listaFacturacion').innerHTML = clientesCache.length ? clientesCache.map((c) => {
+      const f = facturacionPorCliente[c.id];
+      return `
+      <button type="button" class="rowbtn row" onclick="abrirIngreso('${c.id}')">
+        <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
+        ${f
+          ? `<span class="pill ${ESTADO_CLASS[f.estado]}"><i></i>${ESTADO_LABEL[f.estado]}</span>
+             <div style="text-align:right;min-width:100px;font-family:'Space Grotesk',sans-serif;font-size:13px">${money(f.monto)}</div>
+             <div style="text-align:right;min-width:90px;font-size:12px;color:var(--muted)">${f.cobrado_el ? 'Cobrado ' + f.cobrado_el : 'Sin cobrar'}</div>`
+          : `<span class="pill off"><i></i>Sin cargar</span>`}
+      </button>`;
+    }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
+
+    $('listaGastosNucleo').innerHTML = gastos.length ? gastos.map((g) => `
+      <div class="row">
+        <div style="width:70px;font-size:12px;color:var(--muted)">${g.fecha}</div>
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:13px">${g.categoria || 'Gasto'}${g.descripcion ? ' · ' + g.descripcion : ''}</div>
+          <div style="font-size:12px;color:var(--muted)">${g.clients ? g.clients.nombre : 'General'}</div>
+        </div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-size:13px;color:var(--warn)">${money(g.monto)}</div>
+      </div>
+    `).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin gastos cargados este mes.</div>`;
+  } catch (err) {
+    $('listaFacturacion').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
+    $('listaGastosNucleo').innerHTML = '';
+  }
+}
+
+function opcionesClientes(selectEl, incluirGeneral) {
+  selectEl.innerHTML = (incluirGeneral ? '<option value="">— General —</option>' : '') +
+    clientesCache.map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('');
+}
+
+window.abrirIngreso = (clientId) => {
+  $('iErr').textContent = '';
+  opcionesClientes($('iCliente'), false);
+  if (clientId) $('iCliente').value = clientId;
+  $('iPeriodo').value = periodoActual();
+  const existente = clientId ? facturacionCache[clientId] : null;
+  $('iMonto').value = existente ? Number(existente.monto).toLocaleString('es-AR') : '';
+  $('iEstado').value = existente ? existente.estado : 'mes1';
+  $('iCobradoEl').value = existente && existente.cobrado_el ? existente.cobrado_el : '';
+  $('overlayIngreso').classList.add('open');
+};
+$('iCancelar').addEventListener('click', () => $('overlayIngreso').classList.remove('open'));
+$('iMonto').addEventListener('input', () => formatMontoSimple($('iMonto')));
+
+function formatMontoSimple(el) {
+  const digits = el.value.replace(/\D/g, '');
+  el.value = digits ? Number(digits).toLocaleString('es-AR') : '';
+}
+function montoValorSimple(el) {
+  return Number(el.value.replace(/\D/g, '')) || 0;
+}
+
+let facturacionCache = {};
+
+$('iGuardar').addEventListener('click', async () => {
+  const clientId = $('iCliente').value;
+  const monto = montoValorSimple($('iMonto'));
+  if (!clientId) { $('iErr').textContent = 'Elegí un cliente.'; return; }
+  if (!monto) { $('iErr').textContent = 'Cargá un monto.'; return; }
+  try {
+    await sbWrite('facturacion_nucleo?on_conflict=client_id,periodo', 'POST', {
+      client_id: clientId,
+      periodo: periodoActual(),
+      monto,
+      estado: $('iEstado').value,
+      cobrado_el: $('iCobradoEl').value || null,
+    }, { Prefer: 'resolution=merge-duplicates,return=representation' });
+    $('overlayIngreso').classList.remove('open');
+    cargarCajaNucleo();
+  } catch (err) {
+    $('iErr').textContent = err.message;
+  }
+});
+
+$('btnIngresoNucleo').addEventListener('click', () => abrirIngreso(null));
+
+$('btnGastoNucleo').addEventListener('click', () => {
+  $('gErr').textContent = '';
+  opcionesClientes($('gCliente'), true);
+  $('gMonto').value = '';
+  $('gCategoria').value = '';
+  $('gDescripcion').value = '';
+  $('gFecha').value = fmtISO(new Date());
+  $('overlayGasto').classList.add('open');
+});
+$('gCancelar').addEventListener('click', () => $('overlayGasto').classList.remove('open'));
+$('gMonto').addEventListener('input', () => formatMontoSimple($('gMonto')));
+
+$('gGuardar').addEventListener('click', async () => {
+  const monto = montoValorSimple($('gMonto'));
+  if (!monto) { $('gErr').textContent = 'Cargá un monto.'; return; }
+  try {
+    await sbWrite('gastos_nucleo', 'POST', {
+      client_id: $('gCliente').value || null,
+      monto,
+      categoria: $('gCategoria').value.trim() || null,
+      descripcion: $('gDescripcion').value.trim() || null,
+      fecha: $('gFecha').value || fmtISO(new Date()),
+    });
+    $('overlayGasto').classList.remove('open');
+    cargarCajaNucleo();
+  } catch (err) {
+    $('gErr').textContent = err.message;
+  }
+});
+
+$('mesAnterior').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() - 1); cargarMes(); cargarCajaNucleo(); });
+$('mesSiguiente').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() + 1); cargarMes(); cargarCajaNucleo(); });
+$('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.setDate(1); cargarMes(); cargarCajaNucleo(); });
+
+cargarMes().then(cargarCajaNucleo);
+</script>
+</body>
+</html>

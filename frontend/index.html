@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{
-  --bg:#09090f; --surface:#13131d; --line:#26263a; --fg:#f1f0f7; --muted:#8f8ea8;
-  --accent:#b24bf3; --accent-2:#ec4899; --danger:#f5b64c;
+  --bg:#ffffff; --surface:#ffffff; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76;
+  --accent:#7c22e0; --accent-2:#7c22e0; --danger:#b45309;
 }
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif;padding:24px}
@@ -17,20 +17,20 @@ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:c
 .brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent-2),var(--accent))}
 .brand b{font-family:'Space Grotesk',sans-serif;font-size:15px}
 .brand span{color:var(--muted);font-size:12px;display:block}
-.tabs{display:flex;gap:4px;background:#191924;border-radius:10px;padding:3px;margin-bottom:20px}
+.tabs{display:flex;gap:4px;background:#fafafa;border-radius:10px;padding:3px;margin-bottom:20px}
 .tabs button{flex:1;padding:8px;border:none;border-radius:8px;background:transparent;color:var(--muted);font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;cursor:pointer}
 .tabs button.active{background:var(--surface);color:var(--fg)}
 h1{font-size:19px;margin:0 0 4px}
 p.sub{color:var(--muted);font-size:13px;margin:0 0 20px}
 label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
 .field{margin-bottom:14px}
-input{width:100%;background:#191924;border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:10px 12px;font-size:14px;font-family:'Inter',sans-serif}
+input{width:100%;background:#fafafa;border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:10px 12px;font-size:14px;font-family:'Inter',sans-serif}
 input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 button[type=submit]{width:100%;margin-top:6px;background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff;border:none;border-radius:9px;padding:11px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;cursor:pointer}
 button[type=submit]:disabled{opacity:.6;cursor:default}
 .msg{margin-top:14px;font-size:13px;min-height:18px}
 .msg.error{color:var(--danger)}
-.msg.success{color:#34d399}
+.msg.success{color:#15803d}
 </style>
 </head>
 <body>
@@ -71,7 +71,7 @@ button[type=submit]:disabled{opacity:.6;cursor:default}
 
   <div class="msg" id="msg"></div>
 
-  <button type="button" id="devLoginBtn" style="display:none;margin-top:14px;background:var(--surface-2,#191924);border:1px dashed var(--line);color:var(--muted);width:100%;border-radius:9px;padding:9px;font-size:12px;cursor:pointer">
+  <button type="button" id="devLoginBtn" style="display:none;margin-top:14px;background:var(--surface-2,#fafafa);border:1px dashed var(--line);color:var(--muted);width:100%;border-radius:9px;padding:9px;font-size:12px;cursor:pointer">
     Entrar como admin (dev) →
   </button>
 </div>

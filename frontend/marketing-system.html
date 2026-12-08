@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
+  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
+a{color:var(--accent)}
+.wrap{max-width:1600px;margin:0 auto;display:flex;flex-wrap:wrap}
+nav.side{background:var(--surface-2);flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
+.navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
+.navlink.active{background:var(--accent-tint);color:var(--accent);font-weight:600}
+main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:16px}
+.kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi .val{font-family:'Space Grotesk',sans-serif;font-size:28px;margin-top:6px;font-variant-numeric:tabular-nums}
+.btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff;border-color:transparent}
+.board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:14px;overflow-x:auto}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:12px;min-width:220px}
+.colh{display:flex;align-items:center;gap:8px;padding:4px 6px 12px}
+.colh .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.colh .t{font-size:12.5px;font-weight:700}
+.colh .c{margin-left:auto;font-family:'Space Grotesk',sans-serif;font-size:11px;color:var(--muted)}
+.piece-card{display:block;width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-bottom:9px;cursor:pointer;color:var(--fg);font:inherit}
+.piece-card:hover{border-color:var(--accent)}
+.piece-card .cl{display:inline-block;font-size:10px;font-weight:700;color:#fff;border-radius:6px;padding:3px 8px;margin-bottom:8px}
+.piece-card .tt{font-size:13px;font-weight:600;line-height:1.32}
+.piece-card .ft{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.piece-card .fmt{font-family:'Space Grotesk',sans-serif;font-size:10px;color:var(--muted);text-transform:uppercase}
+.piece-card .who{width:20px;height:20px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;background:var(--surface);color:var(--fg)}
+.piece-card .late{color:var(--bad)}
+.col-empty{font-size:11px;color:var(--muted);opacity:.5;padding:8px 6px;text-align:center}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:16px}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="side">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none"></div>
+      <div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px">Nucleo OS</div>
+        <div style="font-size:11px;color:var(--muted)">Detailing · System</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <a href="/app.html" class="navlink">Clientes</a>
+      <a href="/alertas.html" class="navlink">Alertas</a>
+      <a href="/pauta-system.html" class="navlink">Pauta</a>
+      <a href="/reservas.html" class="navlink">Reservas</a>
+      <a href="/marketing-system.html" class="navlink active">Marketing</a>
+      <a href="/caja-system.html" class="navlink">Caja</a>
+      <span class="navlink" style="opacity:.4;cursor:default">Configuración</span>
+      <a href="/usuarios-system.html" class="navlink">Usuarios y accesos</a>
+    </div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;color:var(--off)" id="whoami">admin · Núcleo</div>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <main>
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h1 style="font-size:24px">Marketing</h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Lo que hay para producir en todos los clientes, en un solo tablero.</p>
+      </div>
+      <button class="btn primary" id="btnNueva" type="button">+ Nueva pieza</button>
+    </div>
+
+    <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px"></div>
+
+    <div class="board" id="board"></div>
+  </main>
+</div>
+
+<div class="overlay" id="overlayPieza">
+  <div class="modal">
+    <h3 id="piezaTitulo">Nueva pieza</h3>
+    <div class="field"><label>Cliente</label><select id="pzCliente"></select></div>
+    <div class="field"><label>Título</label><input id="pzTitulo" placeholder="Ej: Reel lavado premium"></div>
+    <div class="field">
+      <label>Tipo</label>
+      <select id="pzTipo">
+        <option value="reel">Reel</option>
+        <option value="flyer">Flyer</option>
+        <option value="carrusel">Carrusel</option>
+        <option value="historia">Historia</option>
+        <option value="video">Video</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Etapa</label>
+      <select id="pzEtapa">
+        <option value="para_hacer">Para hacer</option>
+        <option value="en_produccion">En producción</option>
+        <option value="para_revisar">Para revisar</option>
+        <option value="listo">Listo</option>
+        <option value="publicado">Publicado</option>
+      </select>
+    </div>
+    <div class="field"><label>Detalle de estado (opcional)</label><input id="pzDetalle" placeholder="Ej: esperando grabación"></div>
+    <div class="field"><label>Asignado a</label><select id="pzAsignado"><option value="">Sin asignar</option></select></div>
+    <div class="field"><label>Fecha de publicación (opcional)</label><input id="pzFecha" type="date"></div>
+    <div class="err" id="pzErr"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn primary" id="pzGuardar" type="button" style="flex:1">Guardar</button>
+      <button class="btn" id="pzCancelar" type="button">Cancelar</button>
+    </div>
+    <button class="btn" id="pzEliminar" type="button" style="margin-top:8px;width:100%;color:var(--bad);border-color:rgba(190,18,60,.3);display:none">Eliminar pieza</button>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` },
+    });
+  } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+async function sbWrite(path, method, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_ANON,
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error((await res.text()) || `Supabase ${res.status}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+function hashId(id) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
+const PALETA = ['#7c22e0', '#9333ea', '#15803d', '#b45309', '#2563a8', '#be123c'];
+const colorCliente = (id) => PALETA[hashId(id) % PALETA.length];
+const initials = (name) => { if (!name) return '—'; const p = name.trim().split(/\s+/); return (p[0][0] + (p[1]?.[0] || '')).toUpperCase(); };
+
+const COLS = [
+  { k: 'para_hacer',    t: 'Para hacer',    dot: 'var(--muted)' },
+  { k: 'en_produccion', t: 'En producción', dot: 'var(--accent-2)' },
+  { k: 'para_revisar',  t: 'Para revisar',  dot: 'var(--warn)' },
+  { k: 'listo',         t: 'Listo',         dot: 'var(--accent)' },
+  { k: 'publicado',     t: 'Publicado',     dot: 'var(--good)' },
+];
+const TIPO_LABEL = { reel: 'Reel', flyer: 'Flyer', carrusel: 'Carrusel', historia: 'Historia', video: 'Video' };
+
+let clientesCache = [];
+let perfilesCache = [];
+let piezasCache = [];
+let hoy = new Date().toISOString().slice(0, 10);
+
+function render() {
+  const activas = piezasCache.filter((p) => p.etapa !== 'publicado');
+  const atrasadas = piezasCache.filter((p) => p.etapa !== 'publicado' && p.fecha_publicacion && p.fecha_publicacion < hoy);
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Piezas activas</div><div class="val">${activas.length}</div></div>
+    <div class="kpi"><div class="lbl">Clientes con piezas</div><div class="val">${new Set(activas.map((p) => p.client_id)).size}</div></div>
+    <div class="kpi" style="border-color:rgba(190,18,60,.3)"><div class="lbl" style="color:var(--bad)">Atrasadas</div><div class="val" style="color:var(--bad)">${atrasadas.length}</div></div>
+  `;
+
+  $('board').innerHTML = COLS.map((col) => {
+    const items = piezasCache.filter((p) => p.etapa === col.k);
+    const cards = items.map((p) => {
+      const cliente = clientesCache.find((c) => c.id === p.client_id);
+      const asignado = perfilesCache.find((pr) => pr.id === p.asignado_a);
+      const atrasada = p.etapa !== 'publicado' && p.fecha_publicacion && p.fecha_publicacion < hoy;
+      return `
+        <button type="button" class="piece-card" onclick="abrirPieza('${p.id}')">
+          <span class="cl" style="background:${colorCliente(p.client_id)}">${cliente ? cliente.nombre : '—'}</span>
+          <div class="tt">${p.titulo}</div>
+          ${p.estado_detalle ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">${p.estado_detalle}</div>` : ''}
+          <div class="ft">
+            <span class="fmt ${atrasada ? 'late' : ''}">${TIPO_LABEL[p.tipo] || p.tipo}${p.fecha_publicacion ? ' · ' + p.fecha_publicacion : ''}</span>
+            <span class="who">${initials(asignado ? asignado.full_name : null)}</span>
+          </div>
+        </button>`;
+    }).join('');
+    return `
+      <div class="col">
+        <div class="colh"><span class="dot" style="background:${col.dot}"></span><span class="t">${col.t}</span><span class="c">${items.length}</span></div>
+        ${items.length ? cards : `<div class="col-empty">—</div>`}
+      </div>`;
+  }).join('');
+}
+
+function opcionesClientes() {
+  $('pzCliente').innerHTML = clientesCache.map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('');
+}
+function opcionesAsignado() {
+  $('pzAsignado').innerHTML = '<option value="">Sin asignar</option>' + perfilesCache.map((p) => `<option value="${p.id}">${p.full_name || p.email}</option>`).join('');
+}
+
+let editandoId = null;
+
+window.abrirPieza = (id) => {
+  const p = piezasCache.find((x) => x.id === id);
+  editandoId = id;
+  $('piezaTitulo').textContent = 'Editar pieza';
+  $('pzErr').textContent = '';
+  opcionesClientes(); opcionesAsignado();
+  $('pzCliente').value = p.client_id;
+  $('pzTitulo').value = p.titulo;
+  $('pzTipo').value = p.tipo;
+  $('pzEtapa').value = p.etapa;
+  $('pzDetalle').value = p.estado_detalle || '';
+  $('pzAsignado').value = p.asignado_a || '';
+  $('pzFecha').value = p.fecha_publicacion || '';
+  $('pzEliminar').style.display = 'block';
+  $('overlayPieza').classList.add('open');
+};
+
+$('btnNueva').addEventListener('click', () => {
+  editandoId = null;
+  $('piezaTitulo').textContent = 'Nueva pieza';
+  $('pzErr').textContent = '';
+  opcionesClientes(); opcionesAsignado();
+  $('pzTitulo').value = '';
+  $('pzTipo').value = 'reel';
+  $('pzEtapa').value = 'para_hacer';
+  $('pzDetalle').value = '';
+  $('pzAsignado').value = '';
+  $('pzFecha').value = '';
+  $('pzEliminar').style.display = 'none';
+  $('overlayPieza').classList.add('open');
+});
+
+$('pzCancelar').addEventListener('click', () => $('overlayPieza').classList.remove('open'));
+
+$('pzGuardar').addEventListener('click', async () => {
+  const titulo = $('pzTitulo').value.trim();
+  if (!$('pzCliente').value) { $('pzErr').textContent = 'Elegí un cliente.'; return; }
+  if (!titulo) { $('pzErr').textContent = 'Cargá un título.'; return; }
+  const body = {
+    client_id: $('pzCliente').value,
+    titulo,
+    tipo: $('pzTipo').value,
+    etapa: $('pzEtapa').value,
+    estado_detalle: $('pzDetalle').value.trim() || null,
+    asignado_a: $('pzAsignado').value || null,
+    fecha_publicacion: $('pzFecha').value || null,
+    updated_at: new Date().toISOString(),
+  };
+  try {
+    if (editandoId) {
+      await sbWrite(`content_pieces?id=eq.${editandoId}`, 'PATCH', body);
+    } else {
+      await sbWrite('content_pieces', 'POST', body);
+    }
+    $('overlayPieza').classList.remove('open');
+    await cargarTodo();
+  } catch (err) {
+    $('pzErr').textContent = err.message;
+  }
+});
+
+$('pzEliminar').addEventListener('click', async () => {
+  if (!editandoId) return;
+  try {
+    await sbWrite(`content_pieces?id=eq.${editandoId}`, 'DELETE', undefined);
+    $('overlayPieza').classList.remove('open');
+    await cargarTodo();
+  } catch (err) {
+    $('pzErr').textContent = err.message;
+  }
+});
+
+async function cargarTodo() {
+  try {
+    const [clientes, perfiles, piezas] = await Promise.all([
+      sb('clients?select=id,nombre&order=nombre.asc'),
+      sb('profiles?select=id,full_name,email&order=full_name.asc'),
+      sb('content_pieces?select=*&order=created_at.desc'),
+    ]);
+    clientesCache = clientes;
+    perfilesCache = perfiles;
+    piezasCache = piezas;
+    render();
+  } catch (err) {
+    $('board').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
+  }
+}
+
+cargarTodo();
+</script>
+</body>
+</html>

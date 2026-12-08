@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
+  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
+a{color:var(--accent)}
+.wrap{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap}
+nav.side{background:var(--surface-2);flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
+.navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
+.navlink.active{background:var(--accent-tint);color:var(--accent);font-weight:600}
+main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:16px}
+.kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi .val{font-family:'Space Grotesk',sans-serif;font-size:28px;margin-top:6px;font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:18px}
+.demo-banner{background:rgba(124,34,224,.1);border:1px solid rgba(124,34,224,.35);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--fg)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap;flex:none}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.good{color:var(--good);background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.3)}
+.pill.warn{color:var(--warn);background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.3)}
+.pill.bad{color:var(--bad);background:rgba(190,18,60,.12);border-color:rgba(190,18,60,.3)}
+.pill.off{color:var(--muted);background:var(--surface-2)}
+.clientecard{border-top:1px solid var(--line);padding:18px 0;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.clientecard:first-of-type{border-top:none;padding-top:0}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="side">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none"></div>
+      <div>
+        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px">Nucleo OS</div>
+        <div style="font-size:11px;color:var(--muted)">Detailing · System</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <a href="/app.html" class="navlink">Clientes</a>
+      <a href="/alertas.html" class="navlink">Alertas</a>
+      <a href="/pauta-system.html" class="navlink active">Pauta</a>
+      <a href="/reservas.html" class="navlink">Reservas</a>
+      <a href="/marketing-system.html" class="navlink">Marketing</a>
+      <a href="/caja-system.html" class="navlink">Caja</a>
+      <span class="navlink" style="opacity:.4;cursor:default">Configuración</span>
+      <a href="/usuarios-system.html" class="navlink">Usuarios y accesos</a>
+    </div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:11px;color:var(--off)" id="whoami">admin · Núcleo</div>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <main>
+    <div>
+      <h1 style="font-size:24px">Pauta</h1>
+      <p style="color:var(--muted);font-size:13px;margin-top:4px">El rendimiento de pauta de todos los clientes, y qué está roto o sin configurar.</p>
+    </div>
+
+    <div class="demo-banner">Los clientes con Meta conectado muestran una plantilla con datos de ejemplo — todavía no hay ninguna cuenta de Meta real conectada. Lo de "sin configurar" sí es real.</div>
+
+    <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px"></div>
+
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:4px">Por cliente</h3>
+      <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` },
+    });
+  } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+
+const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+
+function lineaTendencia(serie, color, alturaPx = 40) {
+  const max = Math.max(1, ...serie);
+  const min = Math.min(...serie);
+  const puntos = serie.map((v, i) => {
+    const x = (i / (serie.length - 1)) * 100;
+    const y = 100 - ((v - min) / Math.max(1, max - min)) * 100;
+    return `${x},${y}`;
+  }).join(' ');
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:${alturaPx}px">
+    <polyline points="${puntos}" fill="none" stroke="${color}" stroke-width="3" vector-effect="non-scaling-stroke"/>
+  </svg>`;
+}
+
+// Hash chiquito y estable por cliente, así el mock no es idéntico para todos
+// pero tampoco cambia en cada recarga (nada de Math.random acá).
+function hashId(id) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+const ESTADO_LABEL = { rinde: 'Rinde', en_prueba: 'En prueba', revisar: 'Revisar', apagado: 'Apagado' };
+const ESTADO_CLASS = { rinde: 'good', en_prueba: 'off', revisar: 'warn', apagado: 'bad' };
+
+function mockCliente(config) {
+  const h = hashId(config.client_id);
+  const presupuesto = Number(config.presupuesto_diario) || 12000;
+  const variacion = 0.7 + (h % 60) / 100; // entre 0.70 y 1.29
+  const gastoHoy = Math.round(presupuesto * variacion);
+  const mensajesHoy = Math.max(1, Math.round((h % 9) + 3));
+  const costoPorMensaje = Math.round(gastoHoy / mensajesHoy);
+  const serie = Array.from({ length: 7 }, (_, i) => Math.round(costoPorMensaje * (0.8 + ((h >> i) % 5) / 10)));
+  const sobrePresupuesto = gastoHoy > presupuesto * 1.15;
+  const estado = sobrePresupuesto ? 'revisar' : (h % 10 === 0 ? 'apagado' : (h % 3 === 0 ? 'en_prueba' : 'rinde'));
+  return { gastoHoy, presupuesto, mensajesHoy, costoPorMensaje, serie, estado, sobrePresupuesto };
+}
+
+function renderKpis(clientes, configs) {
+  const configurados = clientes.filter((c) => configs[c.id] && configs[c.id].meta_ad_account_id && configs[c.id].meta_page_id);
+  const sinConfigurar = clientes.length - configurados.length;
+  const mocks = configurados.map((c) => mockCliente(configs[c.id]));
+  const conAlerta = mocks.filter((m) => m.estado === 'revisar' || m.estado === 'apagado').length + sinConfigurar;
+  const gastoHoyTotal = mocks.reduce((a, m) => a + m.gastoHoy, 0);
+
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Gasto de hoy (estimado)</div><div class="val">${money(gastoHoyTotal)}</div></div>
+    <div class="kpi"><div class="lbl">Clientes con Meta conectado</div><div class="val">${configurados.length} / ${clientes.length}</div></div>
+    <div class="kpi" style="border-color:rgba(190,18,60,.3)"><div class="lbl" style="color:var(--bad)">Con algo para revisar</div><div class="val" style="color:var(--bad)">${conAlerta}</div></div>
+  `;
+}
+
+function renderLista(clientes, configs) {
+  if (!clientes.length) {
+    $('lista').innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
+    return;
+  }
+  $('lista').innerHTML = clientes.map((c) => {
+    const config = configs[c.id];
+    const conectado = config && config.meta_ad_account_id && config.meta_page_id;
+
+    if (!conectado) {
+      const motivo = !config ? 'Pauta sin configurar' : 'Falta conectar la cuenta de Meta (Ad Account / Page)';
+      return `
+        <div class="clientecard">
+          <div style="flex:1;min-width:160px;font-size:14px;font-weight:600">${c.nombre}</div>
+          <span class="pill bad"><i></i>${motivo}</span>
+          <a href="/pauta.html?client=${c.id}" class="pill off" style="text-decoration:none">Configurar →</a>
+        </div>`;
+    }
+
+    const m = mockCliente(config);
+    return `
+      <div class="clientecard">
+        <div style="min-width:140px">
+          <div style="font-size:14px;font-weight:600">${c.nombre}</div>
+          <span class="pill ${ESTADO_CLASS[m.estado]}" style="margin-top:6px"><i></i>${ESTADO_LABEL[m.estado]}</span>
+        </div>
+        <div style="min-width:120px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase">Gasto hoy</div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:14px;${m.sobrePresupuesto ? 'color:var(--warn)' : ''}">${money(m.gastoHoy)} <span style="font-size:11px;color:var(--muted)">/ ${money(m.presupuesto)}</span></div>
+        </div>
+        <div style="min-width:100px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase">Costo/msj</div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:14px">${money(m.costoPorMensaje)}</div>
+        </div>
+        <div style="width:120px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:2px">Tendencia</div>
+          ${lineaTendencia(m.serie, 'var(--accent)', 30)}
+        </div>
+        <a href="/pauta.html?client=${c.id}" class="pill off" style="text-decoration:none">Ver →</a>
+      </div>`;
+  }).join('');
+}
+
+(async () => {
+  try {
+    const [clientes, configs] = await Promise.all([
+      sb('clients?select=id,nombre&order=nombre.asc'),
+      sb('pauta_config?select=*'),
+    ]);
+    const configsPorCliente = Object.fromEntries(configs.map((c) => [c.client_id, c]));
+    renderKpis(clientes, configsPorCliente);
+    renderLista(clientes, configsPorCliente);
+  } catch (err) {
+    $('lista').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
+  }
+})();
+</script>
+</body>
+</html>
