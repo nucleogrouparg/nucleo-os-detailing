@@ -4,30 +4,84 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nucleo OS Detailing · Pauta</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{
-  --bg:#ffffff; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
-  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --off:#9a99a5;
+  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
+  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
-h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
-.wrap{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap}
-nav.side{background:var(--surface-2);flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
-.navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
-.navlink.active{background:var(--accent-tint);color:var(--accent);font-weight:600}
-main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.wrap{max-width:1440px;margin:0 auto;position:relative}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:16px}
+.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.navlink{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+.navlink.active{background:var(--accent);color:#fff}
+.navlink.disabled{opacity:.35;cursor:default}
+.navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
+
+.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill-status{border:1px solid var(--good);color:var(--good);background:rgba(21,128,61,.08);border-radius:999px;padding:5px 14px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.month-switch{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 8px}
+.icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:var(--surface-2)}
+
+main{padding:26px 28px;display:flex;flex-direction:column;gap:26px;position:relative;z-index:1}
+.section-title{font-size:13px;display:flex;align-items:center;gap:6px}
+.section-title::before{content:'—';color:var(--accent)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.kpi .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-family:'Oswald',sans-serif}
+.kpi .val{font-family:'Oswald',sans-serif;font-size:26px;margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .delta{font-size:11px;margin-top:6px;font-weight:700;color:var(--accent)}
+.kpi.highlight{background:var(--accent-tint);border-color:transparent}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+.bar-track{background:var(--surface-2);border-radius:999px;height:9px;overflow:hidden;margin:10px 0}
+.bar-fill{background:var(--good);height:100%;border-radius:999px}
+
+.btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 18px;border:1px solid var(--line);cursor:pointer;background:var(--surface);color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.btn.small{padding:7px 14px;font-size:10px}
+.btn-mini{background:none;border:none;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:16px;text-transform:none;font-family:'Inter',sans-serif;letter-spacing:0;font-weight:600}
+.modal h3::before{content:none}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+
+.checkered-corner{position:fixed;top:0;right:0;width:260px;height:160px;overflow:hidden;pointer-events:none;opacity:.6;z-index:0;
+  background-image:
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent)),
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent));
+  background-size:26px 26px;background-position:0 0,13px 13px;
+  -webkit-mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+  mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+}
+/* ---- reglas propias de Pauta (no están en el bloque compartido) ---- */
 .config-wrap{display:flex;flex-direction:column;gap:20px;max-width:640px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:20px}
-.card h3{font-size:14px;margin-bottom:14px}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:16px}
-.kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-.kpi .val{font-family:'Space Grotesk',sans-serif;font-size:22px;margin-top:6px;font-variant-numeric:tabular-nums}
-.tabs{display:flex;gap:8px}
-.tab-btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:8px 14px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
-.tab-btn.active{background:var(--surface-2);color:var(--fg)}
-.demo-banner{background:rgba(124,34,224,.1);border:1px solid rgba(124,34,224,.35);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--fg)}
+.card h3{font-size:13px;margin-bottom:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600}
+.card h3::before{content:none}
+.subtabs{display:flex;gap:6px}
+.tab-btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.tab-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.demo-banner{background:var(--accent-tint);border:1px solid var(--line);border-radius:999px;padding:10px 16px;font-size:12px;color:var(--fg)}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:0 10px 10px;border-bottom:1px solid var(--line)}
 td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle;font-variant-numeric:tabular-nums}
@@ -39,58 +93,52 @@ tr:last-child td{border-bottom:none}
 .pill.good{color:var(--good);background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.3)}
 .pill.warn{color:var(--warn);background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.3)}
 .pill.off{color:var(--muted);background:var(--surface-2)}
-.btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid transparent;cursor:pointer}
-.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#fff}
-.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
-.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
-label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
-input{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
-.field{margin-bottom:16px}
+.btn.chip{padding:7px 14px;font-size:10px;background:var(--surface);border-color:var(--line);color:var(--fg)}
+.btn.chip.active{background:var(--accent-tint);color:var(--accent);border-color:transparent}
+input[type=date]{width:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;color:var(--fg);padding:7px 12px;font-size:12px;font-family:'Inter',sans-serif}
 .field .hint{font-size:11px;color:var(--off);margin-top:5px}
-.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
 .ok{color:var(--good);font-size:12px;margin-top:10px;min-height:16px}
 .split-row{display:flex;align-items:center;gap:12px}
-.split-row input[type=range]{accent-color:var(--accent)}
+.split-row input[type=range]{width:100%;accent-color:var(--accent)}
 .split-pills{display:flex;gap:10px;margin-top:10px}
 .split-pill{flex:1;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
-.split-pill .n{font-family:'Space Grotesk',sans-serif;font-size:20px}
+.split-pill .n{font-family:'Oswald',sans-serif;font-weight:700;font-size:20px}
 .split-pill .l{font-size:11px;color:var(--muted);text-transform:uppercase;margin-top:2px}
 </style>
 </head>
 <body>
+<div class="checkered-corner"></div>
 
 <div class="wrap">
-  <nav class="side">
-    <div style="display:flex;align-items:center;gap:10px">
-      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">N</div>
       <div>
-        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px" id="clienteNombre">Panel</div>
-        <div style="font-size:11px;color:var(--muted)">Panel del cliente</div>
+        <div class="brand-name">Panel</div>
+        <div class="brand-sub" id="clienteNombre">Cargando…</div>
       </div>
     </div>
-    <a href="/app.html" class="navlink" id="volverSystem" style="display:none;border:1px solid var(--line);border-radius:8px;justify-content:center">← Volver a System</a>
-    <div style="display:flex;flex-direction:column;gap:2px">
-      <a href="#" class="navlink" id="navHoy">Métricas</a>
-      <a href="#" class="navlink" id="navTurnos">Turnos</a>
-      <a href="#" class="navlink" id="navServicios">Servicios</a>
-      <a href="#" class="navlink" id="navCaja">Caja</a>
+    <nav class="tabs">
+      <a href="#" class="navlink" id="navNumeros">Números</a>
+      <a href="#" class="navlink" id="navCalendario">Calendario</a>
+      <span class="navlink disabled">CRM</span>
+      <a href="#" class="navlink" id="navClientes">Clientes</a>
+      <a href="#" class="navlink" id="navMetricas">Métricas</a>
+      <a href="#" class="navlink" id="navPrecios">Precios</a>
       <a href="#" class="navlink active">Pauta</a>
       <a href="#" class="navlink" id="navAlertas">Alertas</a>
-      <span class="navlink" style="opacity:.4;cursor:default">Landing</span>
-    </div>
-    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
-      <div style="font-size:11px;color:var(--off)">Solo ve sus propios datos</div>
+      <span class="navlink disabled">Landing</span>
+    </nav>
+    <div class="statusbar">
+      <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
       <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
     </div>
-  </nav>
+  </header>
 
   <main>
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <div>
-        <h1 style="font-size:24px">Pauta</h1>
-        <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Cargando…</p>
-      </div>
-      <div class="tabs">
+    <div class="section-head">
+      <h2 class="section-title" id="subtitulo">Cargando…</h2>
+      <div class="subtabs">
         <button class="tab-btn active" id="tabBtnMetricas" type="button">Métricas</button>
         <button class="tab-btn" id="tabBtnConfig" type="button">Configuración</button>
       </div>
@@ -144,9 +192,18 @@ input{width:100%;background:var(--surface-2);border:1px solid var(--line);border
     </div>
 
     <div id="tabMetricas" style="display:flex;flex-direction:column;gap:20px">
-      <div class="demo-banner">Esto es una plantilla con datos de ejemplo (semana ficticia) — se reemplaza por datos reales apenas se conecte la cuenta de Meta.</div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <button class="btn chip active" id="rango7" type="button">Últ. 7 días</button>
+        <button class="btn chip" id="rango15" type="button">Últ. 15 días</button>
+        <button class="btn chip" id="rango30" type="button">Últ. 30 días</button>
+        <input type="date" id="rangoDesde">
+        <span style="color:var(--muted);font-size:12px">a</span>
+        <input type="date" id="rangoHasta">
+        <button class="btn chip" id="rangoCustomBtn" type="button">Aplicar</button>
+      </div>
+      <div class="demo-banner" id="metBanner">Esto es una plantilla con datos de ejemplo (semana ficticia) — se reemplaza por datos reales apenas se conecte la cuenta de Meta.</div>
 
-      <div id="metKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px"></div>
+      <div id="metKpis" class="kpi-row"></div>
 
       <div class="card">
         <h3>Gasto y mensajes por día</h3>
@@ -158,17 +215,17 @@ input{width:100%;background:var(--surface-2);border:1px solid var(--line);border
           <h3>Costo por mensaje · tendencia</h3>
           <div id="metCostoTendencia"></div>
         </div>
-        <div class="card">
+        <div class="card" id="metSplitCard">
           <h3>Split configurado vs. ejecutado</h3>
           <div id="metSplit"></div>
         </div>
       </div>
 
       <div class="card">
-        <h3>Por campaña</h3>
+        <h3>Por conjunto de anuncios</h3>
         <div class="scrollx">
           <table>
-            <thead><tr><th>Campaña</th><th>Gasto</th><th>Mensajes</th><th>Costo/msj</th><th>Etiqueta</th></tr></thead>
+            <thead><tr><th>Conjunto</th><th>Gasto</th><th>Mensajes</th><th>Costo/msj</th><th>Estado</th></tr></thead>
             <tbody id="metCampanias"></tbody>
           </table>
         </div>
@@ -215,6 +272,14 @@ async function api(path, opts = {}) {
   return data;
 }
 
+
+function aplicarTemaCliente(cliente) {
+  if (!cliente || !cliente.color_primario) return;
+  document.documentElement.style.setProperty('--accent', cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-2', cliente.color_secundario || cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-tint', cliente.color_primario + '1a');
+}
+
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
 function formatMonto(el) {
   const digits = el.value.replace(/\D/g, '');
@@ -241,10 +306,11 @@ async function resolverCliente() {
     if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
     clientId = uc.client_id;
   }
-  $('navHoy').href = `/cliente.html?client=${clientId}`;
-  $('navTurnos').href = `/turnos.html?client=${clientId}`;
-  $('navServicios').href = `/servicios.html?client=${clientId}`;
-  $('navCaja').href = `/caja.html?client=${clientId}`;
+  $('navNumeros').href = `/numeros.html?client=${clientId}`;
+  $('navCalendario').href = `/turnos.html?client=${clientId}`;
+  $('navClientes').href = `/clientes.html?client=${clientId}`;
+  $('navMetricas').href = `/cliente.html?client=${clientId}`;
+  $('navPrecios').href = `/servicios.html?client=${clientId}`;
   $('navAlertas').href = `/cliente-alertas.html?client=${clientId}`;
 }
 
@@ -256,7 +322,8 @@ function actualizarSplitUI() {
 $('pSplit').addEventListener('input', actualizarSplitUI);
 
 async function cargar() {
-  const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre`))[0];
+  const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre,color_primario,color_secundario`))[0];
+  aplicarTemaCliente(cliente);
   $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
   $('subtitulo').textContent = `Config de pauta de ${cliente ? cliente.nombre : 'este cliente'}`;
 
@@ -394,7 +461,6 @@ function renderMetricasMock() {
     { label: 'Reels — ejecutado', value: 26, color: 'var(--warn)' },
   ], { montoFmt: false, sufijo: '%' });
 
-  const ETIQUETA_CLASS = { Rinde: 'good', 'En prueba': 'off', Revisar: 'warn', Apagado: 'off' };
   const campanias = [
     { nombre: 'Mensajes — Lavado premium', gasto: 38000, mensajes: 24, etiqueta: 'Rinde' },
     { nombre: 'Mensajes — Preventa', gasto: 21000, mensajes: 14, etiqueta: 'Rinde' },
@@ -419,11 +485,102 @@ function renderMetricasMock() {
     </p>`;
 }
 
+const ETIQUETA_CLASS = { Rinde: 'good', 'En prueba': 'off', Revisar: 'warn', Apagado: 'off', 'Sin gasto': 'off' };
+
+function renderMetricasReales(d) {
+  $('metBanner').textContent = `Datos reales de Meta · ${d.desde} a ${d.hasta}.`;
+  $('metSplitCard').style.display = 'none';
+
+  const dias = d.diaria.map((x) => {
+    const lbl = new Date(x.fecha + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'short' });
+    return lbl.charAt(0).toUpperCase() + lbl.slice(1).replace('.', '');
+  });
+  const gastoDia = d.diaria.map((x) => x.gasto);
+  const mensajesDia = d.diaria.map((x) => x.mensajes);
+  const costoPorMensajeDia = d.diaria.map((x) => x.costoPorMensaje);
+
+  $('metKpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Gasto total</div><div class="val">${money(d.gastoTotal)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${d.desde} a ${d.hasta}</div></div>
+    <div class="kpi"><div class="lbl">Mensajes iniciados</div><div class="val">${d.mensajesTotal}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${money(d.costoPorMensajePromedio)} por mensaje</div></div>
+    <div class="kpi"><div class="lbl">Turnos generados</div><div class="val">${d.turnosGenerados}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">turnos de origen bot en el período (aproximado)</div></div>
+    <div class="kpi"><div class="lbl">Ingreso atribuible</div><div class="val">${money(d.ingresoAtribuible)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${d.roas != null ? `ROAS ${d.roas}x` : 'Sin gasto en el período'}</div></div>
+  `;
+
+  $('metSerieDiaria').innerHTML = leyenda([{ label: 'Gasto', color: 'var(--accent-2)' }, { label: 'Mensajes', color: 'var(--good)' }])
+    + barrasVerticales(dias, [gastoDia, mensajesDia.map((m) => m * (d.costoPorMensajePromedio || 1500))], ['var(--accent-2)', 'var(--good)'], 150);
+
+  $('metCostoTendencia').innerHTML = costoPorMensajeDia.some((v) => v > 0)
+    ? lineaTendencia(dias, costoPorMensajeDia, 'var(--accent)')
+      + `<div style="font-size:12px;color:var(--muted);margin-top:8px">De ${money(costoPorMensajeDia[0])} a ${money(costoPorMensajeDia[costoPorMensajeDia.length - 1])} en el período.</div>`
+    : `<div style="font-size:13px;color:var(--muted);padding:8px 0">Sin mensajes en el período.</div>`;
+
+  const conjuntosVisibles = d.conjuntos.filter((c) => !c.oculto);
+  $('metCampanias').innerHTML = conjuntosVisibles.length ? conjuntosVisibles.map((c) => `
+    <tr>
+      <td>${c.nombre}${c.campania ? `<div style="font-size:11px;color:var(--muted)">${c.campania}</div>` : ''}</td>
+      <td>${money(c.gasto)}</td>
+      <td>${c.mensajes}</td>
+      <td>${c.mensajes ? money(c.costoPorMensaje) : '—'}</td>
+      <td><span class="pill ${ETIQUETA_CLASS[c.etiqueta]}"><i></i>${c.etiqueta}</span></td>
+    </tr>`).join('') : `<tr><td colspan="5" style="color:var(--muted)">Sin conjuntos de anuncios en el período.</td></tr>`;
+
+  $('metResumen').innerHTML = `
+    <p style="font-size:13px;line-height:1.6">
+      En este período se gastaron <b>${money(d.gastoTotal)}</b> y se registraron <b>${d.mensajesTotal} mensajes</b> en Meta
+      (${money(d.costoPorMensajePromedio)} por mensaje), con <b>${d.turnosGenerados} turnos</b> de origen bot cargados en el sistema
+      en ese mismo rango${d.roas != null ? ` — ROAS aproximado de <b>${d.roas}x</b>` : ''}.
+    </p>`;
+}
+
+function renderMetricasError(mensaje) {
+  $('metBanner').textContent = mensaje;
+  $('metSplitCard').style.display = 'none';
+  $('metKpis').innerHTML = '';
+  $('metSerieDiaria').innerHTML = '';
+  $('metCostoTendencia').innerHTML = '';
+  $('metCampanias').innerHTML = `<tr><td colspan="5" style="color:var(--muted)">—</td></tr>`;
+  $('metResumen').innerHTML = '';
+}
+
+const fmtISO = (d) => d.toISOString().slice(0, 10);
+let rangoDesde = fmtISO(new Date(Date.now() - 6 * 86400000));
+let rangoHasta = fmtISO(new Date());
+
+function setRangoChips(activo) {
+  ['rango7', 'rango15', 'rango30'].forEach((id) => $(id).classList.toggle('active', id === activo));
+}
+$('rango7').addEventListener('click', () => { rangoDesde = fmtISO(new Date(Date.now() - 6 * 86400000)); rangoHasta = fmtISO(new Date()); setRangoChips('rango7'); cargarMetricas(); });
+$('rango15').addEventListener('click', () => { rangoDesde = fmtISO(new Date(Date.now() - 14 * 86400000)); rangoHasta = fmtISO(new Date()); setRangoChips('rango15'); cargarMetricas(); });
+$('rango30').addEventListener('click', () => { rangoDesde = fmtISO(new Date(Date.now() - 29 * 86400000)); rangoHasta = fmtISO(new Date()); setRangoChips('rango30'); cargarMetricas(); });
+$('rangoCustomBtn').addEventListener('click', () => {
+  if (!$('rangoDesde').value || !$('rangoHasta').value) return;
+  rangoDesde = $('rangoDesde').value; rangoHasta = $('rangoHasta').value;
+  setRangoChips(null);
+  cargarMetricas();
+});
+
+async function cargarMetricas() {
+  try {
+    const d = await api(`pauta-metricas?clientId=${clientId}&desde=${rangoDesde}&hasta=${rangoHasta}`);
+    if (!d.configured) {
+      renderMetricasMock();
+      return;
+    }
+    if (!d.connected) {
+      renderMetricasError(d.error || 'No se pudo conectar con Meta.');
+      return;
+    }
+    renderMetricasReales(d);
+  } catch (err) {
+    renderMetricasError('No se pudo cargar: ' + err.message);
+  }
+}
+
 (async () => {
   try {
     await resolverCliente();
     await cargar();
-    renderMetricasMock();
+    await cargarMetricas();
   } catch (err) {
     $('subtitulo').textContent = err.message;
   }

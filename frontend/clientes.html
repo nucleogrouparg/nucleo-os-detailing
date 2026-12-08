@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Clientes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
+  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.wrap{max-width:1440px;margin:0 auto;position:relative}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:16px}
+.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.navlink{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+.navlink.active{background:var(--accent);color:#fff}
+.navlink.disabled{opacity:.35;cursor:default}
+.navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
+
+.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill-status{border:1px solid var(--good);color:var(--good);background:rgba(21,128,61,.08);border-radius:999px;padding:5px 14px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.month-switch{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 8px}
+.icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:var(--surface-2)}
+
+main{padding:26px 28px;display:flex;flex-direction:column;gap:20px;position:relative;z-index:1}
+.section-title{font-size:13px;display:flex;align-items:center;gap:6px}
+.section-title::before{content:'—';color:var(--accent)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.kpi .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-family:'Oswald',sans-serif}
+.kpi .val{font-family:'Oswald',sans-serif;font-size:26px;margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .delta{font-size:11px;margin-top:6px;font-weight:700;color:var(--accent)}
+.kpi.highlight{background:var(--accent-tint);border-color:transparent}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+.bar-track{background:var(--surface-2);border-radius:999px;height:9px;overflow:hidden;margin:10px 0}
+.bar-fill{background:var(--good);height:100%;border-radius:999px}
+
+.btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 18px;border:1px solid var(--line);cursor:pointer;background:var(--surface);color:var(--fg);text-decoration:none;display:inline-flex;align-items:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.btn.small{padding:7px 14px;font-size:10px}
+.btn.whatsapp{background:#15803d;color:#fff;border-color:transparent}
+.btn-mini{background:none;border:none;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:16px;text-transform:none;font-family:'Inter',sans-serif;letter-spacing:0;font-weight:600}
+.modal h3::before{content:none}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+
+.checkered-corner{position:fixed;top:0;right:0;width:260px;height:160px;overflow:hidden;pointer-events:none;opacity:.6;z-index:0;
+  background-image:
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent)),
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent));
+  background-size:26px 26px;background-position:0 0,13px 13px;
+  -webkit-mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+  mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+}
+
+/* ---- propias de Clientes: sub-tabs internas, pills de etapa y filas de lista ---- */
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab-btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.tab-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tab-btn .badge{font-family:'Oswald',sans-serif;font-size:10px;margin-left:4px;color:var(--muted)}
+.tab-btn.active .badge{color:#fff}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap;flex:none}
+.pill.off{color:var(--muted);background:var(--surface-2)}
+.pill.good{color:var(--good);background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.3)}
+.pill.warn{color:var(--warn);background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.3)}
+.row-card{border-top:1px solid var(--line);padding:14px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.row-card:first-of-type{border-top:none}
+</style>
+</head>
+<body>
+<div class="checkered-corner"></div>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">N</div>
+      <div>
+        <div class="brand-name">Panel</div>
+        <div class="brand-sub" id="clienteNombre">Cargando…</div>
+      </div>
+    </div>
+    <nav class="tabs">
+      <a href="#" class="navlink" id="navNumeros">Números</a>
+      <a href="#" class="navlink" id="navCalendario">Calendario</a>
+      <span class="navlink disabled">CRM</span>
+      <a href="#" class="navlink active">Clientes</a>
+      <a href="#" class="navlink" id="navMetricas">Métricas</a>
+      <a href="#" class="navlink" id="navPrecios">Precios</a>
+      <a href="#" class="navlink" id="navPauta">Pauta</a>
+      <a href="#" class="navlink" id="navAlertas">Alertas</a>
+      <span class="navlink disabled">Landing</span>
+    </nav>
+    <div class="statusbar">
+      <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <p style="font-size:13px;color:var(--muted);margin:0">Seguimiento post venta, próximos turnos, tu lista de clientes, y a quién reactivar.</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabSeguimientos" type="button">Seguimientos <span class="badge" id="badgeSeguimientos"></span></button>
+      <button class="tab-btn" id="tabTurnos" type="button">Turnos <span class="badge" id="badgeTurnos"></span></button>
+      <button class="tab-btn" id="tabClientes" type="button">Clientes <span class="badge" id="badgeClientes"></span></button>
+      <button class="tab-btn" id="tabReactivar" type="button">Para reactivar <span class="badge" id="badgeReactivar"></span></button>
+    </div>
+
+    <div id="panelSeguimientos">
+      <div class="card">
+        <h3 style="font-size:13px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600;margin-bottom:4px">Seguimiento post venta</h3>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Se generan solos cuando un turno queda completado y pagado (últimos 14 días). Tocá WhatsApp y el mensaje ya sale escrito.</p>
+        <div id="listaSeguimientos"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+      </div>
+    </div>
+
+    <div id="panelTurnos" style="display:none">
+      <div class="card">
+        <h3 style="font-size:13px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600;margin-bottom:10px">Próximos turnos</h3>
+        <div id="listaTurnos"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+      </div>
+    </div>
+
+    <div id="panelClientes" style="display:none">
+      <div class="card">
+        <input id="buscarCliente" placeholder="Buscar por nombre o teléfono…" style="margin-bottom:12px">
+        <div id="listaClientes"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+      </div>
+    </div>
+
+    <div id="panelReactivar" style="display:none">
+      <div class="card">
+        <h3 style="font-size:13px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600;margin-bottom:4px">Para reactivar</h3>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Clientes que ya vinieron antes y hace más de 60 días que no tienen un turno nuevo.</p>
+        <div id="listaReactivar"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+async function sbWrite(path, method, body, extraHeaders) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json', Prefer: 'return=representation', ...(extraHeaders || {}) },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error((await res.text()) || `Supabase ${res.status}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+async function api(path) {
+  const res = await fetch(`/api/${path}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+
+function aplicarTemaCliente(cliente) {
+  if (!cliente || !cliente.color_primario) return;
+  document.documentElement.style.setProperty('--accent', cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-2', cliente.color_secundario || cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-tint', cliente.color_primario + '1a');
+}
+
+const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const DIA_MS = 24 * 60 * 60 * 1000;
+const fmtDia = (iso) => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+
+function linkWhatsapp(telefono, mensaje) {
+  return `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+}
+
+let clientId = null;
+async function resolverCliente() {
+  const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
+  if (perfil.role === 'admin') {
+    clientId = new URLSearchParams(location.search).get('client');
+    if (!clientId) throw new Error('Falta ?client= en la URL.');
+    $('volverSystem').style.display = 'flex';
+  } else {
+    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+    if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
+    clientId = uc.client_id;
+  }
+  $('navNumeros').href = `/numeros.html?client=${clientId}`;
+  $('navCalendario').href = `/turnos.html?client=${clientId}`;
+  $('navMetricas').href = `/cliente.html?client=${clientId}`;
+  $('navPrecios').href = `/servicios.html?client=${clientId}`;
+  $('navPauta').href = `/pauta.html?client=${clientId}`;
+  $('navAlertas').href = `/cliente-alertas.html?client=${clientId}`;
+
+  const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre,color_primario,color_secundario`))[0];
+  aplicarTemaCliente(cliente);
+  $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
+}
+
+// ---- tabs ----
+const TABS = ['Seguimientos', 'Turnos', 'Clientes', 'Reactivar'];
+function mostrarTab(nombre) {
+  TABS.forEach((t) => {
+    $(`tab${t}`).classList.toggle('active', t === nombre);
+    $(`panel${t}`).style.display = t === nombre ? 'block' : 'none';
+  });
+}
+TABS.forEach((t) => $(`tab${t}`).addEventListener('click', () => mostrarTab(t)));
+
+// ---- Seguimientos ----
+window.marcarHecho = async (turnoId) => {
+  try {
+    await sbWrite('turno_seguimiento?on_conflict=turno_id', 'POST', { turno_id: turnoId, client_id: clientId, estado: 'hecho' }, { Prefer: 'resolution=merge-duplicates,return=representation' });
+    await cargarSeguimientos();
+  } catch (err) { alert(err.message); }
+};
+window.posponer = async (turnoId) => {
+  const hasta = new Date(Date.now() + 7 * DIA_MS).toISOString().slice(0, 10);
+  try {
+    await sbWrite('turno_seguimiento?on_conflict=turno_id', 'POST', { turno_id: turnoId, client_id: clientId, estado: 'pospuesto', posponer_hasta: hasta }, { Prefer: 'resolution=merge-duplicates,return=representation' });
+    await cargarSeguimientos();
+  } catch (err) { alert(err.message); }
+};
+
+async function cargarSeguimientos() {
+  const desde = new Date(Date.now() - 14 * DIA_MS).toISOString();
+  const [turnos, estados] = await Promise.all([
+    sb(`turnos?client_id=eq.${clientId}&estado=eq.completado&fecha_hora=gte.${desde}&select=id,fecha_hora,client_services(nombre),crm_leads(nombre,telefono)&order=fecha_hora.desc`),
+    sb(`turno_seguimiento?client_id=eq.${clientId}&select=turno_id,estado,posponer_hasta`),
+  ]);
+  const estadoPorTurno = Object.fromEntries(estados.map((e) => [e.turno_id, e]));
+  const hoy = new Date().toISOString().slice(0, 10);
+
+  const candidatos = turnos.filter((t) => {
+    if (!t.crm_leads || !t.crm_leads.telefono) return false;
+    const est = estadoPorTurno[t.id];
+    if (!est) return true;
+    if (est.estado === 'hecho') return false;
+    if (est.estado === 'pospuesto' && est.posponer_hasta > hoy) return false;
+    return true;
+  });
+
+  $('badgeSeguimientos').textContent = candidatos.length || '';
+  $('listaSeguimientos').innerHTML = candidatos.length ? candidatos.map((t) => {
+    const dias = Math.floor((Date.now() - new Date(t.fecha_hora).getTime()) / DIA_MS);
+    const servicio = t.client_services ? t.client_services.nombre : 'el trabajo';
+    const mensaje = `¡Hola ${t.crm_leads.nombre || ''}! ¿Cómo quedó ${servicio.toLowerCase()}? Si te gustó, nos ayudaría muchísimo que nos dejes una reseña 🙌`;
+    return `
+      <div class="row-card">
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:13px;font-weight:600">${t.crm_leads.nombre || t.crm_leads.telefono}</div>
+          <div style="font-size:12px;color:var(--muted)">¿Cómo quedó? Pedir reseña · ${servicio} · ${fmtDia(t.fecha_hora)}</div>
+        </div>
+        <span class="pill off">Hace ${dias} d</span>
+        <a class="btn whatsapp" href="${linkWhatsapp(t.crm_leads.telefono, mensaje)}" target="_blank" rel="noopener">WhatsApp</a>
+        <button class="btn ghost small" type="button" onclick="marcarHecho('${t.id}')">Hecho</button>
+        <button class="btn ghost small" type="button" onclick="posponer('${t.id}')">Posponer 7 días</button>
+      </div>`;
+  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin seguimientos pendientes.</div>`;
+}
+
+// ---- Turnos (próximos) ----
+async function cargarTurnos() {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const turnos = await sb(
+    `turnos?client_id=eq.${clientId}&fecha_hora=gte.${hoy}&estado=in.(pendiente,confirmado)&select=id,fecha_hora,precio_acordado,vehiculo,notas,client_services(nombre),crm_leads(nombre,telefono)&order=fecha_hora.asc&limit=100`
+  );
+  $('badgeTurnos').textContent = turnos.length || '';
+  $('listaTurnos').innerHTML = turnos.length ? turnos.map((t) => {
+    const quien = t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : (t.notas || 'Sin identificar');
+    const fecha = new Date(t.fecha_hora).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    return `
+      <a href="/turnos.html?client=${clientId}&turno=${t.id}" class="row-card" style="text-decoration:none;color:inherit">
+        <div style="width:110px;font-family:'Oswald',sans-serif;font-size:13px">${fecha} ${hora}</div>
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:13px">${t.client_services ? t.client_services.nombre : 'Servicio'}</div>
+          <div style="font-size:12px;color:var(--muted)">${quien}</div>
+        </div>
+        <div style="font-family:'Oswald',sans-serif;font-size:13px">${money(t.precio_acordado)}</div>
+      </a>`;
+  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay turnos próximos cargados.</div>`;
+}
+
+// ---- Clientes ----
+let leadsCache = [];
+async function cargarClientes() {
+  leadsCache = await sb(`crm_leads?client_id=eq.${clientId}&select=*&order=updated_at.desc&limit=500`);
+  $('badgeClientes').textContent = leadsCache.length || '';
+  renderClientes(leadsCache);
+}
+function renderClientes(leads) {
+  const ETAPA_LABEL = { consulta: 'Consulta', presupuesto: 'Presupuesto', turno: 'Turno', cliente: 'Cliente' };
+  $('listaClientes').innerHTML = leads.length ? leads.map((l) => `
+    <div class="row-card">
+      <div style="flex:1;min-width:160px">
+        <div style="font-size:13px;font-weight:600">${l.nombre || '(sin nombre)'}</div>
+        <div style="font-size:12px;color:var(--muted)">${l.telefono}</div>
+      </div>
+      <span class="pill off">${ETAPA_LABEL[l.etapa] || l.etapa}</span>
+      <a class="btn whatsapp" href="${linkWhatsapp(l.telefono, '')}" target="_blank" rel="noopener">WhatsApp</a>
+    </div>`).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
+}
+$('buscarCliente').addEventListener('input', () => {
+  const q = $('buscarCliente').value.trim().toLowerCase();
+  renderClientes(leadsCache.filter((l) => (l.nombre || '').toLowerCase().includes(q) || (l.telefono || '').includes(q)));
+});
+
+// ---- Para reactivar ----
+async function cargarReactivar() {
+  const [leads, turnos] = await Promise.all([
+    sb(`crm_leads?client_id=eq.${clientId}&etapa=eq.cliente&select=id,nombre,telefono`),
+    sb(`turnos?client_id=eq.${clientId}&crm_lead_id=not.is.null&select=crm_lead_id,fecha_hora`),
+  ]);
+  const ultimaPorLead = {};
+  turnos.forEach((t) => {
+    const actual = ultimaPorLead[t.crm_lead_id];
+    if (!actual || t.fecha_hora > actual) ultimaPorLead[t.crm_lead_id] = t.fecha_hora;
+  });
+  const limite = Date.now() - 60 * DIA_MS;
+  const candidatos = leads
+    .map((l) => ({ ...l, ultima: ultimaPorLead[l.id] }))
+    .filter((l) => l.ultima && new Date(l.ultima).getTime() < limite)
+    .sort((a, b) => new Date(a.ultima) - new Date(b.ultima));
+
+  $('badgeReactivar').textContent = candidatos.length || '';
+  $('listaReactivar').innerHTML = candidatos.length ? candidatos.map((l) => {
+    const dias = Math.floor((Date.now() - new Date(l.ultima).getTime()) / DIA_MS);
+    const mensaje = `¡Hola ${l.nombre || ''}! Hace un tiempo que no te vemos — ¿tenés ganas de agendar un turno?`;
+    return `
+      <div class="row-card">
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:13px;font-weight:600">${l.nombre || l.telefono}</div>
+          <div style="font-size:12px;color:var(--muted)">Último turno hace ${dias} días</div>
+        </div>
+        <a class="btn whatsapp" href="${linkWhatsapp(l.telefono, mensaje)}" target="_blank" rel="noopener">WhatsApp</a>
+      </div>`;
+  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Nadie para reactivar por ahora.</div>`;
+}
+
+(async () => {
+  try {
+    await resolverCliente();
+    await Promise.all([cargarSeguimientos(), cargarTurnos(), cargarClientes(), cargarReactivar()]);
+  } catch (err) {
+    $('listaSeguimientos').innerHTML = `<div style="font-size:13px;color:var(--warn)">${err.message}</div>`;
+  }
+})();
+</script>
+</body>
+</html>

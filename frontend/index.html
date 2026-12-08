@@ -131,7 +131,7 @@ async function redirectByRole(session) {
       headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON },
     });
     const [perfil] = await r.json();
-    window.location.href = perfil && perfil.role === 'admin' ? '/app.html' : '/cliente.html';
+    window.location.href = perfil && perfil.role === 'admin' ? '/app.html' : '/numeros.html';
   } catch (e) {
     window.location.href = '/app.html';
   }

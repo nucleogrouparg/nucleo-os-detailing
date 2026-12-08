@@ -39,7 +39,7 @@ module.exports = async function handler(req, res) {
       // sin tener que adivinar solo por fecha y monto.
       if (pendientes) {
         const turnos = await db(
-          `turnos?client_id=eq.${clientId}&order=fecha_hora.desc&limit=200&select=id,fecha_hora,precio_acordado,vehiculo,client_services(nombre),crm_leads(nombre,telefono)`
+          `turnos?client_id=eq.${clientId}&order=fecha_hora.desc&limit=200&select=id,fecha_hora,precio_acordado,vehiculo,notas,client_services(nombre),crm_leads(nombre,telefono)`
         );
         const conSaldo = await Promise.all(turnos.map(async (t) => ({ ...t, saldo: await saldoTurno(t.id) })));
         const pendientes_ = conSaldo
@@ -52,7 +52,7 @@ module.exports = async function handler(req, res) {
             saldo: t.saldo.saldo,
             servicio: t.client_services ? t.client_services.nombre : null,
             vehiculo: (t.vehiculo && t.vehiculo.tipo) || null,
-            cliente: t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : null,
+            cliente: t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : (t.notas || null),
           }));
         return res.status(200).json(pendientes_);
       }
@@ -64,7 +64,7 @@ module.exports = async function handler(req, res) {
         const lista = String(ids).split(',').filter(Boolean);
         if (!lista.length) return res.status(200).json([]);
         const turnos = await db(
-          `turnos?client_id=eq.${clientId}&id=in.(${lista.join(',')})&select=id,fecha_hora,client_services(nombre),vehiculo,crm_leads(nombre,telefono)`
+          `turnos?client_id=eq.${clientId}&id=in.(${lista.join(',')})&select=id,fecha_hora,client_services(nombre),vehiculo,notas,crm_leads(nombre,telefono)`
         );
         const rows = await Promise.all(turnos.map(async (t) => {
           const saldo = await saldoTurno(t.id);
@@ -74,7 +74,7 @@ module.exports = async function handler(req, res) {
             fecha_hora: t.fecha_hora,
             servicio: t.client_services ? t.client_services.nombre : null,
             vehiculo: (t.vehiculo && t.vehiculo.tipo) || null,
-            cliente: t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : null,
+            cliente: t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : (t.notas || null),
           };
         }));
         return res.status(200).json(rows);
@@ -92,7 +92,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { clientId, servicioId, fechaHora, vehiculo, precioAcordado, sena, origen, cliente } = req.body || {};
+      const { clientId, servicioId, fechaHora, vehiculo, precioAcordado, sena, origen, notas, cliente } = req.body || {};
       if (!clientId || !fechaHora || !precioAcordado) {
         return res.status(400).json({ error: 'Faltan datos: clientId, fechaHora, precioAcordado' });
       }
@@ -112,6 +112,7 @@ module.exports = async function handler(req, res) {
           origen: origen || 'manual',
           match_tipo: tipo,
           precio_acordado: precioAcordado,
+          notas: notas || null,
         },
       });
 
@@ -141,13 +142,14 @@ module.exports = async function handler(req, res) {
       if (!actual) return res.status(404).json({ error: 'No existe ese turno' });
       await requireClientAccess(req, actual.client_id);
 
-      const { servicioId, fechaHora, vehiculo, precioAcordado, estado, cliente } = req.body || {};
+      const { servicioId, fechaHora, vehiculo, precioAcordado, estado, notas, cliente } = req.body || {};
       const patch = {};
       if (servicioId !== undefined) patch.servicio_id = servicioId;
       if (fechaHora !== undefined) patch.fecha_hora = fechaHora;
       if (vehiculo !== undefined) patch.vehiculo = vehiculo;
       if (precioAcordado !== undefined) patch.precio_acordado = precioAcordado;
       if (estado !== undefined) patch.estado = estado;
+      if (notas !== undefined) patch.notas = notas;
 
       // Si en el modal se tocó teléfono/nombre, re-matchea para no dejar el
       // turno vinculado a un lead viejo o sin nombre corregido.

@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Números</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
+  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.wrap{max-width:1440px;margin:0 auto;position:relative}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:16px}
+.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.navlink{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+.navlink.active{background:var(--accent);color:#fff}
+.navlink.disabled{opacity:.35;cursor:default}
+.navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
+
+.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill-status{border:1px solid var(--good);color:var(--good);background:rgba(21,128,61,.08);border-radius:999px;padding:5px 14px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.month-switch{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 8px}
+.icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:var(--surface-2)}
+#mesLabel{font-family:'Oswald',sans-serif;font-weight:600;font-size:12px;min-width:110px;text-align:center}
+
+main{padding:26px 28px;display:flex;flex-direction:column;gap:26px;position:relative;z-index:1}
+.section-title{font-size:13px;display:flex;align-items:center;gap:6px}
+.section-title::before{content:'—';color:var(--accent)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.kpi .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-family:'Oswald',sans-serif}
+.kpi .val{font-family:'Oswald',sans-serif;font-size:26px;margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .delta{font-size:11px;margin-top:6px;font-weight:700;color:var(--accent)}
+.kpi.highlight{background:var(--accent-tint);border-color:transparent}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+.bar-track{background:var(--surface-2);border-radius:999px;height:9px;overflow:hidden;margin:10px 0}
+.bar-fill{background:var(--good);height:100%;border-radius:999px}
+
+.btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 18px;border:1px solid var(--line);cursor:pointer;background:var(--surface);color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.btn.small{padding:7px 14px;font-size:10px}
+.btn-mini{background:none;border:none;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:16px;text-transform:none;font-family:'Inter',sans-serif;letter-spacing:0;font-weight:600}
+.modal h3::before{content:none}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+
+.checkered-corner{position:fixed;top:0;right:0;width:260px;height:160px;overflow:hidden;pointer-events:none;opacity:.6;z-index:0;
+  background-image:
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent)),
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent));
+  background-size:26px 26px;background-position:0 0,13px 13px;
+  -webkit-mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+  mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+}
+</style>
+</head>
+<body>
+<div class="checkered-corner"></div>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">N</div>
+      <div>
+        <div class="brand-name">Panel</div>
+        <div class="brand-sub" id="clienteNombre">Cargando…</div>
+      </div>
+    </div>
+    <nav class="tabs">
+      <a href="#" class="navlink active">Números</a>
+      <a href="#" class="navlink" id="navCalendario">Calendario</a>
+      <span class="navlink disabled">CRM</span>
+      <a href="#" class="navlink" id="navClientes">Clientes</a>
+      <a href="#" class="navlink" id="navMetricas">Métricas</a>
+      <a href="#" class="navlink" id="navPrecios">Precios</a>
+      <a href="#" class="navlink" id="navPauta">Pauta</a>
+      <a href="#" class="navlink" id="navAlertas">Alertas</a>
+      <span class="navlink disabled">Landing</span>
+    </nav>
+    <div class="statusbar">
+      <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
+      <span class="pill-status">Guardado</span>
+      <div class="month-switch">
+        <button class="icon-btn" id="mesAnterior" type="button">‹</button>
+        <span id="mesLabel"></span>
+        <button class="icon-btn" id="mesSiguiente" type="button">›</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <h2 class="section-title" id="subtitulo">Cargando…</h2>
+
+    <div id="kpis" class="kpi-row"></div>
+
+    <div class="card">
+      <div class="section-head">
+        <h3 style="font-size:13px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600">Cubrís tus costos fijos</h3>
+        <span id="costosFijosPct" style="font-family:'Oswald',sans-serif;font-size:14px;font-weight:700"></span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="costosFijosBar" style="width:0%"></div></div>
+      <p style="font-size:13px;color:var(--muted);margin:0" id="costosFijosTexto">Cargando…</p>
+      <button class="btn-mini" id="editarCostosFijos" type="button" style="margin-top:8px">Editar costos fijos mensuales</button>
+    </div>
+
+    <div>
+      <div class="section-head">
+        <h2 class="section-title">Ingresos</h2>
+        <div style="display:flex;gap:8px">
+          <a href="#" id="verDetalleIngresos" class="btn ghost small" style="text-decoration:none">Ver detalle</a>
+          <button class="btn primary" id="btnCobro" type="button">+ Cobro</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <p style="font-size:13px;color:var(--muted);margin:0" id="ingresosResumen">Cargando…</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-head">
+        <h2 class="section-title">Gastos</h2>
+        <div style="display:flex;gap:8px">
+          <a href="#" id="verDetalleGastos" class="btn ghost small" style="text-decoration:none">Ver detalle</a>
+          <button class="btn ghost small" id="btnGasto" type="button">+ Gasto</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <p style="font-size:13px;color:var(--muted);margin:0" id="gastosResumen">Cargando…</p>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="section-title">Tus datos</h2>
+      <p style="font-size:13px;color:var(--muted);margin:10px 0 14px">Todo se guarda en la nube, así que podés abrir el panel desde el celular o la computadora y ves lo mismo.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="btn ghost small" id="btnExportarExcel" type="button">Exportar cobros y gastos (CSV)</button>
+        <button class="btn ghost small" id="btnDescargarCopia" type="button">Descargar copia completa</button>
+        <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- modal: cobro/gasto -->
+<div class="overlay" id="overlayMov">
+  <div class="modal">
+    <h3 id="movTitulo">Nuevo cobro</h3>
+    <div class="field"><label>Monto</label><input id="mMonto" inputmode="numeric" placeholder="$0"></div>
+    <div id="mClienteField" style="display:flex;gap:10px">
+      <div class="field" style="flex:1"><label>Teléfono (completo o últimos 4)</label><input id="mTelefono" placeholder="1134829012 / 8472"></div>
+      <div class="field" style="flex:1"><label>Nombre</label><input id="mNombre" placeholder="Juan Pérez"></div>
+    </div>
+    <div class="field" id="mCategoriaIngresoField">
+      <label>Tipo de ingreso</label>
+      <select id="mCategoriaIngreso">
+        <option value="Seña">Seña</option>
+        <option value="Restante">Restante</option>
+        <option value="Extra">Extra</option>
+      </select>
+    </div>
+    <div class="field" id="mCategoriaGastoField" style="display:none">
+      <label>Categoría</label>
+      <input id="mCategoriaGasto" list="categoriasGastoList" placeholder="Ej: Gastos fijos">
+      <datalist id="categoriasGastoList"></datalist>
+    </div>
+    <div class="field"><label>Fecha</label><input id="mFecha" type="date"></div>
+    <div class="err" id="mErr"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn primary" id="mConfirmar" type="button" style="flex:1">Guardar</button>
+      <button class="btn ghost" id="mCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- modal: costos fijos -->
+<div class="overlay" id="overlayCostos">
+  <div class="modal">
+    <h3>Costos fijos mensuales</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Alquiler, sueldos y todo lo que pagás sí o sí cada mes, lo hayas facturado o no.</p>
+    <div class="field"><label>Monto mensual</label><input id="cfMonto" inputmode="numeric" placeholder="$0"></div>
+    <div class="err" id="cfErr"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn primary" id="cfGuardar" type="button" style="flex:1">Guardar</button>
+      <button class="btn ghost" id="cfCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+async function sbWrite(path, method, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error((await res.text()) || `Supabase ${res.status}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+async function api(path, opts = {}) {
+  const res = await fetch(`/api/${path}`, {
+    method: opts.method || 'GET',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+
+function aplicarTemaCliente(cliente) {
+  if (!cliente || !cliente.color_primario) return;
+  document.documentElement.style.setProperty('--accent', cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-2', cliente.color_secundario || cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-tint', cliente.color_primario + '1a');
+}
+
+const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const fmtISO = (d) => d.toISOString().slice(0, 10);
+function formatMonto(el) { const d = el.value.replace(/\D/g, ''); el.value = d ? Number(d).toLocaleString('es-AR') : ''; }
+function montoValor(el) { return Number(el.value.replace(/\D/g, '')) || 0; }
+$('mMonto').addEventListener('input', () => formatMonto($('mMonto')));
+$('cfMonto').addEventListener('input', () => formatMonto($('cfMonto')));
+
+function tipoIngresoLabel(categoria) {
+  const c = (categoria || '').toLowerCase();
+  if (c.includes('seña')) return 'Seña';
+  if (c.includes('restante') || c.includes('resto')) return 'Restante';
+  return 'Extra';
+}
+function datosCliente(telefono, nombre) {
+  const tel = (telefono || '').trim();
+  const soloDigitos = tel.replace(/\D/g, '');
+  const out = {};
+  if (soloDigitos.length >= 8) out.telefonoCompleto = soloDigitos;
+  else if (/^\d{4}$/.test(soloDigitos)) out.ultimos4 = soloDigitos;
+  if ((nombre || '').trim()) out.nombre = nombre.trim();
+  return out;
+}
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+let clientId = null;
+let mesActual = new Date(); mesActual.setDate(1);
+let clienteActual = null;
+
+async function resolverCliente() {
+  const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
+  if (perfil.role === 'admin') {
+    clientId = new URLSearchParams(location.search).get('client');
+    if (!clientId) throw new Error('Falta ?client= en la URL.');
+    $('volverSystem').style.display = 'flex';
+  } else {
+    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+    if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
+    clientId = uc.client_id;
+  }
+  $('navCalendario').href = `/turnos.html?client=${clientId}`;
+  $('navClientes').href = `/clientes.html?client=${clientId}`;
+  $('navMetricas').href = `/cliente.html?client=${clientId}`;
+  $('navPrecios').href = `/servicios.html?client=${clientId}`;
+  $('navPauta').href = `/pauta.html?client=${clientId}`;
+  $('navAlertas').href = `/cliente-alertas.html?client=${clientId}`;
+  $('verDetalleIngresos').href = `/caja.html?client=${clientId}`;
+  $('verDetalleGastos').href = `/caja.html?client=${clientId}`;
+}
+
+async function sumasDelMes(primero, ultimo) {
+  const movimientos = await sb(
+    `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=tipo,monto,categoria`
+  );
+  const ingresos = movimientos.filter((m) => m.tipo === 'ingreso').reduce((a, m) => a + Number(m.monto), 0);
+  const gastos = movimientos.filter((m) => m.tipo === 'gasto').reduce((a, m) => a + Number(m.monto), 0);
+  return { movimientos, ingresos, gastos };
+}
+
+function pctDelta(actual, anterior) {
+  if (!anterior) return null;
+  return Math.round(((actual - anterior) / anterior) * 100);
+}
+function deltaHTML(pct) {
+  if (pct == null) return '';
+  const arriba = pct >= 0;
+  return `<div class="delta">${arriba ? '▲' : '▼'} ${Math.abs(pct)}% vs mes anterior</div>`;
+}
+
+async function cargarMes() {
+  clienteActual = (await sb(`clients?id=eq.${clientId}&select=*`))[0];
+  aplicarTemaCliente(clienteActual);
+  $('clienteNombre').textContent = clienteActual ? `${clienteActual.nombre} · Gestión` : 'Panel';
+
+  const anio = mesActual.getFullYear(), mes = mesActual.getMonth();
+  const primero = new Date(anio, mes, 1);
+  const ultimo = new Date(anio, mes + 1, 0);
+  const primeroAnt = new Date(anio, mes - 1, 1);
+  const ultimoAnt = new Date(anio, mes, 0);
+  $('mesLabel').textContent = `${MESES[mes]} ${anio}`;
+
+  const [actual, anterior] = await Promise.all([
+    sumasDelMes(primero, ultimo),
+    sumasDelMes(primeroAnt, ultimoAnt),
+  ]);
+
+  const resultado = actual.ingresos - actual.gastos;
+  const margen = actual.ingresos > 0 ? Math.round((resultado / actual.ingresos) * 100) : 0;
+  const cobros = actual.movimientos.filter((m) => m.tipo === 'ingreso').length;
+  const cantGastos = actual.movimientos.filter((m) => m.tipo === 'gasto').length;
+
+  $('subtitulo').textContent = `Resumen de ${MESES[mes]}`;
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Ingresos</div><div class="val">${money(actual.ingresos)}</div>${deltaHTML(pctDelta(actual.ingresos, anterior.ingresos))}</div>
+    <div class="kpi"><div class="lbl">Gastos totales</div><div class="val">${money(actual.gastos)}</div>${deltaHTML(pctDelta(actual.gastos, anterior.gastos))}</div>
+    <div class="kpi highlight"><div class="lbl">Resultado</div><div class="val">${money(resultado)}</div><div class="delta" style="color:var(--muted)">Ganancia del mes</div></div>
+    <div class="kpi"><div class="lbl">Margen</div><div class="val">${margen}%</div><div class="delta" style="color:var(--muted)">Sobre lo que facturaste</div></div>
+  `;
+
+  const costosFijos = Number(clienteActual && clienteActual.costos_fijos_mensuales) || 0;
+  if (costosFijos > 0) {
+    const pct = Math.min(100, Math.round((actual.ingresos / costosFijos) * 100));
+    $('costosFijosPct').textContent = `${pct}%`;
+    $('costosFijosBar').style.width = `${pct}%`;
+    $('costosFijosBar').style.background = pct >= 100 ? 'var(--good)' : 'var(--warn)';
+    $('costosFijosTexto').textContent = pct >= 100
+      ? `Con ${money(costosFijos)} de costos fijos y sueldos ya cubiertos, lo que entra de acá en adelante es ganancia: ${money(resultado)} después de variables.`
+      : `Llevás ${money(actual.ingresos)} de los ${money(costosFijos)} de costos fijos de este mes.`;
+  } else {
+    $('costosFijosPct').textContent = '';
+    $('costosFijosBar').style.width = '0%';
+    $('costosFijosTexto').textContent = 'Todavía no cargaste tus costos fijos mensuales (alquiler, sueldos, etc.).';
+  }
+
+  $('ingresosResumen').textContent = `${cobros} cobro(s) cargado(s) este mes · tocá para ver el detalle`;
+  $('gastosResumen').textContent = `${money(actual.gastos)} gastados este mes (${cantGastos} movimiento(s)) · tocá para ver el detalle`;
+
+  const categoriasGasto = [...new Set(actual.movimientos.filter((m) => m.tipo === 'gasto' && m.categoria).map((m) => m.categoria))].sort();
+  $('categoriasGastoList').innerHTML = categoriasGasto.map((c) => `<option value="${c}">`).join('');
+}
+
+$('mesAnterior').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() - 1); cargarMes(); });
+$('mesSiguiente').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() + 1); cargarMes(); });
+
+// ---- editar costos fijos ----
+$('editarCostosFijos').addEventListener('click', () => {
+  $('cfErr').textContent = '';
+  $('cfMonto').value = clienteActual && clienteActual.costos_fijos_mensuales ? Number(clienteActual.costos_fijos_mensuales).toLocaleString('es-AR') : '';
+  $('overlayCostos').classList.add('open');
+});
+$('cfCancelar').addEventListener('click', () => $('overlayCostos').classList.remove('open'));
+$('cfGuardar').addEventListener('click', async () => {
+  try {
+    await sbWrite(`clients?id=eq.${clientId}`, 'PATCH', { costos_fijos_mensuales: montoValor($('cfMonto')) || null });
+    $('overlayCostos').classList.remove('open');
+    await cargarMes();
+  } catch (err) {
+    $('cfErr').textContent = err.message;
+  }
+});
+
+// ---- modal cobro/gasto ----
+let movTipo = 'ingreso';
+function abrirMov(tipo) {
+  movTipo = tipo;
+  $('movTitulo').textContent = tipo === 'ingreso' ? 'Nuevo cobro' : 'Nuevo gasto';
+  $('mClienteField').style.display = tipo === 'ingreso' ? 'flex' : 'none';
+  $('mCategoriaIngresoField').style.display = tipo === 'ingreso' ? 'block' : 'none';
+  $('mCategoriaGastoField').style.display = tipo === 'gasto' ? 'block' : 'none';
+  $('mMonto').value = ''; $('mTelefono').value = ''; $('mNombre').value = ''; $('mErr').textContent = '';
+  $('mCategoriaIngreso').value = 'Seña';
+  $('mCategoriaGasto').value = '';
+  $('mFecha').value = fmtISO(new Date());
+  $('overlayMov').classList.add('open');
+}
+$('btnCobro').addEventListener('click', () => abrirMov('ingreso'));
+$('btnGasto').addEventListener('click', () => abrirMov('gasto'));
+$('mCancelar').addEventListener('click', () => $('overlayMov').classList.remove('open'));
+$('mConfirmar').addEventListener('click', async () => {
+  $('mErr').textContent = '';
+  if (movTipo === 'ingreso') {
+    const telVal = $('mTelefono').value.trim();
+    const nomVal = $('mNombre').value.trim();
+    const datosTel = datosCliente(telVal, nomVal);
+    if (nomVal && !telVal) {
+      $('mErr').textContent = 'Para vincularlo a un cliente hace falta el teléfono (completo o los últimos 4), no alcanza con el nombre.';
+      return;
+    }
+    if (telVal && !datosTel.telefonoCompleto && !datosTel.ultimos4) {
+      $('mErr').textContent = 'Ese teléfono no es válido: escribí el número completo (10 u 11 dígitos) o exactamente los últimos 4.';
+      return;
+    }
+  }
+  try {
+    await api('movimientos', {
+      method: 'POST',
+      body: {
+        clientId,
+        tipo: movTipo,
+        monto: montoValor($('mMonto')),
+        categoria: movTipo === 'ingreso' ? $('mCategoriaIngreso').value : ($('mCategoriaGasto').value || null),
+        fecha: $('mFecha').value || undefined,
+        cliente: movTipo === 'ingreso' ? datosCliente($('mTelefono').value, $('mNombre').value) : undefined,
+      },
+    });
+    $('overlayMov').classList.remove('open');
+    await cargarMes();
+  } catch (err) {
+    $('mErr').textContent = err.message;
+  }
+});
+
+// ---- exportar ----
+function descargarCSV(filas, nombreArchivo) {
+  const csv = filas.map((f) => f.map((v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombreArchivo;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+$('btnExportarExcel').addEventListener('click', async () => {
+  const anio = mesActual.getFullYear(), mes = mesActual.getMonth();
+  const primero = new Date(anio, mes, 1), ultimo = new Date(anio, mes + 1, 0);
+  const movimientos = await sb(
+    `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=fecha,tipo,monto,categoria,crm_leads(nombre,telefono)&order=fecha.asc`
+  );
+  const filas = [['Fecha', 'Tipo', 'Monto', 'Categoría', 'Cliente'], ...movimientos.map((m) => [
+    m.fecha, m.tipo, m.monto, m.categoria || '', m.crm_leads ? [m.crm_leads.nombre, m.crm_leads.telefono].filter(Boolean).join(' · ') : '',
+  ])];
+  descargarCSV(filas, `cobros-gastos-${fmtISO(primero).slice(0, 7)}.csv`);
+});
+
+$('btnDescargarCopia').addEventListener('click', async () => {
+  const [movimientos, turnos] = await Promise.all([
+    sb(`movimientos_negocio?client_id=eq.${clientId}&select=fecha,tipo,monto,categoria,crm_leads(nombre,telefono)&order=fecha.asc`),
+    sb(`turnos?client_id=eq.${clientId}&select=fecha_hora,precio_acordado,estado,vehiculo,notas,client_services(nombre),crm_leads(nombre,telefono)&order=fecha_hora.asc`),
+  ]);
+  const filasMov = [['--- MOVIMIENTOS ---'], ['Fecha', 'Tipo', 'Monto', 'Categoría', 'Cliente'], ...movimientos.map((m) => [
+    m.fecha, m.tipo, m.monto, m.categoria || '', m.crm_leads ? [m.crm_leads.nombre, m.crm_leads.telefono].filter(Boolean).join(' · ') : '',
+  ])];
+  const filasTurnos = [[], ['--- TURNOS ---'], ['Fecha', 'Servicio', 'Vehículo', 'Precio', 'Estado', 'Cliente'], ...turnos.map((t) => [
+    t.fecha_hora, t.client_services ? t.client_services.nombre : '', (t.vehiculo && t.vehiculo.tipo) || '', t.precio_acordado, t.estado,
+    t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : (t.notas || ''),
+  ])];
+  descargarCSV([...filasMov, ...filasTurnos], `copia-completa-${clienteActual ? clienteActual.nombre : 'panel'}.csv`);
+});
+
+(async () => {
+  try {
+    await resolverCliente();
+    await cargarMes();
+  } catch (err) {
+    $('subtitulo').textContent = err.message;
+  }
+})();
+</script>
+</body>
+</html>

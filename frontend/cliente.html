@@ -4,74 +4,122 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nucleo OS Detailing · Métricas</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{
-  --bg:#ffffff; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
-  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --off:#9a99a5;
+  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
+  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
-h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
-.wrap{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap}
-nav.side{background:var(--surface-2);flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
-.navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
-.navlink.active{background:var(--accent-tint);color:var(--accent);font-weight:600}
-main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:16px}
-.kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-.kpi .val{font-family:'Space Grotesk',sans-serif;font-size:24px;margin-top:6px;font-variant-numeric:tabular-nums}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:18px}
-.card h3{font-size:14px;margin-bottom:14px}
-.btn{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;border-radius:9px;padding:9px 16px;border:1px solid transparent;cursor:pointer}
-.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
-.btn.icon{padding:9px 13px}
-.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
+h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.wrap{max-width:1440px;margin:0 auto;position:relative}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:16px}
+.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.navlink{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+.navlink.active{background:var(--accent);color:#fff}
+.navlink.disabled{opacity:.35;cursor:default}
+.navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
+
+.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill-status{border:1px solid var(--good);color:var(--good);background:rgba(21,128,61,.08);border-radius:999px;padding:5px 14px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.month-switch{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 8px}
+.icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:var(--surface-2)}
+#mesLabel{font-family:'Oswald',sans-serif;font-weight:600;font-size:12px;min-width:110px;text-align:center}
+
+main{padding:26px 28px;display:flex;flex-direction:column;gap:26px;position:relative;z-index:1}
+.section-title{font-size:13px;display:flex;align-items:center;gap:6px}
+.section-title::before{content:'—';color:var(--accent)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.kpi .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-family:'Oswald',sans-serif}
+.kpi .val{font-family:'Oswald',sans-serif;font-size:26px;margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .delta{font-size:11px;margin-top:6px;font-weight:700;color:var(--accent)}
+.kpi.highlight{background:var(--accent-tint);border-color:transparent}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+.card h3{font-size:13px;margin-bottom:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600}
+.bar-track{background:var(--surface-2);border-radius:999px;height:9px;overflow:hidden;margin:10px 0}
+.bar-fill{background:var(--good);height:100%;border-radius:999px}
+
+.btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 18px;border:1px solid var(--line);cursor:pointer;background:var(--surface);color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.btn.small{padding:7px 14px;font-size:10px}
+.btn-mini{background:none;border:none;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:16px;text-transform:none;font-family:'Inter',sans-serif;letter-spacing:0;font-weight:600}
+.modal h3::before{content:none}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+
+.checkered-corner{position:fixed;top:0;right:0;width:260px;height:160px;overflow:hidden;pointer-events:none;opacity:.6;z-index:0;
+  background-image:
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent)),
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent));
+  background-size:26px 26px;background-position:0 0,13px 13px;
+  -webkit-mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+  mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+}
+
+/* propias de Métricas */
 .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 </style>
 </head>
 <body>
+<div class="checkered-corner"></div>
 
 <div class="wrap">
-  <nav class="side">
-    <div style="display:flex;align-items:center;gap:10px">
-      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">N</div>
       <div>
-        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px" id="clienteNombre">Panel</div>
-        <div style="font-size:11px;color:var(--muted)">Panel del cliente</div>
+        <div class="brand-name">Panel</div>
+        <div class="brand-sub" id="clienteNombre">Cargando…</div>
       </div>
     </div>
-    <a href="/app.html" class="navlink" id="volverSystem" style="display:none;border:1px solid var(--line);border-radius:8px;justify-content:center">← Volver a System</a>
-    <div style="display:flex;flex-direction:column;gap:2px">
+    <nav class="tabs">
+      <a href="#" class="navlink" id="navNumeros">Números</a>
+      <a href="#" class="navlink" id="navCalendario">Calendario</a>
+      <span class="navlink disabled">CRM</span>
+      <a href="#" class="navlink" id="navClientes">Clientes</a>
       <a href="#" class="navlink active">Métricas</a>
-      <a href="#" class="navlink" id="navTurnos">Turnos</a>
-      <a href="#" class="navlink" id="navServicios">Servicios</a>
-      <a href="#" class="navlink" id="navCaja">Caja</a>
+      <a href="#" class="navlink" id="navPrecios">Precios</a>
       <a href="#" class="navlink" id="navPauta">Pauta</a>
       <a href="#" class="navlink" id="navAlertas">Alertas</a>
-      <span class="navlink" style="opacity:.4;cursor:default">Landing</span>
-    </div>
-    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
-      <div style="font-size:11px;color:var(--off)">Solo ve sus propios datos</div>
+      <span class="navlink disabled">Landing</span>
+    </nav>
+    <div class="statusbar">
+      <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
+      <div class="month-switch">
+        <button class="icon-btn" id="mesAnterior" type="button">‹</button>
+        <span id="mesLabel"></span>
+        <button class="icon-btn" id="mesSiguiente" type="button">›</button>
+      </div>
+      <button class="btn ghost small" id="irHoy" type="button">Hoy</button>
       <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
     </div>
-  </nav>
+  </header>
 
   <main>
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <div>
-        <h1 style="font-size:24px">Métricas</h1>
-        <p style="color:var(--muted);font-size:13px;margin-top:4px" id="subtitulo">Cargando…</p>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn ghost icon" id="mesAnterior" type="button">←</button>
-        <div id="mesLabel" style="font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;min-width:150px;text-align:center;text-transform:capitalize"></div>
-        <button class="btn ghost icon" id="mesSiguiente" type="button">→</button>
-        <button class="btn ghost" id="irHoy" type="button">Hoy</button>
-      </div>
-    </div>
+    <h2 class="section-title" id="subtitulo">Cargando…</h2>
 
-    <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px"></div>
+    <div id="kpis" class="kpi-row"></div>
 
     <div class="card">
       <h3>Ingresos vs. gastos · últimos 6 meses</h3>
@@ -130,6 +178,14 @@ async function sb(path) {
   return res.json();
 }
 
+
+function aplicarTemaCliente(cliente) {
+  if (!cliente || !cliente.color_primario) return;
+  document.documentElement.style.setProperty('--accent', cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-2', cliente.color_secundario || cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-tint', cliente.color_primario + '1a');
+}
+
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
 const fmtISO = (d) => d.toISOString().slice(0, 10);
 
@@ -147,9 +203,10 @@ async function resolverCliente() {
     if (!uc) throw new Error('Tu usuario todavía no tiene un cliente asignado. Pedile a un admin que te lo asigne.');
     clientId = uc.client_id;
   }
-  $('navTurnos').href = `/turnos.html?client=${clientId}`;
-  $('navServicios').href = `/servicios.html?client=${clientId}`;
-  $('navCaja').href = `/caja.html?client=${clientId}`;
+  $('navNumeros').href = `/numeros.html?client=${clientId}`;
+  $('navCalendario').href = `/turnos.html?client=${clientId}`;
+  $('navClientes').href = `/clientes.html?client=${clientId}`;
+  $('navPrecios').href = `/servicios.html?client=${clientId}`;
   $('navPauta').href = `/pauta.html?client=${clientId}`;
   $('navAlertas').href = `/cliente-alertas.html?client=${clientId}`;
 }
@@ -205,7 +262,8 @@ async function cargarMes() {
   const ultimo = new Date(anio, mes + 1, 0);
   $('mesLabel').textContent = primero.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
 
-  const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre,cupo_simultaneo`))[0];
+  const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre,cupo_simultaneo,color_primario,color_secundario`))[0];
+  aplicarTemaCliente(cliente);
   $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
   const cupo = cliente ? cliente.cupo_simultaneo : null;
 
@@ -278,8 +336,8 @@ async function cargarMes() {
   const pctRecurrentes = leadIds.length ? Math.round((yaHabianVenido / leadIds.length) * 100) : 0;
   $('clientesMes').innerHTML = `
     <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:center">
-      <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Atendidos</div><div style="font-family:'Space Grotesk',sans-serif;font-size:26px">${leadIds.length}</div></div>
-      <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Ya habían venido</div><div style="font-family:'Space Grotesk',sans-serif;font-size:26px">${yaHabianVenido}</div></div>
+      <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Atendidos</div><div style="font-family:'Oswald',sans-serif;font-size:26px">${leadIds.length}</div></div>
+      <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase">Ya habían venido</div><div style="font-family:'Oswald',sans-serif;font-size:26px">${yaHabianVenido}</div></div>
       <div style="font-size:12px;color:var(--muted)">${pctRecurrentes}% de los clientes del mes ya habían venido antes.</div>
     </div>`;
 

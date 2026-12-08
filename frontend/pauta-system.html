@@ -4,25 +4,78 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nucleo OS Detailing · System</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{
-  --bg:#ffffff; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
+  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
   --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
-h1,h2,h3{font-family:'Space Grotesk','Inter',system-ui,sans-serif;margin:0}
+h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
 a{color:var(--accent)}
-.wrap{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap}
-nav.side{background:var(--surface-2);flex:0 1 220px;min-width:200px;border-right:1px solid var(--line);padding:28px 18px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;min-height:100vh}
-.navlink{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:var(--muted)}
-.navlink.active{background:var(--accent-tint);color:var(--accent);font-weight:600}
-main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:16px}
-.kpi .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-.kpi .val{font-family:'Space Grotesk',sans-serif;font-size:28px;margin-top:6px;font-variant-numeric:tabular-nums}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(16,16,24,.04);padding:18px}
+.wrap{max-width:1440px;margin:0 auto;position:relative}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:16px}
+.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.navlink{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+.navlink.active{background:var(--accent);color:#fff}
+.navlink.disabled{opacity:.35;cursor:default}
+.navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
+
+.statusbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill-status{border:1px solid var(--good);color:var(--good);background:rgba(21,128,61,.08);border-radius:999px;padding:5px 14px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.month-switch{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 8px}
+.icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:var(--surface-2)}
+
+main{padding:26px 28px;display:flex;flex-direction:column;gap:20px;position:relative;z-index:1}
+.section-title{font-size:13px;display:flex;align-items:center;gap:6px}
+.section-title::before{content:'—';color:var(--accent)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.kpi .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-family:'Oswald',sans-serif}
+.kpi .val{font-family:'Oswald',sans-serif;font-size:26px;margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .delta{font-size:11px;margin-top:6px;font-weight:700;color:var(--accent)}
+.kpi.highlight{background:var(--accent-tint);border-color:transparent}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+.bar-track{background:var(--surface-2);border-radius:999px;height:9px;overflow:hidden;margin:10px 0}
+.bar-fill{background:var(--good);height:100%;border-radius:999px}
+
+.btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 18px;border:1px solid var(--line);cursor:pointer;background:var(--surface);color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.btn.small{padding:7px 14px;font-size:10px}
+.btn-mini{background:none;border:none;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+.field{margin-bottom:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:88vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:16px;text-transform:none;font-family:'Inter',sans-serif;letter-spacing:0;font-weight:600}
+.modal h3::before{content:none}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+
+.checkered-corner{position:fixed;top:0;right:0;width:260px;height:160px;overflow:hidden;pointer-events:none;opacity:.6;z-index:0;
+  background-image:
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent)),
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent));
+  background-size:26px 26px;background-position:0 0,13px 13px;
+  -webkit-mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+  mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+}
+/* ---- reglas propias de Pauta (System) ---- */
 .demo-banner{background:rgba(124,34,224,.1);border:1px solid rgba(124,34,224,.35);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--fg)}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap;flex:none}
 .pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
@@ -32,48 +85,66 @@ main{flex:999 1 560px;min-width:0;padding:28px 32px;box-sizing:border-box;displa
 .pill.off{color:var(--muted);background:var(--surface-2)}
 .clientecard{border-top:1px solid var(--line);padding:18px 0;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
 .clientecard:first-of-type{border-top:none;padding-top:0}
-.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0}
+.clientebloque{border-bottom:1px solid var(--line);padding:20px 0}
+.clientebloque:last-of-type{border-bottom:none;padding-bottom:0}
+.clientebloque:first-of-type{padding-top:0}
+.btn.chip{padding:7px 14px;font-size:10px}
+.btn.chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=date]{width:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;color:var(--fg);padding:6px 10px;font-size:11px;font-family:'Inter',sans-serif}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:0 10px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:none}
+tr.oculto-row{opacity:.5}
+.scrollx{overflow-x:auto}
 </style>
 </head>
 <body>
+<div class="checkered-corner"></div>
 
 <div class="wrap">
-  <nav class="side">
-    <div style="display:flex;align-items:center;gap:10px">
-      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">N</div>
       <div>
-        <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px">Nucleo OS</div>
-        <div style="font-size:11px;color:var(--muted)">Detailing · System</div>
+        <div class="brand-name">Nucleo OS</div>
+        <div class="brand-sub">Detailing · System</div>
       </div>
     </div>
-    <div style="display:flex;flex-direction:column;gap:2px">
+    <nav class="tabs">
       <a href="/app.html" class="navlink">Clientes</a>
       <a href="/alertas.html" class="navlink">Alertas</a>
       <a href="/pauta-system.html" class="navlink active">Pauta</a>
       <a href="/reservas.html" class="navlink">Reservas</a>
       <a href="/marketing-system.html" class="navlink">Marketing</a>
       <a href="/caja-system.html" class="navlink">Caja</a>
-      <span class="navlink" style="opacity:.4;cursor:default">Configuración</span>
+      <span class="navlink disabled">Configuración</span>
       <a href="/usuarios-system.html" class="navlink">Usuarios y accesos</a>
-    </div>
-    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
-      <div style="font-size:11px;color:var(--off)" id="whoami">admin · Núcleo</div>
+    </nav>
+    <div class="statusbar">
+      <button class="btn chip active" id="rango7" type="button">Últ. 7 días</button>
+      <button class="btn chip" id="rango15" type="button">Últ. 15 días</button>
+      <button class="btn chip" id="rango30" type="button">Últ. 30 días</button>
+      <input type="date" id="rangoDesde">
+      <span style="color:var(--muted);font-size:12px">a</span>
+      <input type="date" id="rangoHasta">
+      <button class="btn chip" id="rangoCustomBtn" type="button">Aplicar</button>
+      <span style="font-size:10px;color:var(--off)" id="whoami">admin · Núcleo</span>
       <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
     </div>
-  </nav>
+  </header>
 
   <main>
     <div>
-      <h1 style="font-size:24px">Pauta</h1>
+      <h2 class="section-title">Pauta</h2>
       <p style="color:var(--muted);font-size:13px;margin-top:4px">El rendimiento de pauta de todos los clientes, y qué está roto o sin configurar.</p>
     </div>
 
-    <div class="demo-banner">Los clientes con Meta conectado muestran una plantilla con datos de ejemplo — todavía no hay ninguna cuenta de Meta real conectada. Lo de "sin configurar" sí es real.</div>
+    <div class="demo-banner" id="banner">Los clientes con Meta conectado muestran una plantilla con datos de ejemplo — todavía no hay ninguna cuenta de Meta real conectada. Lo de "sin configurar" sí es real.</div>
 
-    <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px"></div>
+    <div id="kpis" class="kpi-row"></div>
 
     <div class="card">
-      <h3 style="font-size:14px;margin-bottom:4px">Por cliente</h3>
       <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
     </div>
   </main>
@@ -106,6 +177,28 @@ async function sb(path) {
   if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
   return res.json();
 }
+async function sbWrite(path, method, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_ANON,
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error((await res.text()) || `Supabase ${res.status}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+async function api(path) {
+  const res = await fetch(`/api/${path}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+const fmtISO = (d) => d.toISOString().slice(0, 10);
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
 
@@ -132,6 +225,7 @@ function hashId(id) {
 
 const ESTADO_LABEL = { rinde: 'Rinde', en_prueba: 'En prueba', revisar: 'Revisar', apagado: 'Apagado' };
 const ESTADO_CLASS = { rinde: 'good', en_prueba: 'off', revisar: 'warn', apagado: 'bad' };
+const ETIQUETA_CLASS = { Rinde: 'good', 'En prueba': 'off', Revisar: 'warn', Apagado: 'off', 'Sin gasto': 'off' };
 
 function mockCliente(config) {
   const h = hashId(config.client_id);
@@ -143,79 +237,240 @@ function mockCliente(config) {
   const serie = Array.from({ length: 7 }, (_, i) => Math.round(costoPorMensaje * (0.8 + ((h >> i) % 5) / 10)));
   const sobrePresupuesto = gastoHoy > presupuesto * 1.15;
   const estado = sobrePresupuesto ? 'revisar' : (h % 10 === 0 ? 'apagado' : (h % 3 === 0 ? 'en_prueba' : 'rinde'));
-  return { gastoHoy, presupuesto, mensajesHoy, costoPorMensaje, serie, estado, sobrePresupuesto };
+  return { gastoHoy, presupuesto, mensajesHoy, costoPorMensaje, serie, estado, sobrePresupuesto, esMock: true };
 }
 
-function renderKpis(clientes, configs) {
-  const configurados = clientes.filter((c) => configs[c.id] && configs[c.id].meta_ad_account_id && configs[c.id].meta_page_id);
-  const sinConfigurar = clientes.length - configurados.length;
-  const mocks = configurados.map((c) => mockCliente(configs[c.id]));
-  const conAlerta = mocks.filter((m) => m.estado === 'revisar' || m.estado === 'apagado').length + sinConfigurar;
-  const gastoHoyTotal = mocks.reduce((a, m) => a + m.gastoHoy, 0);
+// Convierte la respuesta real de /api/pauta-metricas en la misma forma que
+// usa la tarjeta, para no tener que duplicar el render según sea mock o real.
+function desdeReal(config, data) {
+  const presupuesto = Number(config.presupuesto_diario) || null;
+  const dias = data.diaria.length || 1;
+  const gastoHoy = Math.round(data.gastoTotal / dias);
+  const serie = data.diaria.map((d) => d.costoPorMensaje);
+  const activos = data.conjuntos.filter((c) => c.activo);
+  const peorEtiqueta = activos.some((c) => c.etiqueta === 'Revisar') ? 'revisar'
+    : (activos.length === 0 || data.gastoTotal === 0) ? 'apagado'
+    : activos.every((c) => c.etiqueta === 'En prueba') ? 'en_prueba'
+    : 'rinde';
+  const sobrePresupuesto = presupuesto ? gastoHoy > presupuesto * 1.15 : false;
+  return {
+    gastoHoy, presupuesto, mensajesHoy: data.mensajesTotal,
+    costoPorMensaje: data.costoPorMensajePromedio, serie,
+    estado: peorEtiqueta, sobrePresupuesto, esMock: false,
+  };
+}
+
+function renderKpis(tarjetas, sinConfigurarCount, totalClientes) {
+  const conAlerta = tarjetas.filter((m) => m.estado === 'revisar' || m.estado === 'apagado').length + sinConfigurarCount;
+  const gastoHoyTotal = tarjetas.reduce((a, m) => a + m.gastoHoy, 0);
 
   $('kpis').innerHTML = `
-    <div class="kpi"><div class="lbl">Gasto de hoy (estimado)</div><div class="val">${money(gastoHoyTotal)}</div></div>
-    <div class="kpi"><div class="lbl">Clientes con Meta conectado</div><div class="val">${configurados.length} / ${clientes.length}</div></div>
+    <div class="kpi"><div class="lbl">Gasto por día (promedio del período)</div><div class="val">${money(gastoHoyTotal)}</div></div>
+    <div class="kpi"><div class="lbl">Clientes con Meta conectado</div><div class="val">${tarjetas.length} / ${totalClientes}</div></div>
     <div class="kpi" style="border-color:rgba(190,18,60,.3)"><div class="lbl" style="color:var(--bad)">Con algo para revisar</div><div class="val" style="color:var(--bad)">${conAlerta}</div></div>
   `;
 }
 
-function renderLista(clientes, configs) {
-  if (!clientes.length) {
-    $('lista').innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
-    return;
-  }
-  $('lista').innerHTML = clientes.map((c) => {
-    const config = configs[c.id];
-    const conectado = config && config.meta_ad_account_id && config.meta_page_id;
+// ---- estado: rango de fechas, y lo último que se trajo de cada cliente ----
+let rangoDesde = fmtISO(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000));
+let rangoHasta = fmtISO(new Date());
+let clientesCache = [];
+let configsPorCliente = {};
+let datosPorCliente = {}; // client_id -> respuesta de /api/pauta-metricas (o null si mock/no conectado)
+const mostrarOcultos = {}; // `${clientId}:campanias`|`${clientId}:conjuntos` -> boolean
 
-    if (!conectado) {
-      const motivo = !config ? 'Pauta sin configurar' : 'Falta conectar la cuenta de Meta (Ad Account / Page)';
-      return `
-        <div class="clientecard">
-          <div style="flex:1;min-width:160px;font-size:14px;font-weight:600">${c.nombre}</div>
-          <span class="pill bad"><i></i>${motivo}</span>
-          <a href="/pauta.html?client=${c.id}" class="pill off" style="text-decoration:none">Configurar →</a>
-        </div>`;
-    }
+function setRangoChips(activo) {
+  ['rango7', 'rango15', 'rango30'].forEach((id) => $(id).classList.toggle('active', id === activo));
+}
+$('rango7').addEventListener('click', () => { rangoDesde = fmtISO(new Date(Date.now() - 6 * 86400000)); rangoHasta = fmtISO(new Date()); setRangoChips('rango7'); cargarTodo(); });
+$('rango15').addEventListener('click', () => { rangoDesde = fmtISO(new Date(Date.now() - 14 * 86400000)); rangoHasta = fmtISO(new Date()); setRangoChips('rango15'); cargarTodo(); });
+$('rango30').addEventListener('click', () => { rangoDesde = fmtISO(new Date(Date.now() - 29 * 86400000)); rangoHasta = fmtISO(new Date()); setRangoChips('rango30'); cargarTodo(); });
+$('rangoCustomBtn').addEventListener('click', () => {
+  if (!$('rangoDesde').value || !$('rangoHasta').value) return;
+  rangoDesde = $('rangoDesde').value; rangoHasta = $('rangoHasta').value;
+  setRangoChips(null);
+  cargarTodo();
+});
 
-    const m = mockCliente(config);
-    return `
-      <div class="clientecard">
-        <div style="min-width:140px">
-          <div style="font-size:14px;font-weight:600">${c.nombre}</div>
-          <span class="pill ${ESTADO_CLASS[m.estado]}" style="margin-top:6px"><i></i>${ESTADO_LABEL[m.estado]}</span>
-        </div>
-        <div style="min-width:120px">
-          <div style="font-size:10px;color:var(--muted);text-transform:uppercase">Gasto hoy</div>
-          <div style="font-family:'Space Grotesk',sans-serif;font-size:14px;${m.sobrePresupuesto ? 'color:var(--warn)' : ''}">${money(m.gastoHoy)} <span style="font-size:11px;color:var(--muted)">/ ${money(m.presupuesto)}</span></div>
-        </div>
-        <div style="min-width:100px">
-          <div style="font-size:10px;color:var(--muted);text-transform:uppercase">Costo/msj</div>
-          <div style="font-family:'Space Grotesk',sans-serif;font-size:14px">${money(m.costoPorMensaje)}</div>
-        </div>
-        <div style="width:120px">
-          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:2px">Tendencia</div>
-          ${lineaTendencia(m.serie, 'var(--accent)', 30)}
-        </div>
-        <a href="/pauta.html?client=${c.id}" class="pill off" style="text-decoration:none">Ver →</a>
-      </div>`;
-  }).join('');
+function filaConToggle(tipo, clientId, item) {
+  const accion = item.oculto ? 'Mostrar' : 'Ocultar';
+  return `<button type="button" class="btn-mini" onclick="toggleOculto('${clientId}','${tipo}','${item.id}')">${accion}</button>`;
 }
 
-(async () => {
+function tablaCampanias(clientId, campanias) {
+  const key = `${clientId}:campanias`;
+  const visibles = campanias.filter((c) => mostrarOcultos[key] || !c.oculto);
+  const ocultasCount = campanias.filter((c) => c.oculto).length;
+  if (!campanias.length) return `<div style="font-size:12px;color:var(--muted);padding:6px 0">Sin campañas en el período.</div>`;
+  return `
+    <div class="scrollx">
+      <table>
+        <thead><tr><th>Campaña</th><th>Gasto</th><th>Mensajes</th><th>Costo/msj</th><th>Etiqueta</th><th></th></tr></thead>
+        <tbody>
+          ${visibles.map((c) => `
+            <tr class="${c.oculto ? 'oculto-row' : ''}">
+              <td>${c.nombre}</td>
+              <td>${money(c.gasto)}</td>
+              <td>${c.mensajes}</td>
+              <td>${c.mensajes ? money(c.costoPorMensaje) : '—'}</td>
+              <td><span class="pill ${ETIQUETA_CLASS[c.etiqueta]}"><i></i>${c.etiqueta}</span></td>
+              <td>${filaConToggle('campanias', clientId, c)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    ${ocultasCount ? `<button type="button" class="btn-mini" onclick="toggleMostrarOcultos('${key}')">${mostrarOcultos[key] ? 'Ocultar las ocultas de nuevo' : `Mostrar ${ocultasCount} oculta(s)`}</button>` : ''}
+  `;
+}
+
+function tablaConjuntos(clientId, conjuntos) {
+  const key = `${clientId}:conjuntos`;
+  const visibles = conjuntos.filter((c) => mostrarOcultos[key] || !c.oculto);
+  const ocultosCount = conjuntos.filter((c) => c.oculto).length;
+  if (!conjuntos.length) return `<div style="font-size:12px;color:var(--muted);padding:6px 0">Sin conjuntos de anuncios en el período.</div>`;
+  return `
+    <div class="scrollx">
+      <table>
+        <thead><tr><th>Conjunto</th><th>Gasto</th><th>Mensajes</th><th>Costo/msj</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          ${visibles.map((c) => `
+            <tr class="${c.oculto ? 'oculto-row' : ''}">
+              <td>${c.nombre}${c.campania ? `<div style="font-size:11px;color:var(--muted)">${c.campania}</div>` : ''}</td>
+              <td>${money(c.gasto)}</td>
+              <td>${c.mensajes}</td>
+              <td>${c.mensajes ? money(c.costoPorMensaje) : '—'}</td>
+              <td><span class="pill ${ETIQUETA_CLASS[c.etiqueta]}"><i></i>${c.etiqueta}</span></td>
+              <td>${filaConToggle('conjuntos', clientId, c)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    ${ocultosCount ? `<button type="button" class="btn-mini" onclick="toggleMostrarOcultos('${key}')">${mostrarOcultos[key] ? 'Ocultar los ocultos de nuevo' : `Mostrar ${ocultosCount} oculto(s)`}</button>` : ''}
+  `;
+}
+
+function bloqueCliente(c, m, data) {
+  return `
+    <div class="clientebloque">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px">
+        <div style="min-width:140px">
+          <div style="font-size:15px;font-weight:600">${c.nombre}</div>
+          <span class="pill ${ESTADO_CLASS[m.estado]}" style="margin-top:6px"><i></i>${ESTADO_LABEL[m.estado]}</span>
+          ${m.esMock ? `<span class="pill off" style="margin-top:6px;margin-left:4px">Ejemplo</span>` : ''}
+        </div>
+        <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Gasto (período)</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data ? money(data.gastoTotal) : '—'}</div></div>
+        <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Mensajes</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data ? data.mensajesTotal : '—'}</div></div>
+        <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Costo/msj</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data ? money(data.costoPorMensajePromedio) : '—'}</div></div>
+        <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Turnos (aprox.)</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data ? data.turnosGenerados : '—'}</div></div>
+        <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">ROAS</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data && data.roas != null ? data.roas + 'x' : '—'}</div></div>
+        <a href="/pauta.html?client=${c.id}" class="pill off" style="text-decoration:none;margin-left:auto">Config del cliente →</a>
+      </div>
+      ${data ? `
+        <div style="margin-bottom:16px">
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;margin-bottom:6px">Por campaña</h4>
+          ${tablaCampanias(c.id, data.campanias)}
+        </div>
+        <div>
+          <h4 style="font-size:12px;color:var(--muted);text-transform:uppercase;margin-bottom:6px">Por conjunto de anuncios</h4>
+          ${tablaConjuntos(c.id, data.conjuntos)}
+        </div>
+      ` : `<div style="font-size:12px;color:var(--muted)">Datos de ejemplo — no hay campañas/conjuntos reales para mostrar.</div>`}
+    </div>`;
+}
+
+function tarjetaSinConectar(c, config) {
+  const motivo = !config ? 'Pauta sin configurar' : 'Falta conectar la cuenta de Meta (Ad Account / Page)';
+  return `
+    <div class="clientecard">
+      <div style="flex:1;min-width:160px;font-size:14px;font-weight:600">${c.nombre}</div>
+      <span class="pill bad"><i></i>${motivo}</span>
+      <a href="/pauta.html?client=${c.id}" class="pill off" style="text-decoration:none">Configurar →</a>
+    </div>`;
+}
+
+window.toggleMostrarOcultos = (key) => {
+  mostrarOcultos[key] = !mostrarOcultos[key];
+  renderTodo();
+};
+
+// Optimista: cambia el flag ya mismo en lo que tenemos en memoria y vuelve a
+// pintar, y en paralelo guarda el cambio en pauta_config (admin puede
+// escribir esa tabla directo, ver sql/006).
+window.toggleOculto = async (clientId, tipo, id) => {
+  const data = datosPorCliente[clientId];
+  if (!data) return;
+  const item = data[tipo].find((x) => String(x.id) === String(id));
+  if (!item) return;
+  item.oculto = !item.oculto;
+  renderTodo();
+
+  const columna = tipo === 'campanias' ? 'oculto_campanias' : 'oculto_conjuntos';
+  const config = configsPorCliente[clientId];
+  const actual = Array.isArray(config[columna]) ? config[columna] : [];
+  const nuevo = item.oculto ? [...new Set([...actual, String(id)])] : actual.filter((x) => String(x) !== String(id));
+  config[columna] = nuevo;
+  try {
+    await sbWrite(`pauta_config?client_id=eq.${clientId}`, 'PATCH', { [columna]: nuevo });
+  } catch (err) {
+    alert('No se pudo guardar: ' + err.message);
+  }
+};
+
+function renderTodo() {
+  const conectados = clientesCache.filter((c) => {
+    const cfg = configsPorCliente[c.id];
+    return cfg && cfg.meta_ad_account_id && cfg.meta_page_id;
+  });
+  const sinConectar = clientesCache.filter((c) => !conectados.includes(c));
+
+  const tarjetas = conectados.map((c) => {
+    const data = datosPorCliente[c.id];
+    const config = configsPorCliente[c.id];
+    const m = data ? desdeReal(config, data) : mockCliente(config);
+    return { c, m, data };
+  });
+
+  renderKpis(tarjetas.map((t) => t.m), sinConectar.length, clientesCache.length);
+
+  $('banner').style.display = tarjetas.some((t) => t.m.esMock) ? 'block' : 'none';
+
+  $('lista').innerHTML = !clientesCache.length
+    ? `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`
+    : tarjetas.map((t) => bloqueCliente(t.c, t.m, t.data)).join('')
+      + sinConectar.map((c) => tarjetaSinConectar(c, configsPorCliente[c.id])).join('');
+}
+
+async function cargarTodo() {
+  $('lista').innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div>`;
   try {
     const [clientes, configs] = await Promise.all([
       sb('clients?select=id,nombre&order=nombre.asc'),
       sb('pauta_config?select=*'),
     ]);
-    const configsPorCliente = Object.fromEntries(configs.map((c) => [c.client_id, c]));
-    renderKpis(clientes, configsPorCliente);
-    renderLista(clientes, configsPorCliente);
+    clientesCache = clientes;
+    configsPorCliente = Object.fromEntries(configs.map((c) => [c.client_id, c]));
+
+    const conectados = clientesCache.filter((c) => {
+      const cfg = configsPorCliente[c.id];
+      return cfg && cfg.meta_ad_account_id && cfg.meta_page_id;
+    });
+
+    await Promise.all(conectados.map(async (c) => {
+      try {
+        const data = await api(`pauta-metricas?clientId=${c.id}&desde=${rangoDesde}&hasta=${rangoHasta}`);
+        datosPorCliente[c.id] = data.connected ? data : null;
+      } catch (err) {
+        datosPorCliente[c.id] = null;
+      }
+    }));
+
+    renderTodo();
   } catch (err) {
     $('lista').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
   }
-})();
+}
+
+cargarTodo();
 </script>
 </body>
 </html>
