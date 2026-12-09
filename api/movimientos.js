@@ -13,7 +13,7 @@
 // Un gasto no necesita cliente: no se intenta matchear.
 // ============================================================
 
-const { db, cors, requireClientAccess } = require('./_lib/db');
+const { db, cors, requireClientSectionAccess } = require('./_lib/db');
 const { matchLead } = require('./_lib/telefono');
 const { registrarIngreso } = require('./_lib/pagos');
 
@@ -30,7 +30,7 @@ module.exports = async function handler(req, res) {
       if (!['ingreso', 'gasto'].includes(tipo)) {
         return res.status(400).json({ error: 'tipo debe ser ingreso o gasto' });
       }
-      await requireClientAccess(req, clientId);
+      await requireClientSectionAccess(req, clientId, 'movimientos', { acciones: true });
 
       if (tipo === 'gasto') {
         const [mov] = await db('movimientos_negocio', {
@@ -70,7 +70,7 @@ module.exports = async function handler(req, res) {
       if (!id) return res.status(400).json({ error: 'Falta id' });
       const actual = (await db(`movimientos_negocio?id=eq.${id}&select=client_id,tipo`))[0];
       if (!actual) return res.status(404).json({ error: 'No existe ese movimiento' });
-      await requireClientAccess(req, actual.client_id);
+      await requireClientSectionAccess(req, actual.client_id, 'movimientos', { acciones: true });
 
       const { monto, categoria, fecha, turnoId } = req.body || {};
       const patch = {};
@@ -102,7 +102,7 @@ module.exports = async function handler(req, res) {
       if (!id) return res.status(400).json({ error: 'Falta id' });
       const actual = (await db(`movimientos_negocio?id=eq.${id}&select=client_id`))[0];
       if (!actual) return res.status(404).json({ error: 'No existe ese movimiento' });
-      await requireClientAccess(req, actual.client_id);
+      await requireClientSectionAccess(req, actual.client_id, 'movimientos', { acciones: true });
       await db(`movimientos_negocio?id=eq.${id}`, { method: 'DELETE' });
       return res.status(200).json({ ok: true });
     }

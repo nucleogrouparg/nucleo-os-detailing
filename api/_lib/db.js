@@ -58,10 +58,28 @@ async function requireClientAccess(req, clientId) {
   return { user, perfil };
 }
 
+// Lo mismo que requireClientAccess, pero además chequea la matriz de
+// user_client_permisos (sql/017) para UNA sección puntual. Admin siempre
+// pasa (no tiene filas en esa tabla, no las necesita). Un cliente sin fila
+// para esa sección mantiene el default de siempre: ver y acciones
+// permitidos — la tabla solo RESTRINGE, nunca amplía.
+async function requireClientSectionAccess(req, clientId, seccion, { acciones } = {}) {
+  const { user, perfil } = await requireClientAccess(req, clientId);
+  if (perfil.role === 'admin') return { user, perfil };
+  const fila = (await db(
+    `user_client_permisos?user_id=eq.${user.id}&client_id=eq.${clientId}&seccion=eq.${seccion}&select=ver,acciones`
+  ))[0];
+  const ver = fila ? fila.ver : true;
+  const puedeAccionar = fila ? fila.acciones : true;
+  if (!ver) { const e = new Error('No tenés acceso a esta sección'); e.status = 403; throw e; }
+  if (acciones && !puedeAccionar) { const e = new Error('No podés hacer cambios en esta sección'); e.status = 403; throw e; }
+  return { user, perfil };
+}
+
 function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
 }
 
-module.exports = { db, svc, requireUser, requireAdmin, requireClientAccess, cors };
+module.exports = { db, svc, requireUser, requireAdmin, requireClientAccess, requireClientSectionAccess, cors };

@@ -1,10 +1,11 @@
 -- ============================================================
 -- Nucleo OS Detailing · schema 017
 -- Matriz de permisos por sección (Ver / Acciones) para un usuario de un
--- cliente puntual. Por ahora SOLO SE GUARDA — ninguna pantalla la chequea
--- todavía. El acceso real sigue siendo el de siempre: profiles.role +
--- user_clients. Esto queda listo para cuando se decida aplicar el
--- enforcement de verdad, pantalla por pantalla.
+-- cliente puntual. Movimientos/Calendario/Precios/Pauta/Alertas ya la
+-- chequean de verdad (requireClientSectionAccess en api/_lib/db.js).
+-- Resumen/Métricas/Clientes todavía no: esas pantallas leen directo de
+-- Supabase por RLS (profiles.role + user_clients), falta extender esas
+-- políticas para que miren esta tabla también.
 -- ============================================================
 
 create table if not exists public.user_client_permisos (

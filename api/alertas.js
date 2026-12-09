@@ -13,7 +13,7 @@
 //   - cliente_incompleto:    el lead quedó cargado sin nombre
 // ============================================================
 
-const { db, cors, requireAdmin, requireClientAccess } = require('./_lib/db');
+const { db, cors, requireAdmin, requireClientSectionAccess } = require('./_lib/db');
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -107,7 +107,7 @@ module.exports = async function handler(req, res) {
     const { clientId } = req.query;
 
     if (clientId) {
-      await requireClientAccess(req, clientId);
+      await requireClientSectionAccess(req, clientId, 'alertas');
       const alertas = await alertasDeCliente(clientId);
       return res.status(200).json(ordenar(alertas));
     }

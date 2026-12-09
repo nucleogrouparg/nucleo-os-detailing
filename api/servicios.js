@@ -8,7 +8,7 @@
 // momento — nunca se guarda un "precio con descuento" aparte.
 // ============================================================
 
-const { db, cors, requireClientAccess } = require('./_lib/db');
+const { db, cors, requireClientSectionAccess } = require('./_lib/db');
 
 module.exports = async function handler(req, res) {
   cors(res);
@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       const { clientId } = req.query;
       if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
-      await requireClientAccess(req, clientId);
+      await requireClientSectionAccess(req, clientId, 'precios');
       const servicios = await db(`client_services?client_id=eq.${clientId}&order=nombre.asc&select=*`);
       return res.status(200).json(servicios);
     }
@@ -26,7 +26,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'POST') {
       const { clientId, nombre, precioAuto, precioCamioneta, descuentoPct, duracionMin, requiereSena } = req.body || {};
       if (!clientId || !nombre) return res.status(400).json({ error: 'Faltan datos: clientId, nombre' });
-      await requireClientAccess(req, clientId);
+      await requireClientSectionAccess(req, clientId, 'precios', { acciones: true });
 
       const [servicio] = await db('client_services', {
         method: 'POST',
@@ -49,7 +49,7 @@ module.exports = async function handler(req, res) {
       if (!id) return res.status(400).json({ error: 'Falta id' });
       const actual = (await db(`client_services?id=eq.${id}&select=client_id`))[0];
       if (!actual) return res.status(404).json({ error: 'No existe ese servicio' });
-      await requireClientAccess(req, actual.client_id);
+      await requireClientSectionAccess(req, actual.client_id, 'precios', { acciones: true });
 
       const { nombre, precioAuto, precioCamioneta, descuentoPct, duracionMin, requiereSena, activo } = req.body || {};
       const patch = {};

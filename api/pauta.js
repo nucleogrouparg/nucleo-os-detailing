@@ -8,7 +8,7 @@
 // completo el formulario, nunca parcial, así no hay que resolver merges.
 // ============================================================
 
-const { db, cors, requireClientAccess, requireAdmin } = require('./_lib/db');
+const { db, cors, requireClientSectionAccess, requireAdmin } = require('./_lib/db');
 
 module.exports = async function handler(req, res) {
   cors(res);
@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       const { clientId } = req.query;
       if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
-      await requireClientAccess(req, clientId);
+      await requireClientSectionAccess(req, clientId, 'pauta');
       const config = (await db(`pauta_config?client_id=eq.${clientId}&select=*`))[0] || null;
       return res.status(200).json(config);
     }
