@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Ficha de cliente</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
+  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.wrap{max-width:1440px;margin:0 auto;position:relative}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:16px}
+.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.navlink{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+.navlink.active{background:var(--accent);color:#fff}
+.navlink.disabled{opacity:.35;cursor:default}
+.navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
+
+.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:var(--surface-2)}
+.search-wrap{position:relative}
+.search-input{width:200px;border-radius:999px;padding:7px 14px;font-size:12px}
+.search-results{position:absolute;top:calc(100% + 6px);left:0;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:8px;z-index:30;display:none}
+.search-results.open{display:block}
+.search-results .grp{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:6px 8px 2px}
+.search-results a.item{display:block;padding:7px 8px;border-radius:7px;color:var(--fg);text-decoration:none}
+.search-results a.item:hover{background:var(--surface-2)}
+.search-results a.item b{display:block;font-size:12px;font-weight:600}
+.search-results a.item span{font-size:11px;color:var(--muted)}
+.search-results .empty{font-size:12px;color:var(--muted);padding:8px}
+
+main{padding:26px 28px;display:flex;flex-direction:column;gap:20px;position:relative;z-index:1}
+.section-title{font-size:13px;display:flex;align-items:center;gap:6px}
+.section-title::before{content:'—';color:var(--accent)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.kpi .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-family:'Oswald',sans-serif}
+.kpi .val{font-family:'Oswald',sans-serif;font-size:26px;margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+.card h3{font-size:13px;margin-bottom:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600}
+
+.btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 18px;border:1px solid var(--line);cursor:pointer;background:var(--surface);color:var(--fg);text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.btn.small{padding:7px 14px;font-size:10px}
+.btn.whatsapp{background:#15803d;color:#fff;border-color:transparent}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap;flex:none}
+.pill.off{color:var(--muted);background:var(--surface-2)}
+.pill.good{color:var(--good);background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.3)}
+.pill.warn{color:var(--warn);background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.3)}
+.pill.bad{color:var(--bad);background:rgba(190,18,60,.12);border-color:rgba(190,18,60,.3)}
+.row-card{border-top:1px solid var(--line);padding:12px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.row-card:first-of-type{border-top:none}
+
+.checkered-corner{position:fixed;top:0;right:0;width:260px;height:160px;overflow:hidden;pointer-events:none;opacity:.6;z-index:0;
+  background-image:
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent)),
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent));
+  background-size:26px 26px;background-position:0 0,13px 13px;
+  -webkit-mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+  mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+}
+</style>
+</head>
+<body>
+<div class="checkered-corner"></div>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">N</div>
+      <div>
+        <div class="brand-name">Panel</div>
+        <div class="brand-sub" id="clienteNombre">Cargando…</div>
+      </div>
+    </div>
+    <nav class="tabs">
+      <a href="#" class="navlink" id="navNumeros">Números</a>
+      <a href="#" class="navlink" id="navCalendario">Calendario</a>
+      <span class="navlink disabled">CRM</span>
+      <a href="#" class="navlink" id="navClientes">Clientes</a>
+      <a href="#" class="navlink" id="navMetricas">Métricas</a>
+      <a href="#" class="navlink" id="navPrecios">Precios</a>
+      <a href="#" class="navlink" id="navPauta">Pauta</a>
+      <a href="#" class="navlink" id="navAlertas">Alertas</a>
+      <span class="navlink disabled">Landing</span>
+    </nav>
+    <div class="statusbar">
+      <div class="search-wrap">
+        <input id="buscarGlobal" class="search-input" type="search" placeholder="Buscar cliente, turno, pago…" autocomplete="off">
+        <div class="search-results" id="buscarResultados"></div>
+      </div>
+      <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <a class="btn ghost small" id="volverClientes" href="#" style="align-self:flex-start">← Volver a Clientes</a>
+
+    <div class="card" id="fichaHeader">
+      <div style="font-size:13px;color:var(--muted)">Cargando…</div>
+    </div>
+
+    <div id="kpis" class="kpi-row"></div>
+
+    <div class="card">
+      <h3>Historial de turnos</h3>
+      <div id="historialTurnos"><div style="font-size:13px;color:var(--muted);padding:8px 0">Cargando…</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Alertas relacionadas</h3>
+      <div id="alertasRelacionadas"><div style="font-size:13px;color:var(--muted)">Cargando…</div></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+
+// ---- buscador global ----
+let buscarTimeout = null;
+function renderResultadosBusqueda(data) {
+  const grupos = [];
+  if (data.clientes && data.clientes.length) {
+    grupos.push(`<div class="grp">Clientes</div>` + data.clientes.map((c) =>
+      `<a class="item" href="/clientes.html?client=${clientId}"><b>${c.nombre || 'Sin nombre'}</b><span>${c.telefono || ''}</span></a>`).join(''));
+  }
+  if (data.turnos && data.turnos.length) {
+    grupos.push(`<div class="grp">Turnos</div>` + data.turnos.map((t) =>
+      `<a class="item" href="/turnos.html?client=${clientId}"><b>${t.servicio || 'Turno'}${t.monto ? ' · $' + Number(t.monto).toLocaleString('es-AR') : ''}</b><span>${[t.cliente, t.fecha ? new Date(t.fecha).toLocaleDateString('es-AR') : null].filter(Boolean).join(' · ')}</span></a>`).join(''));
+  }
+  if (data.movimientos && data.movimientos.length) {
+    grupos.push(`<div class="grp">Movimientos</div>` + data.movimientos.map((m) =>
+      `<a class="item" href="/caja.html?client=${clientId}"><b>${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'} · $${Number(m.monto).toLocaleString('es-AR')}</b><span>${[m.categoria, m.cliente].filter(Boolean).join(' · ')}</span></a>`).join(''));
+  }
+  const el = document.getElementById('buscarResultados');
+  el.innerHTML = grupos.length ? grupos.join('') : `<div class="empty">Sin resultados.</div>`;
+  el.classList.add('open');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('buscarGlobal');
+  if (!input) return;
+  input.addEventListener('input', () => {
+    clearTimeout(buscarTimeout);
+    const q = input.value.trim();
+    if (q.length < 2) { document.getElementById('buscarResultados').classList.remove('open'); return; }
+    buscarTimeout = setTimeout(async () => {
+      if (!clientId) return;
+      try {
+        const res = await fetch(`/api/buscar?clientId=${clientId}&q=${encodeURIComponent(q)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+        renderResultadosBusqueda(await res.json());
+      } catch (e) {}
+    }, 250);
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) document.getElementById('buscarResultados').classList.remove('open');
+  });
+});
+
+function aplicarTemaCliente(cliente) {
+  if (!cliente || !cliente.color_primario) return;
+  document.documentElement.style.setProperty('--accent', cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-2', cliente.color_secundario || cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-tint', cliente.color_primario + '1a');
+}
+
+const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const fmtDia = (iso) => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+function linkWhatsapp(telefono, mensaje) { return `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`; }
+
+const ETAPA_LABEL = { consulta: 'Consulta', presupuesto: 'Presupuesto', turno: 'Turno', cliente: 'Cliente' };
+const ESTADO_PAGO_LABEL = { sin_sena: ['Sin seña', 'warn'], senado: ['Señado', 'warn'], pagado: ['Pagado', 'good'] };
+
+let clientId = null;
+let leadId = null;
+
+async function resolverCliente() {
+  clientId = new URLSearchParams(location.search).get('client');
+  leadId = new URLSearchParams(location.search).get('lead');
+  if (!clientId || !leadId) throw new Error('Falta ?client= o ?lead= en la URL.');
+
+  const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
+  if (perfil.role === 'admin') {
+    $('volverSystem').style.display = 'flex';
+  } else {
+    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&client_id=eq.${clientId}&select=client_id&limit=1`))[0];
+    if (!uc) throw new Error('No tenés acceso a este cliente.');
+  }
+  $('volverClientes').href = `/clientes.html?client=${clientId}`;
+  $('navNumeros').href = `/numeros.html?client=${clientId}`;
+  $('navCalendario').href = `/turnos.html?client=${clientId}`;
+  $('navClientes').href = `/clientes.html?client=${clientId}`;
+  $('navMetricas').href = `/cliente.html?client=${clientId}`;
+  $('navPrecios').href = `/servicios.html?client=${clientId}`;
+  $('navPauta').href = `/pauta.html?client=${clientId}`;
+  $('navAlertas').href = `/cliente-alertas.html?client=${clientId}`;
+
+  const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre,color_primario,color_secundario`))[0];
+  aplicarTemaCliente(cliente);
+  $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
+}
+
+async function cargarFicha() {
+  const lead = (await sb(`crm_leads?id=eq.${leadId}&client_id=eq.${clientId}&select=*`))[0];
+  if (!lead) throw new Error('No se encontró ese cliente.');
+
+  const turnos = await sb(
+    `turnos?crm_lead_id=eq.${leadId}&select=id,fecha_hora,precio_acordado,vehiculo,estado,client_services(nombre)&order=fecha_hora.desc`
+  );
+  const saldos = turnos.length
+    ? await sb(`turnos_saldo?turno_id=in.(${turnos.map((t) => t.id).join(',')})&select=turno_id,estado_pago,saldo`)
+    : [];
+  const saldoPorTurno = Object.fromEntries(saldos.map((s) => [s.turno_id, s]));
+
+  $('fichaHeader').innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <div>
+        <h2 style="font-size:20px">${lead.nombre || lead.telefono}</h2>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px">${lead.telefono} · Cliente desde ${fmtDia(lead.created_at)}</div>
+      </div>
+      <span class="pill off">${ETAPA_LABEL[lead.etapa] || lead.etapa}</span>
+      <a class="btn whatsapp small" style="margin-left:auto" href="${linkWhatsapp(lead.telefono, '')}" target="_blank" rel="noopener">WhatsApp</a>
+    </div>`;
+
+  const totalFacturado = turnos.reduce((a, t) => a + Number(t.precio_acordado || 0), 0);
+  const ultimaVisita = turnos[0] ? fmtDia(turnos[0].fecha_hora) : '—';
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Total facturado</div><div class="val">${money(totalFacturado)}</div></div>
+    <div class="kpi"><div class="lbl">Turnos</div><div class="val">${turnos.length}</div></div>
+    <div class="kpi"><div class="lbl">Última visita</div><div class="val" style="font-size:18px">${ultimaVisita}</div></div>
+  `;
+
+  $('historialTurnos').innerHTML = turnos.length ? turnos.map((t) => {
+    const saldo = saldoPorTurno[t.id];
+    const estadoPago = saldo ? ESTADO_PAGO_LABEL[saldo.estado_pago] : null;
+    const vehiculo = (t.vehiculo && (t.vehiculo.marca || t.vehiculo.modelo))
+      ? [t.vehiculo.marca, t.vehiculo.modelo].filter(Boolean).join(' ')
+      : (t.vehiculo && t.vehiculo.tipo) || '—';
+    return `
+      <div class="row-card">
+        <div style="width:90px;font-family:'Oswald',sans-serif;font-size:13px">${fmtDia(t.fecha_hora)}</div>
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:13px">${t.client_services ? t.client_services.nombre : 'Servicio'}</div>
+          <div style="font-size:12px;color:var(--muted)">${vehiculo}</div>
+        </div>
+        ${estadoPago ? `<span class="pill ${estadoPago[1]}">${estadoPago[0]}</span>` : ''}
+        <div style="font-family:'Oswald',sans-serif;font-size:14px;min-width:90px;text-align:right">${money(t.precio_acordado)}</div>
+      </div>`;
+  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:8px 0">Todavía no tiene turnos cargados.</div>`;
+
+  const pendientes = saldos.filter((s) => Number(s.saldo) > 0);
+  $('alertasRelacionadas').innerHTML = pendientes.length
+    ? pendientes.map((s) => `<div class="row-card"><span class="pill bad">Turno pasado sin cobrar</span><div style="flex:1">Queda ${money(s.saldo)} sin cobrar</div></div>`).join('')
+    : `<div style="font-size:13px;color:var(--muted)">Sin alertas activas para este cliente.</div>`;
+}
+
+(async () => {
+  try {
+    await resolverCliente();
+    await cargarFicha();
+  } catch (err) {
+    $('fichaHeader').innerHTML = `<div style="font-size:13px;color:var(--warn)">${err.message}</div>`;
+  }
+})();
+</script>
+</body>
+</html>

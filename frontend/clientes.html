@@ -324,7 +324,7 @@ window.posponer = async (turnoId) => {
 async function cargarSeguimientos() {
   const desde = new Date(Date.now() - 14 * DIA_MS).toISOString();
   const [turnos, estados] = await Promise.all([
-    sb(`turnos?client_id=eq.${clientId}&estado=eq.completado&fecha_hora=gte.${desde}&select=id,fecha_hora,client_services(nombre),crm_leads(nombre,telefono)&order=fecha_hora.desc`),
+    sb(`turnos?client_id=eq.${clientId}&estado=eq.completado&fecha_hora=gte.${desde}&select=id,fecha_hora,client_services(nombre),crm_leads(id,nombre,telefono)&order=fecha_hora.desc`),
     sb(`turno_seguimiento?client_id=eq.${clientId}&select=turno_id,estado,posponer_hasta`),
   ]);
   const estadoPorTurno = Object.fromEntries(estados.map((e) => [e.turno_id, e]));
@@ -347,7 +347,7 @@ async function cargarSeguimientos() {
     return `
       <div class="row-card">
         <div style="flex:1;min-width:200px">
-          <div style="font-size:13px;font-weight:600">${t.crm_leads.nombre || t.crm_leads.telefono || 'Sin nombre'}</div>
+          <div style="font-size:13px;font-weight:600"><a href="/cliente-ficha.html?client=${clientId}&lead=${t.crm_leads.id}" style="color:inherit">${t.crm_leads.nombre || t.crm_leads.telefono || 'Sin nombre'}</a></div>
           <div style="font-size:12px;color:var(--muted)">¿Cómo quedó? Pedir reseña · ${servicio} · ${fmtDia(t.fecha_hora)} · ${t.crm_leads.telefono || 'Sin numero'}</div>
         </div>
         <span class="pill off">Hace ${dias} d</span>
@@ -395,7 +395,7 @@ function renderClientes(leads) {
   $('listaClientes').innerHTML = leads.length ? leads.map((l) => `
     <div class="row-card">
       <div style="flex:1;min-width:160px">
-        <div style="font-size:13px;font-weight:600">${l.nombre || '(sin nombre)'}</div>
+        <div style="font-size:13px;font-weight:600"><a href="/cliente-ficha.html?client=${clientId}&lead=${l.id}" style="color:inherit">${l.nombre || '(sin nombre)'}</a></div>
         <div style="font-size:12px;color:var(--muted)">${l.telefono}</div>
       </div>
       <span class="pill off">${ETAPA_LABEL[l.etapa] || l.etapa}</span>
@@ -431,7 +431,7 @@ async function cargarReactivar() {
     return `
       <div class="row-card">
         <div style="flex:1;min-width:160px">
-          <div style="font-size:13px;font-weight:600">${l.nombre || l.telefono}</div>
+          <div style="font-size:13px;font-weight:600"><a href="/cliente-ficha.html?client=${clientId}&lead=${l.id}" style="color:inherit">${l.nombre || l.telefono}</a></div>
           <div style="font-size:12px;color:var(--muted)">Último turno hace ${dias} días</div>
         </div>
         <a class="btn whatsapp" href="${linkWhatsapp(l.telefono, mensaje)}" target="_blank" rel="noopener">WhatsApp</a>
