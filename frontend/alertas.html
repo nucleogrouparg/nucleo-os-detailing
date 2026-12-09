@@ -181,6 +181,8 @@ table tbody tr:hover td{background:var(--surface-2)}
 
     <div id="kpis" class="kpi-row"></div>
 
+    <div id="filtros" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+
     <div id="alertasList" style="display:flex;flex-direction:column;gap:10px">
       <div class="card skeleton"><div style="font-size:13px;color:var(--muted)">Cargando alertas…</div></div>
     </div>
@@ -230,7 +232,19 @@ const TIPO_ICONO = {
   movimiento_sin_vincular: '💸',
   saldo_turno_pasado: '⏰',
   cliente_inactivo: '📉',
+  cliente_incompleto: '✏️',
 };
+const TIPO_LABEL = {
+  turno_sin_vincular: 'Turno sin vincular',
+  movimiento_sin_vincular: 'Pago/gasto sin vincular',
+  saldo_turno_pasado: 'Turno pasado sin cobrar',
+  cliente_inactivo: 'Cliente inactivo',
+  cliente_incompleto: 'Cliente incompleto',
+};
+
+let alertasCache = [];
+let filtroTipo = '';
+const gruposAbiertos = new Set();
 
 function renderKpis(alertas) {
   const graves = alertas.filter((a) => a.severidad === 'bad').length;
@@ -242,29 +256,83 @@ function renderKpis(alertas) {
   `;
 }
 
-function renderAlertas(alertas) {
-  if (!alertas.length) {
-    $('alertasList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--muted)">Sin alertas: todo vinculado y cobrado.</div></div>`;
-    return;
-  }
-  $('alertasList').innerHTML = alertas.map((a) => `
+function renderFiltros(alertas) {
+  const tipos = Array.from(new Set(alertas.map((a) => a.tipo)));
+  const chip = (valor, label) => `<button type="button" class="btn ${filtroTipo === valor ? 'primary' : 'ghost'} small" data-filtro-tipo="${valor}">${label}</button>`;
+  $('filtros').innerHTML = [chip('', 'Todas'), ...tipos.map((t) => chip(t, TIPO_LABEL[t] || t))].join('');
+  $('filtros').querySelectorAll('[data-filtro-tipo]').forEach((btn) => {
+    btn.addEventListener('click', () => { filtroTipo = btn.dataset.filtroTipo; renderTodo(); });
+  });
+}
+
+function filaAlerta(a) {
+  return `
     <a href="${a.href}" class="alerta">
       <span class="pill ${a.severidad}"><i></i>${a.severidad === 'bad' ? 'Grave' : 'Atención'}</span>
       <div style="flex:1;min-width:0">
-        <div class="msg" style="font-size:13px"><strong>${a.cliente}</strong> · ${a.mensaje}</div>
+        <div class="msg" style="font-size:13px">${a.mensaje}</div>
         <div style="font-size:11px;color:var(--muted);margin-top:2px">${TIPO_ICONO[a.tipo] || ''} ${new Date(a.fecha).toLocaleDateString('es-AR')}</div>
       </div>
       <span style="color:var(--muted);font-size:13px">Ver →</span>
-    </a>
-  `).join('');
+    </a>`;
+}
+
+function renderAlertas(alertas) {
+  const filtradas = filtroTipo ? alertas.filter((a) => a.tipo === filtroTipo) : alertas;
+
+  if (!filtradas.length) {
+    $('alertasList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--muted)">${alertas.length ? 'Nada en esta categoría.' : 'Sin alertas: todo vinculado y cobrado.'}</div></div>`;
+    return;
+  }
+
+  const porCliente = new Map();
+  filtradas.forEach((a) => {
+    if (!porCliente.has(a.client_id)) porCliente.set(a.client_id, { nombre: a.cliente, alertas: [] });
+    porCliente.get(a.client_id).alertas.push(a);
+  });
+
+  const grupos = Array.from(porCliente.entries()).map(([clientId, g]) => ({
+    clientId,
+    nombre: g.nombre,
+    alertas: g.alertas,
+    graves: g.alertas.filter((a) => a.severidad === 'bad').length,
+  })).sort((a, b) => b.graves - a.graves || b.alertas.length - a.alertas.length || a.nombre.localeCompare(b.nombre));
+
+  $('alertasList').innerHTML = grupos.map((g) => {
+    const abierto = gruposAbiertos.has(g.clientId);
+    return `
+      <div class="card" style="padding:0;overflow:hidden">
+        <button type="button" class="rowbtn" data-grupo="${g.clientId}" style="width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;background:none;border:none;cursor:pointer;text-align:left;font-family:inherit;color:inherit">
+          <span style="font-size:13px;font-weight:600;flex:1">${g.nombre}</span>
+          ${g.graves ? `<span class="pill bad"><i></i>${g.graves} grave${g.graves > 1 ? 's' : ''}</span>` : ''}
+          <span class="pill off"><i></i>${g.alertas.length} alerta${g.alertas.length > 1 ? 's' : ''}</span>
+          <span style="color:var(--muted);font-size:13px">${abierto ? '▲' : '▼'}</span>
+        </button>
+        ${abierto ? `<div style="display:flex;flex-direction:column;gap:8px;padding:0 16px 14px">${g.alertas.map(filaAlerta).join('')}</div>` : ''}
+      </div>`;
+  }).join('');
+
+  $('alertasList').querySelectorAll('[data-grupo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.grupo;
+      if (gruposAbiertos.has(id)) gruposAbiertos.delete(id); else gruposAbiertos.add(id);
+      renderAlertas(alertasCache);
+    });
+  });
+}
+
+function renderTodo() {
+  renderFiltros(alertasCache);
+  renderAlertas(alertasCache);
 }
 
 (async () => {
   try {
     const alertas = await api('alertas');
     if (!alertas) return;
+    alertasCache = alertas;
     renderKpis(alertas);
-    renderAlertas(alertas);
+    renderTodo();
   } catch (err) {
     $('alertasList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div></div>`;
   }

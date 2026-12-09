@@ -173,6 +173,7 @@ table tbody tr:hover td{background:var(--surface-2)}
         <button class="icon-btn" id="diaSiguiente" type="button">›</button>
       </div>
       <button class="btn ghost small" id="irHoy" type="button">Hoy</button>
+      <select id="filtroCliente" style="width:auto;min-width:160px"><option value="">Todos los clientes</option></select>
       <div style="font-size:11px;color:var(--off)" id="whoami">admin · Núcleo</div>
       <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
     </div>
@@ -236,6 +237,28 @@ const PAGO_LABEL = { sin_sena: 'Sin seña', senado: 'Señado', pagado: 'Pagado' 
 const PAGO_CLASS = { sin_sena: 'off', senado: 'warn', pagado: 'good' };
 
 let diaActual = new Date();
+let turnosDelDia = [];
+
+function actualizarOpcionesCliente(turnos) {
+  const seleccionado = $('filtroCliente').value;
+  const porId = new Map();
+  turnos.forEach((t) => { if (t.client_id) porId.set(t.client_id, t.clients ? t.clients.nombre : t.client_id); });
+  const clientes = Array.from(porId.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  $('filtroCliente').innerHTML = '<option value="">Todos los clientes</option>' +
+    clientes.map(([id, nombre]) => `<option value="${id}">${nombre}</option>`).join('');
+  if (porId.has(seleccionado)) $('filtroCliente').value = seleccionado;
+}
+
+function turnosFiltrados() {
+  const clientId = $('filtroCliente').value;
+  return clientId ? turnosDelDia.filter((t) => t.client_id === clientId) : turnosDelDia;
+}
+
+function renderFiltrado() {
+  const filtrados = turnosFiltrados();
+  renderKpis(filtrados);
+  renderLista(filtrados);
+}
 
 function renderKpis(turnos) {
   const sinVincular = turnos.filter((t) => t.match_tipo === 'sin_vincular').length;
@@ -277,8 +300,9 @@ async function cargarDia() {
   try {
     const { turnos } = await api(`reservas?fecha=${fmtISO(diaActual)}`);
     if (!turnos) return;
-    renderKpis(turnos);
-    renderLista(turnos);
+    turnosDelDia = turnos;
+    actualizarOpcionesCliente(turnos);
+    renderFiltrado();
   } catch (err) {
     $('lista').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
   }
@@ -287,6 +311,7 @@ async function cargarDia() {
 $('diaAnterior').addEventListener('click', () => { diaActual.setDate(diaActual.getDate() - 1); cargarDia(); });
 $('diaSiguiente').addEventListener('click', () => { diaActual.setDate(diaActual.getDate() + 1); cargarDia(); });
 $('irHoy').addEventListener('click', () => { diaActual = new Date(); cargarDia(); });
+$('filtroCliente').addEventListener('change', () => renderFiltrado());
 
 cargarDia();
 </script>

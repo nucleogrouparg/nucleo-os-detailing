@@ -189,14 +189,6 @@ table tbody tr:hover td{background:var(--surface-2)}
     <div id="kpis" class="kpi-row"></div>
 
     <div>
-      <h2 class="section-title">Negocio de los clientes</h2>
-      <p style="color:var(--muted);font-size:12px;margin:6px 0 10px">Lo que factura y gasta cada lavadero puertas adentro — no es tu plata.</p>
-      <div class="card">
-        <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
-      </div>
-    </div>
-
-    <div>
       <div class="section-head">
         <h2 class="section-title">Tu caja (Núcleo)</h2>
         <div style="display:flex;gap:8px">
@@ -210,8 +202,22 @@ table tbody tr:hover td{background:var(--surface-2)}
         <h4 style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;font-family:'Oswald',sans-serif;font-weight:700">Facturación a clientes</h4>
         <div id="listaFacturacion"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
 
-        <h4 style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 4px;font-family:'Oswald',sans-serif;font-weight:700">Gastos de Núcleo</h4>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 4px">
+          <h4 style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-family:'Oswald',sans-serif;font-weight:700;margin:0">Gastos de Núcleo</h4>
+          <div style="display:flex;gap:14px;font-size:11px;color:var(--muted)">
+            <span>Fijos <strong id="totalGastosFijos" style="color:var(--fg)">$0</strong></span>
+            <span>Variables <strong id="totalGastosVariables" style="color:var(--fg)">$0</strong></span>
+          </div>
+        </div>
         <div id="listaGastosNucleo"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="section-title">Negocio de los clientes</h2>
+      <p style="color:var(--muted);font-size:12px;margin:6px 0 10px">Lo que factura y gasta cada lavadero puertas adentro — no es tu plata.</p>
+      <div class="card">
+        <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
       </div>
     </div>
   </main>
@@ -247,6 +253,13 @@ table tbody tr:hover td{background:var(--surface-2)}
     <h3>Registrar gasto de Núcleo</h3>
     <div class="field"><label>Cliente (opcional)</label><select id="gCliente"><option value="">— General —</option></select></div>
     <div class="field"><label>Monto</label><input id="gMonto" inputmode="numeric" placeholder="0"></div>
+    <div class="field">
+      <label>Tipo</label>
+      <select id="gTipo">
+        <option value="variable">Variable</option>
+        <option value="fijo">Fijo</option>
+      </select>
+    </div>
     <div class="field"><label>Categoría</label><input id="gCategoria" placeholder="Pauta, herramientas, etc."></div>
     <div class="field"><label>Descripción (opcional)</label><input id="gDescripcion"></div>
     <div class="field"><label>Fecha</label><input id="gFecha" type="date"></div>
@@ -391,11 +404,15 @@ async function cargarCajaNucleo() {
 
     const facturado = facturacion.reduce((a, f) => a + Number(f.monto || 0), 0);
     const gastado = gastos.reduce((a, g) => a + Number(g.monto || 0), 0);
+    const gastadoFijo = gastos.filter((g) => g.tipo === 'fijo').reduce((a, g) => a + Number(g.monto || 0), 0);
+    const gastadoVariable = gastos.filter((g) => g.tipo === 'variable').reduce((a, g) => a + Number(g.monto || 0), 0);
     $('kpisNucleo').innerHTML = `
       <div class="kpi"><div class="lbl">Facturado del mes</div><div class="val good">${money(facturado)}</div></div>
       <div class="kpi"><div class="lbl">Gastos de Núcleo</div><div class="val warn">${money(gastado)}</div></div>
       <div class="kpi"><div class="lbl">Neto de Núcleo</div><div class="val">${money(facturado - gastado)}</div></div>
     `;
+    $('totalGastosFijos').textContent = money(gastadoFijo);
+    $('totalGastosVariables').textContent = money(gastadoVariable);
 
     const facturacionPorCliente = Object.fromEntries(facturacion.map((f) => [f.client_id, f]));
     facturacionCache = facturacionPorCliente;
@@ -412,6 +429,7 @@ async function cargarCajaNucleo() {
       </button>`;
     }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
 
+    const TIPO_GASTO_LABEL = { fijo: 'Fijo', variable: 'Variable' };
     $('listaGastosNucleo').innerHTML = gastos.length ? gastos.map((g) => `
       <div class="row">
         <div style="width:70px;font-size:12px;color:var(--muted)">${g.fecha}</div>
@@ -419,6 +437,7 @@ async function cargarCajaNucleo() {
           <div style="font-size:13px">${g.categoria || 'Gasto'}${g.descripcion ? ' · ' + g.descripcion : ''}</div>
           <div style="font-size:12px;color:var(--muted)">${g.clients ? g.clients.nombre : 'General'}</div>
         </div>
+        <span class="pill ${g.tipo === 'fijo' ? 'warn' : 'off'}"><i></i>${TIPO_GASTO_LABEL[g.tipo] || 'Sin clasificar'}</span>
         <div style="font-family:'Oswald',sans-serif;font-size:13px;color:var(--warn)">${money(g.monto)}</div>
       </div>
     `).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin gastos cargados este mes.</div>`;
@@ -483,6 +502,7 @@ $('btnGastoNucleo').addEventListener('click', () => {
   $('gErr').textContent = '';
   opcionesClientes($('gCliente'), true);
   $('gMonto').value = '';
+  $('gTipo').value = 'variable';
   $('gCategoria').value = '';
   $('gDescripcion').value = '';
   $('gFecha').value = fmtISO(new Date());
@@ -498,6 +518,7 @@ $('gGuardar').addEventListener('click', async () => {
     await sbWrite('gastos_nucleo', 'POST', {
       client_id: $('gCliente').value || null,
       monto,
+      tipo: $('gTipo').value,
       categoria: $('gCategoria').value.trim() || null,
       descripcion: $('gDescripcion').value.trim() || null,
       fecha: $('gFecha').value || fmtISO(new Date()),
