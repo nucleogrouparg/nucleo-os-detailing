@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#fbeaea;
+  --accent:#D11F2B; --accent-2:#A8141F; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.wrap{max-width:none;margin:0 auto;position:relative}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:16px}
+.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.navlink{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+.navlink.active{background:var(--accent);color:#fff}
+.navlink.disabled{opacity:.35;cursor:default}
+.navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
+
+.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+
+main{padding:26px 28px;display:flex;flex-direction:column;gap:26px;position:relative;z-index:1}
+.section-title{font-size:13px;display:flex;align-items:center;gap:6px}
+.section-title::before{content:'—';color:var(--accent)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.kpi .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-family:'Oswald',sans-serif}
+.kpi .val{font-family:'Oswald',sans-serif;font-size:26px;margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .delta{font-size:11px;margin-top:6px;font-weight:700;color:var(--accent)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+.row{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-of-type{border-top:none}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.bad{color:var(--bad);background:rgba(190,18,60,.12);border-color:rgba(190,18,60,.3)}
+.pill.off{color:var(--muted);background:var(--surface-2)}
+
+.btn-mini{background:none;border:none;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0}
+
+.checkered-corner{position:fixed;top:0;right:0;width:260px;height:160px;overflow:hidden;pointer-events:none;opacity:.6;z-index:0;
+  background-image:
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent)),
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent));
+  background-size:26px 26px;background-position:0 0,13px 13px;
+  -webkit-mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+  mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+}
+a{color:var(--accent)}
+
+<style>
+/* ---- rediseño "plataforma viva": redondeado, sombras, hover, modo oscuro ---- */
+html[data-theme="dark"]{
+  --bg:#0d0e10; --surface:#1a1b1e; --surface-2:#232427; --fg:#f2f2f2; --muted:#9a9a9d; --line:#2a2a2d;
+  --good:#4ade80; --warn:#fbbf24; --bad:#f87171; --off:#9a9a9d;
+}
+body{transition:background-color .2s ease,color .2s ease}
+.card{border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,.04);transition:transform .18s ease,box-shadow .18s ease;overflow:hidden}
+.card:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(0,0,0,.08)}
+.kpi{border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.04);transition:transform .18s ease,box-shadow .18s ease}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(0,0,0,.08)}
+.navlink{transition:background-color .15s ease,transform .15s ease}
+.navlink:not(.active):not(.disabled):hover{transform:translateY(-1px)}
+.row{transition:background-color .15s ease;border-radius:10px}
+.row:hover{background:var(--surface-2)}
+
+@keyframes nucleoPulseSkel{0%,100%{opacity:1}50%{opacity:.45}}
+.skeleton{background:var(--surface-2);border-radius:8px;animation:nucleoPulseSkel 1.1s ease-in-out infinite}
+.skeleton.block{height:70px}
+
+.floating-alert{position:fixed;left:24px;bottom:24px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:8px 18px 8px 8px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px rgba(0,0,0,.14);cursor:pointer;z-index:50;transition:transform .15s ease,box-shadow .15s ease;text-decoration:none}
+.floating-alert:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.floating-alert .bell{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none;position:relative}
+.floating-alert .bell .badge{position:absolute;top:-4px;right:-4px;background:var(--bad);color:#fff;border-radius:999px;font-size:10px;font-weight:700;min-width:16px;height:16px;display:flex;align-items:center;justify-content:center;padding:0 3px}
+.floating-alert .label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;font-family:'Oswald',sans-serif}
+
+@media (prefers-reduced-motion: reduce){
+  .card,.kpi,.navlink,.row,.floating-alert{transition:none!important}
+  .skeleton{animation:none!important}
+}
+
+/* ---- responsive: mobile ---- */
+.navToggle{display:none;background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--fg)}
+@media (max-width:860px){
+  .navToggle{display:flex;align-items:center;justify-content:center}
+  nav.tabs{flex-basis:100%;display:none;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:10px}
+  nav.tabs.open{display:flex}
+  .navlink{width:100%;text-align:left}
+  .statusbar{flex-basis:100%}
+}
+@media (max-width:600px){
+  main{padding:16px}
+  .topbar{padding:12px 16px}
+  input,select,textarea{font-size:16px}
+  .row{flex-direction:column;align-items:flex-start;gap:6px}
+  .row *{text-align:left!important}
+}
+</style>
+</style>
+</head>
+<body>
+<div class="checkered-corner"></div>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">N</div>
+      <div>
+        <div class="brand-name">Nucleo OS</div>
+        <div class="brand-sub">Detailing · System</div>
+      </div>
+    </div>
+    <button class="navToggle" id="navToggle" type="button" aria-label="Menú">☰</button>
+    <nav class="tabs">
+      <a href="/resumen-system.html" class="navlink active">Resumen</a>
+      <a href="/app.html" class="navlink">Clientes</a>
+      <a href="/alertas.html" class="navlink">Alertas</a>
+      <a href="/pauta-system.html" class="navlink">Pauta</a>
+      <a href="/reservas.html" class="navlink">Reservas</a>
+      <a href="/marketing-system.html" class="navlink">Marketing</a>
+      <a href="/caja-system.html" class="navlink">Caja</a>
+      <a href="/costos-ia-system.html" class="navlink">Costos IA</a>
+      <span class="navlink disabled">Configuración</span>
+      <a href="/usuarios-system.html" class="navlink">Usuarios y accesos</a>
+    </nav>
+    <div class="statusbar">
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <div>
+      <h2 class="section-title">Resumen</h2>
+      <p style="color:var(--muted);font-size:13px;margin-top:8px">Lo clave de Alertas, Pauta y Caja de un vistazo.</p>
+    </div>
+
+    <div>
+      <div class="section-head">
+        <h3 style="font-size:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600">Alertas</h3>
+        <a class="btn-mini" href="/alertas.html">Ver todas →</a>
+      </div>
+      <div id="kpisAlertas" class="kpi-row">
+        <div class="kpi skeleton block"></div><div class="kpi skeleton block"></div><div class="kpi skeleton block"></div>
+      </div>
+      <div class="card" id="topAlertas" style="margin-top:14px"><div style="font-size:13px;color:var(--muted)">Cargando…</div></div>
+    </div>
+
+    <div>
+      <div class="section-head">
+        <h3 style="font-size:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600">Pauta</h3>
+        <a class="btn-mini" href="/pauta-system.html">Ver pauta →</a>
+      </div>
+      <p style="color:var(--muted);font-size:12px;margin:6px 0 10px">Últimos 7 días.</p>
+      <div id="kpisPauta" class="kpi-row">
+        <div class="kpi skeleton block"></div><div class="kpi skeleton block"></div><div class="kpi skeleton block"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-head">
+        <h3 style="font-size:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600">Caja</h3>
+        <a class="btn-mini" href="/caja-system.html">Ver caja →</a>
+      </div>
+      <p style="color:var(--muted);font-size:12px;margin:6px 0 10px">Mes actual.</p>
+      <div id="kpisCaja" class="kpi-row">
+        <div class="kpi skeleton block"></div><div class="kpi skeleton block"></div><div class="kpi skeleton block"></div><div class="kpi skeleton block"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` },
+    });
+  } catch (e) {}
+  localStorage.removeItem('sb_session');
+  try { sessionStorage.removeItem('nucleo_rol'); } catch (e) {}
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+async function api(path) {
+  const res = await fetch(`/api/${path}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+  if (res.status === 401) {
+    localStorage.removeItem('sb_session');
+    try { sessionStorage.removeItem('nucleo_rol'); } catch (e) {}
+    window.location.href = '/index.html';
+    return null;
+  }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+const fmtISO = (d) => d.toISOString().slice(0, 10);
+const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const moneyMoneda = (n, moneda) => (moneda === 'USD' ? 'U$S ' : '$') + Number(n || 0).toLocaleString('es-AR');
+
+// ---- Alertas: mismo cálculo que alertas.html ----
+async function cargarAlertas() {
+  try {
+    const alertas = await api('alertas');
+    if (!alertas) return;
+    const graves = alertas.filter((a) => a.severidad === 'bad').length;
+    const clientesAfectados = new Set(alertas.map((a) => a.client_id)).size;
+    $('kpisAlertas').innerHTML = `
+      <div class="kpi"><div class="lbl">Alertas activas</div><div class="val">${alertas.length}</div></div>
+      <div class="kpi" style="border-color:rgba(190,18,60,.3)"><div class="lbl" style="color:var(--bad)">Graves</div><div class="val" style="color:var(--bad)">${graves}</div></div>
+      <div class="kpi"><div class="lbl">Clientes afectados</div><div class="val">${clientesAfectados}</div></div>
+    `;
+
+    const porCliente = new Map();
+    alertas.forEach((a) => {
+      if (!porCliente.has(a.client_id)) porCliente.set(a.client_id, { nombre: a.cliente, graves: 0, total: 0 });
+      const g = porCliente.get(a.client_id);
+      g.total++;
+      if (a.severidad === 'bad') g.graves++;
+    });
+    const top = Array.from(porCliente.values())
+      .filter((c) => c.graves > 0)
+      .sort((a, b) => b.graves - a.graves)
+      .slice(0, 3);
+    $('topAlertas').innerHTML = top.length ? top.map((c) => `
+      <div class="row">
+        <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
+        <span class="pill bad"><i></i>${c.graves} grave${c.graves > 1 ? 's' : ''}</span>
+        <span class="pill off"><i></i>${c.total} alerta${c.total > 1 ? 's' : ''}</span>
+      </div>
+    `).join('') : `<div style="font-size:13px;color:var(--muted)">Sin alertas graves.</div>`;
+  } catch (err) {
+    $('kpisAlertas').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
+  }
+}
+
+// ---- Pauta: mismo cálculo que pauta-system.html, últimos 7 días ----
+function hashId(id) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
+function mockCliente(config) {
+  const h = hashId(config.client_id);
+  const presupuesto = Number(config.presupuesto_diario) || 12000;
+  const variacion = 0.7 + (h % 60) / 100;
+  const gastoHoy = Math.round(presupuesto * variacion);
+  const sobrePresupuesto = gastoHoy > presupuesto * 1.15;
+  const estado = sobrePresupuesto ? 'revisar' : (h % 10 === 0 ? 'apagado' : (h % 3 === 0 ? 'en_prueba' : 'rinde'));
+  return { gastoHoy, estado };
+}
+function desdeReal(config, data) {
+  const dias = data.diaria.length || 1;
+  const gastoHoy = Math.round(data.gastoTotal / dias);
+  const activos = data.conjuntos.filter((c) => c.activo);
+  const peorEtiqueta = activos.some((c) => c.etiqueta === 'Revisar') ? 'revisar'
+    : (activos.length === 0 || data.gastoTotal === 0) ? 'apagado'
+    : activos.every((c) => c.etiqueta === 'En prueba') ? 'en_prueba'
+    : 'rinde';
+  return { gastoHoy, estado: peorEtiqueta };
+}
+
+async function cargarPauta() {
+  try {
+    const rangoHasta = fmtISO(new Date());
+    const rangoDesde = fmtISO(new Date(Date.now() - 6 * 86400000));
+    const [clientes, configs] = await Promise.all([
+      sb('clients?select=id,nombre&order=nombre.asc'),
+      sb('pauta_config?select=*'),
+    ]);
+    const configsPorCliente = Object.fromEntries(configs.map((c) => [c.client_id, c]));
+    const conectados = clientes.filter((c) => {
+      const cfg = configsPorCliente[c.id];
+      return cfg && cfg.meta_ad_account_id && cfg.meta_page_id;
+    });
+
+    const tarjetas = await Promise.all(conectados.map(async (c) => {
+      const config = configsPorCliente[c.id];
+      try {
+        const data = await api(`pauta-metricas?clientId=${c.id}&desde=${rangoDesde}&hasta=${rangoHasta}`);
+        return data.connected ? desdeReal(config, data) : mockCliente(config);
+      } catch (err) {
+        return mockCliente(config);
+      }
+    }));
+
+    const sinConectar = clientes.length - conectados.length;
+    const conAlerta = tarjetas.filter((m) => m.estado === 'revisar' || m.estado === 'apagado').length + sinConectar;
+    const gastoHoyTotal = tarjetas.reduce((a, m) => a + m.gastoHoy, 0);
+
+    $('kpisPauta').innerHTML = `
+      <div class="kpi"><div class="lbl">Gasto por día</div><div class="val">${money(gastoHoyTotal)}</div></div>
+      <div class="kpi"><div class="lbl">Clientes con Meta conectado</div><div class="val">${conectados.length} / ${clientes.length}</div></div>
+      <div class="kpi" style="border-color:rgba(190,18,60,.3)"><div class="lbl" style="color:var(--bad)">Con algo para revisar</div><div class="val" style="color:var(--bad)">${conAlerta}</div></div>
+    `;
+  } catch (err) {
+    $('kpisPauta').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
+  }
+}
+
+// ---- Caja: mismo cálculo que caja-system.html, mes actual ----
+async function cargarCaja() {
+  try {
+    const hoy = new Date();
+    const anio = hoy.getFullYear(), mes = hoy.getMonth();
+    const primero = new Date(anio, mes, 1);
+    const ultimo = new Date(anio, mes + 1, 0);
+    const periodo = `${anio}-${String(mes + 1).padStart(2, '0')}`;
+
+    const [movimientos, facturacion, gastos] = await Promise.all([
+      sb(`movimientos_negocio?fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=tipo,monto`),
+      sb(`facturacion_nucleo?periodo=eq.${periodo}&select=monto,moneda`),
+      sb(`gastos_nucleo?fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=monto`),
+    ]);
+
+    const ingresos = movimientos.filter((m) => m.tipo === 'ingreso').reduce((a, m) => a + Number(m.monto), 0);
+    const gastosClientes = movimientos.filter((m) => m.tipo === 'gasto').reduce((a, m) => a + Number(m.monto), 0);
+    const netoClientes = ingresos - gastosClientes;
+
+    const facturadoARS = facturacion.filter((f) => f.moneda !== 'USD').reduce((a, f) => a + Number(f.monto || 0), 0);
+    const facturadoUSD = facturacion.filter((f) => f.moneda === 'USD').reduce((a, f) => a + Number(f.monto || 0), 0);
+    const gastadoNucleo = gastos.reduce((a, g) => a + Number(g.monto || 0), 0);
+
+    $('kpisCaja').innerHTML = `
+      <div class="kpi"><div class="lbl">Neto de los clientes</div><div class="val">${money(netoClientes)}</div></div>
+      <div class="kpi">
+        <div class="lbl">Facturado del mes</div>
+        <div class="val good">${money(facturadoARS)}</div>
+        ${facturadoUSD ? `<div class="delta" style="color:var(--good)">+ ${moneyMoneda(facturadoUSD, 'USD')}</div>` : ''}
+      </div>
+      <div class="kpi"><div class="lbl">Gastos de Núcleo</div><div class="val warn">${money(gastadoNucleo)}</div></div>
+      <div class="kpi"><div class="lbl">Neto de Núcleo (ARS)</div><div class="val">${money(facturadoARS - gastadoNucleo)}</div></div>
+    `;
+  } catch (err) {
+    $('kpisCaja').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
+  }
+}
+
+cargarAlertas();
+cargarPauta();
+cargarCaja();
+</script>
+
+<a class="floating-alert" href="alertas.html">
+  <div class="bell"><span id="nucleoAlertBell">🔔</span><span class="badge" id="nucleoAlertBadge" style="display:none">0</span></div>
+  <span class="label">Tenés cosas que revisar</span>
+</a>
+<script>
+(function () {
+  try { if (localStorage.getItem('tema_oscuro') === '1') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+
+  function accentColor() { return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#D11F2B'; }
+
+  try {
+    var cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+    var ctx2 = cv.getContext('2d');
+    ctx2.fillStyle = accentColor();
+    if (ctx2.roundRect) { ctx2.beginPath(); ctx2.roundRect(0, 0, 64, 64, 16); ctx2.fill(); } else { ctx2.fillRect(0, 0, 64, 64); }
+    ctx2.fillStyle = '#fff'; ctx2.font = '700 40px Arial'; ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
+    ctx2.fillText('N', 32, 36);
+    var link = document.querySelector("link[rel='icon']") || document.createElement('link');
+    link.rel = 'icon'; link.href = cv.toDataURL('image/png');
+    document.head.appendChild(link);
+  } catch (e) {}
+
+  window.nucleoAlternarOscuro = function (on) {
+    localStorage.setItem('tema_oscuro', on ? '1' : '0');
+    document.documentElement.setAttribute('data-theme', on ? 'dark' : 'light');
+  };
+
+  var navToggle = document.getElementById('navToggle');
+  if (navToggle) navToggle.addEventListener('click', function () { document.querySelector('nav.tabs').classList.toggle('open'); });
+
+  function cargarBadgeAlertas() {
+    if (typeof session === 'undefined' || !session || !session.access_token) return;
+    fetch('/api/alertas', { headers: { Authorization: 'Bearer ' + session.access_token } })
+      .then(function (r) { return r.json(); })
+      .then(function (alertas) {
+        if (!Array.isArray(alertas)) return;
+        var badge = document.getElementById('nucleoAlertBadge');
+        if (alertas.length > 0) { badge.textContent = alertas.length; badge.style.display = 'flex'; }
+      })
+      .catch(function () {});
+  }
+  cargarBadgeAlertas();
+})();
+</script>
+
+</body>
+</html>
