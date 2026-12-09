@@ -132,6 +132,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
         <div class="search-results" id="buscarResultados"></div>
       </div>
       <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
+      <a href="#" class="btn ghost small" id="navConfiguracion" style="text-decoration:none">⚙ Configuración</a>
       <div class="month-switch">
         <button class="icon-btn" id="mesAnterior" type="button">‹</button>
         <span id="mesLabel"></span>
@@ -662,6 +663,7 @@ $('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.s
 (async () => {
   try {
     await resolverCliente();
+    document.getElementById('navConfiguracion').href = `/configuracion.html?client=${clientId}`;
     await cargarMes();
   } catch (err) {
     $('subtitulo').textContent = err.message;

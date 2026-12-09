@@ -129,6 +129,7 @@ tr:last-child td{border-bottom:none}
         <div class="search-results" id="buscarResultados"></div>
       </div>
       <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
+      <a href="#" class="btn ghost small" id="navConfiguracion" style="text-decoration:none">⚙ Configuración</a>
       <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
     </div>
   </header>
@@ -362,6 +363,7 @@ $('sGuardar').addEventListener('click', async () => {
 (async () => {
   try {
     await resolverCliente();
+    document.getElementById('navConfiguracion').href = `/configuracion.html?client=${clientId}`;
     await cargar();
   } catch (err) {
     $('filas').innerHTML = `<tr><td colspan="8" style="color:var(--warn)">${err.message}</td></tr>`;

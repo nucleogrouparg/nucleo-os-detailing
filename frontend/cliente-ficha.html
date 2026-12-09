@@ -107,6 +107,7 @@ main{padding:26px 28px;display:flex;flex-direction:column;gap:20px;position:rela
         <div class="search-results" id="buscarResultados"></div>
       </div>
       <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
+      <a href="#" class="btn ghost small" id="navConfiguracion" style="text-decoration:none">⚙ Configuración</a>
       <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
     </div>
   </header>
@@ -297,6 +298,7 @@ async function cargarFicha() {
 (async () => {
   try {
     await resolverCliente();
+    $('navConfiguracion').href = `/configuracion.html?client=${clientId}`;
     await cargarFicha();
   } catch (err) {
     $('fichaHeader').innerHTML = `<div style="font-size:13px;color:var(--warn)">${err.message}</div>`;
