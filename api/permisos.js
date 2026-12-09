@@ -1,14 +1,19 @@
 // ============================================================
 // GET  /api/permisos?clientId=&userId=   → matriz Ver/Acciones por sección
+//        admin: puede pedir la de cualquier userId de ese cliente.
+//        cliente: solo puede pedir la SUYA — cualquier userId que mande se
+//        ignora, siempre se usa el propio (para que nadie se entere qué
+//        permisos tiene un compañero espiando la URL).
 // POST /api/permisos                      → guarda la matriz completa
+//        (solo admin: el que asigna los permisos siempre es Núcleo).
 //
-// Solo admin. Esto SOLO GUARDA — ninguna pantalla del panel chequea todavía
-// estos permisos para decidir qué mostrar; sigue mandando profiles.role +
-// user_clients como siempre. Es la base para cuando se decida aplicar el
-// enforcement de verdad.
+// Movimientos/Calendario/Precios/Pauta/Alertas ya chequean esta matriz de
+// verdad (requireClientSectionAccess, en sus propios api/*.js). Resumen,
+// Métricas y Clientes todavía NO — esas pantallas leen directo de Supabase
+// por RLS, falta extender esas políticas para que miren esta tabla también.
 // ============================================================
 
-const { db, cors, requireAdmin } = require('./_lib/db');
+const { db, cors, requireAdmin, requireClientAccess } = require('./_lib/db');
 
 const SECCIONES = ['resumen', 'movimientos', 'calendario', 'clientes', 'metricas', 'precios', 'pauta', 'alertas', 'configuracion'];
 
@@ -18,9 +23,15 @@ module.exports = async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const { clientId, userId } = req.query;
-      if (!clientId || !userId) return res.status(400).json({ error: 'Faltan clientId y userId' });
-      await requireAdmin(req);
+      const { clientId } = req.query;
+      if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
+      const { user, perfil } = await requireClientAccess(req, clientId);
+      let { userId } = req.query;
+      if (perfil.role === 'admin') {
+        if (!userId) return res.status(400).json({ error: 'Falta userId' });
+      } else {
+        userId = user.id;
+      }
       const filas = await db(`user_client_permisos?client_id=eq.${clientId}&user_id=eq.${userId}&select=seccion,ver,acciones`);
       const porSeccion = Object.fromEntries(filas.map((f) => [f.seccion, f]));
       const matriz = SECCIONES.map((s) => porSeccion[s] || { seccion: s, ver: true, acciones: true });

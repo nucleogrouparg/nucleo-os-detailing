@@ -10,7 +10,7 @@
 // se tipea, sale de la vista turnos_saldo.
 // ============================================================
 
-const { db, cors, requireClientAccess } = require('./_lib/db');
+const { db, cors, requireClientSectionAccess } = require('./_lib/db');
 const { matchLead } = require('./_lib/telefono');
 const { saldoTurno, registrarIngreso } = require('./_lib/pagos');
 
@@ -22,7 +22,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       const { clientId, desde, hasta, id, pendientes, ids } = req.query;
       if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
-      await requireClientAccess(req, clientId);
+      await requireClientSectionAccess(req, clientId, 'calendario');
 
       // Un turno puntual (p. ej. para abrirlo desde un pago vinculado en Caja),
       // sin importar el mes en que esté.
@@ -96,7 +96,7 @@ module.exports = async function handler(req, res) {
       if (!clientId || !fechaHora || !precioAcordado) {
         return res.status(400).json({ error: 'Faltan datos: clientId, fechaHora, precioAcordado' });
       }
-      await requireClientAccess(req, clientId);
+      await requireClientSectionAccess(req, clientId, 'calendario', { acciones: true });
 
       const { lead, tipo } = await matchLead(clientId, cliente || {});
 
@@ -140,7 +140,7 @@ module.exports = async function handler(req, res) {
       if (!id) return res.status(400).json({ error: 'Falta id' });
       const actual = (await db(`turnos?id=eq.${id}&select=client_id`))[0];
       if (!actual) return res.status(404).json({ error: 'No existe ese turno' });
-      await requireClientAccess(req, actual.client_id);
+      await requireClientSectionAccess(req, actual.client_id, 'calendario', { acciones: true });
 
       const { servicioId, fechaHora, vehiculo, precioAcordado, estado, notas, cliente } = req.body || {};
       const patch = {};
@@ -187,7 +187,7 @@ module.exports = async function handler(req, res) {
       if (!id) return res.status(400).json({ error: 'Falta id' });
       const actual = (await db(`turnos?id=eq.${id}&select=client_id`))[0];
       if (!actual) return res.status(404).json({ error: 'No existe ese turno' });
-      await requireClientAccess(req, actual.client_id);
+      await requireClientSectionAccess(req, actual.client_id, 'calendario', { acciones: true });
 
       // Los ingresos ya cobrados no se borran, solo quedan sin turno asociado.
       await db(`turnos?id=eq.${id}`, { method: 'DELETE' });

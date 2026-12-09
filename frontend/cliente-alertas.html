@@ -296,31 +296,65 @@ async function api(path) {
 }
 
 let clientId = null;
+let esAdmin = false;
+let rolCliente = 'dueno';
+
+// Matriz Ver/Acciones de ESTE usuario para este cliente (sql/017). Admin
+// nunca tiene fila ahi y siempre ve y hace todo -- esto solo RESTRINGE a un
+// usuario de tipo cliente. Si falla la carga, no restringe nada: mejor
+// mostrar de mas que tirar el panel abajo por un permiso que no llego.
+let permisos = {};
+async function cargarPermisos() {
+  if (esAdmin || rolCliente === 'dueno') return;
+  try {
+    const { matriz } = await api(`permisos?clientId=${clientId}`);
+    permisos = Object.fromEntries(matriz.map((f) => [f.seccion, f]));
+  } catch (e) { /* no restringe */ }
+}
+function puedeVer(seccion) { return !permisos[seccion] || permisos[seccion].ver !== false; }
+function puedeAccionar(seccion) { return !permisos[seccion] || permisos[seccion].acciones !== false; }
+async function aplicarPermisosNav() {
+  await cargarPermisos();
+  const NAV_SECCION = { navMovimientos: "movimientos", navCalendario: "calendario", navPrecios: "precios", navPauta: "pauta", navAlertas: "alertas" };
+  Object.entries(NAV_SECCION).forEach(([id, seccion]) => {
+    const el = $(id);
+    if (el && !puedeVer(seccion)) el.remove();
+  });
+}
+function bloquearSiSinAcceso(seccion) {
+  if (esAdmin || puedeVer(seccion)) return false;
+  document.querySelector("main").innerHTML = `<div class="card">No tenés acceso a esta sección. Pedile a Núcleo que te lo habilite.</div>`;
+  return true;
+}
 
 async function resolverCliente() {
   let cacheRol = null;
   try { cacheRol = JSON.parse(sessionStorage.getItem('nucleo_rol') || 'null'); } catch (e) {}
   if (!(cacheRol && cacheRol.userId === session.user.id)) cacheRol = null;
   if (cacheRol) {
+    esAdmin = cacheRol.esAdmin;
     if (cacheRol.esAdmin) {
       clientId = new URLSearchParams(location.search).get('client');
       if (!clientId) throw new Error('Falta ?client= en la URL.');
       $('volverSystem').style.display = 'flex';
     } else {
       clientId = cacheRol.clientId;
+      rolCliente = cacheRol.rolCliente;
     }
   } else {
     const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
+    esAdmin = perfil.role === 'admin';
     if (perfil.role === 'admin') {
       clientId = new URLSearchParams(location.search).get('client');
       if (!clientId) throw new Error('Falta ?client= en la URL.');
       $('volverSystem').style.display = 'flex';
       try { sessionStorage.setItem('nucleo_rol', JSON.stringify({ userId: session.user.id, esAdmin: true })); } catch (e) {}
     } else {
-      const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+      const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id,rol_cliente&limit=1`))[0];
       if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
       clientId = uc.client_id;
-      try { sessionStorage.setItem('nucleo_rol', JSON.stringify({ userId: session.user.id, esAdmin: false, clientId })); } catch (e) {}
+      rolCliente = uc.rol_cliente;
+      try { sessionStorage.setItem('nucleo_rol', JSON.stringify({ userId: session.user.id, esAdmin: false, clientId, rolCliente })); } catch (e) {}
     }
   }
   $('navNumeros').href = `/numeros.html?client=${clientId}`;
@@ -398,6 +432,8 @@ function renderAlertas(alertas) {
   try {
     await resolverCliente();
     document.getElementById('navConfiguracion').href = `/configuracion.html?client=${clientId}`;
+    await aplicarPermisosNav();
+    if (bloquearSiSinAcceso('alertas')) return;
     alertasCache = await api(`alertas?clientId=${clientId}`);
     renderKpis(alertasCache);
     renderFiltros(alertasCache);

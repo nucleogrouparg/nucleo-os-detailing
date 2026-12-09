@@ -16,7 +16,7 @@
 // (por objetivo o por convención de nombre) y todavía no está definido.
 // ============================================================
 
-const { db, cors, requireClientAccess } = require('./_lib/db');
+const { db, cors, requireClientSectionAccess } = require('./_lib/db');
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const META_TOKEN = process.env.META_ACCESS_TOKEN;
@@ -73,7 +73,7 @@ module.exports = async function handler(req, res) {
   try {
     const { clientId } = req.query;
     if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
-    await requireClientAccess(req, clientId);
+    await requireClientSectionAccess(req, clientId, 'pauta');
 
     const config = (await db(`pauta_config?client_id=eq.${clientId}&select=*`))[0] || null;
     if (!config || !config.meta_ad_account_id) {
