@@ -201,6 +201,7 @@ $('logoutBtn').addEventListener('click', async () => {
     });
   } catch (e) {}
   localStorage.removeItem('sb_session');
+  try { sessionStorage.removeItem('nucleo_rol'); } catch (e) {}
   window.location.href = '/index.html';
 });
 
@@ -210,6 +211,7 @@ async function api(path) {
   });
   if (res.status === 401) {
     localStorage.removeItem('sb_session');
+  try { sessionStorage.removeItem('nucleo_rol'); } catch (e) {}
     window.location.href = '/index.html';
     return null;
   }

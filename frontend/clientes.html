@@ -260,6 +260,7 @@ $('logoutBtn').addEventListener('click', async () => {
     await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
   } catch (e) {}
   localStorage.removeItem('sb_session');
+  try { sessionStorage.removeItem('nucleo_rol'); } catch (e) {}
   window.location.href = '/index.html';
 });
 
@@ -344,15 +345,30 @@ function linkWhatsapp(telefono, mensaje) {
 
 let clientId = null;
 async function resolverCliente() {
-  const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
-  if (perfil.role === 'admin') {
-    clientId = new URLSearchParams(location.search).get('client');
-    if (!clientId) throw new Error('Falta ?client= en la URL.');
-    $('volverSystem').style.display = 'flex';
+  let cacheRol = null;
+  try { cacheRol = JSON.parse(sessionStorage.getItem('nucleo_rol') || 'null'); } catch (e) {}
+  if (!(cacheRol && cacheRol.userId === session.user.id)) cacheRol = null;
+  if (cacheRol) {
+    if (cacheRol.esAdmin) {
+      clientId = new URLSearchParams(location.search).get('client');
+      if (!clientId) throw new Error('Falta ?client= en la URL.');
+      $('volverSystem').style.display = 'flex';
+    } else {
+      clientId = cacheRol.clientId;
+    }
   } else {
-    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
-    if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
-    clientId = uc.client_id;
+    const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
+    if (perfil.role === 'admin') {
+      clientId = new URLSearchParams(location.search).get('client');
+      if (!clientId) throw new Error('Falta ?client= en la URL.');
+      $('volverSystem').style.display = 'flex';
+      try { sessionStorage.setItem('nucleo_rol', JSON.stringify({ userId: session.user.id, esAdmin: true })); } catch (e) {}
+    } else {
+      const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+      if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
+      clientId = uc.client_id;
+      try { sessionStorage.setItem('nucleo_rol', JSON.stringify({ userId: session.user.id, esAdmin: false, clientId })); } catch (e) {}
+    }
   }
   $('navNumeros').href = `/numeros.html?client=${clientId}`;
   $('navMovimientos').href = `/caja.html?client=${clientId}`;
