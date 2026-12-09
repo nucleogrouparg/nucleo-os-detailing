@@ -196,7 +196,12 @@ table tbody tr:hover td{background:var(--surface-2)}
   <main>
     <h2 class="section-title" id="subtitulo">Cargando…</h2>
 
-    <div id="kpis" class="kpi-row"></div>
+    <div id="kpis" class="kpi-row">
+      <div class="kpi"><div class="skeleton title"></div><div class="skeleton block"></div></div>
+      <div class="kpi"><div class="skeleton title"></div><div class="skeleton block"></div></div>
+      <div class="kpi highlight"><div class="skeleton title"></div><div class="skeleton block"></div></div>
+      <div class="kpi"><div class="skeleton title"></div><div class="skeleton block"></div></div>
+    </div>
 
     <div class="card">
       <div class="section-head">
@@ -566,9 +571,13 @@ async function cargarMes() {
   $('kpis').innerHTML = `
     <div class="kpi"><div class="lbl">Ingresos</div><div class="val">${money(actual.ingresos)}</div>${deltaHTML(pctDelta(actual.ingresos, anterior.ingresos))}</div>
     <div class="kpi"><div class="lbl">Gastos totales</div><div class="val">${money(actual.gastos)}</div>${deltaHTML(pctDelta(actual.gastos, anterior.gastos))}</div>
-    <div class="kpi highlight"><div class="lbl">Resultado</div><div class="val">${money(resultado)}</div><div class="delta" style="color:var(--muted)">Ganancia del mes</div></div>
+    <div class="kpi highlight"><div class="lbl">Resultado</div><div class="val" data-count="${resultado}">$0</div><div class="delta" style="color:var(--muted)">Ganancia del mes</div></div>
     <div class="kpi"><div class="lbl">Margen</div><div class="val">${margen}%</div><div class="delta" style="color:var(--muted)">Sobre lo que facturaste</div></div>
   `;
+  if (window.nucleoContar) {
+    const elResultado = $('kpis').querySelector('.kpi.highlight .val');
+    if (elResultado) window.nucleoContar(elResultado, resultado);
+  }
 
   const costosFijos = Number(clienteActual && clienteActual.costos_fijos_mensuales) || 0;
   const costosFijosCategoria = (clienteActual && clienteActual.costos_fijos_categoria) || 'costos fijos';
@@ -827,9 +836,11 @@ $('btnDescargarCopia').addEventListener('click', async () => {
     setTimeout(function () { check.remove(); }, 900);
     sonido();
   }
-  document.querySelectorAll('[data-festejo]').forEach(function (btn) {
-    btn.addEventListener('click', function () { festejar(btn); });
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-festejo]');
+    if (btn) festejar(btn);
   });
+  window.nucleoFestejar = festejar;
 
   function contar(el, destino) {
     var dur = 650, t0 = performance.now();

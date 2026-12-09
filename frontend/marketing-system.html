@@ -487,9 +487,11 @@ cargarTodo();
     setTimeout(function () { check.remove(); }, 900);
     sonido();
   }
-  document.querySelectorAll('[data-festejo]').forEach(function (btn) {
-    btn.addEventListener('click', function () { festejar(btn); });
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-festejo]');
+    if (btn) festejar(btn);
   });
+  window.nucleoFestejar = festejar;
 
   function contar(el, destino) {
     var dur = 650, t0 = performance.now();

@@ -425,7 +425,7 @@ async function cargarSeguimientos() {
         ${t.crm_leads.telefono
           ? `<a class="btn whatsapp" href="${linkWhatsapp(t.crm_leads.telefono, mensaje)}" target="_blank" rel="noopener">WhatsApp</a>`
           : ''}
-        <button class="btn ghost small" type="button" onclick="marcarHecho('${t.id}')">Hecho</button>
+        <button class="btn ghost small" type="button" data-festejo onclick="marcarHecho('${t.id}')">Hecho</button>
         <button class="btn ghost small" type="button" onclick="posponer('${t.id}')">Posponer 7 días</button>
       </div>`;
   }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin seguimientos pendientes.</div>`;
@@ -577,9 +577,11 @@ async function cargarReactivar() {
     setTimeout(function () { check.remove(); }, 900);
     sonido();
   }
-  document.querySelectorAll('[data-festejo]').forEach(function (btn) {
-    btn.addEventListener('click', function () { festejar(btn); });
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-festejo]');
+    if (btn) festejar(btn);
   });
+  window.nucleoFestejar = festejar;
 
   function contar(el, destino) {
     var dur = 650, t0 = performance.now();
