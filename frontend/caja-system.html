@@ -204,6 +204,8 @@ table tbody tr:hover td{background:var(--surface-2)}
       <p style="color:var(--muted);font-size:13px;margin-top:6px">El negocio de cada cliente, y tu propia caja, mes a mes.</p>
     </div>
 
+    <input id="buscarCaja" type="text" placeholder="Buscar cliente…" style="max-width:280px" />
+
     <div>
       <div class="section-head">
         <h2 class="section-title">Tu caja (Núcleo)</h2>
@@ -391,21 +393,26 @@ async function cargarMes() {
       else porCliente[m.client_id].gastos += Number(m.monto);
     });
 
-    const filas = Object.entries(porCliente)
+    filasNegocioCache = Object.entries(porCliente)
       .map(([id, c]) => ({ id, ...c, neto: c.ingresos - c.gastos }))
       .sort((a, b) => b.ingresos - a.ingresos);
 
-    $('lista').innerHTML = filas.length ? filas.map((c) => `
-      <a href="/caja.html?client=${c.id}" class="row">
-        <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
-        <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Ingresos</div><div style="font-family:'Oswald',sans-serif;font-size:13px;color:var(--good)">${money(c.ingresos)}</div></div>
-        <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Gastos</div><div style="font-family:'Oswald',sans-serif;font-size:13px;color:var(--warn)">${money(c.gastos)}</div></div>
-        <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Neto</div><div style="font-family:'Oswald',sans-serif;font-size:13px">${money(c.neto)}</div></div>
-      </a>
-    `).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
+    renderNegocioClientes(filasNegocioCache);
   } catch (err) {
     $('lista').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
   }
+}
+
+function renderNegocioClientes(filas) {
+  const filtradas = filtroTexto ? filas.filter((c) => c.nombre.toLowerCase().includes(filtroTexto)) : filas;
+  $('lista').innerHTML = filtradas.length ? filtradas.map((c) => `
+    <a href="/caja.html?client=${c.id}" class="row">
+      <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
+      <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Ingresos</div><div style="font-family:'Oswald',sans-serif;font-size:13px;color:var(--good)">${money(c.ingresos)}</div></div>
+      <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Gastos</div><div style="font-family:'Oswald',sans-serif;font-size:13px;color:var(--warn)">${money(c.gastos)}</div></div>
+      <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Neto</div><div style="font-family:'Oswald',sans-serif;font-size:13px">${money(c.neto)}</div></div>
+    </a>
+  `).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">${filas.length ? 'Ningún cliente coincide con la búsqueda.' : 'Sin clientes cargados.'}</div>`;
 }
 
 function periodoActual() {
@@ -446,20 +453,8 @@ async function cargarCajaNucleo() {
     $('totalGastosFijos').textContent = money(gastadoFijo);
     $('totalGastosVariables').textContent = money(gastadoVariable);
 
-    const facturacionPorCliente = Object.fromEntries(facturacion.map((f) => [f.client_id, f]));
-    facturacionCache = facturacionPorCliente;
-    $('listaFacturacion').innerHTML = clientesCache.length ? clientesCache.map((c) => {
-      const f = facturacionPorCliente[c.id];
-      return `
-      <button type="button" class="rowbtn row" onclick="abrirIngreso('${c.id}')">
-        <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
-        ${f
-          ? `<span class="pill ${ESTADO_CLASS[f.estado]}"><i></i>${ESTADO_LABEL[f.estado]}</span>
-             <div style="text-align:right;min-width:100px;font-family:'Oswald',sans-serif;font-size:13px">${moneyMoneda(f.monto, f.moneda)}</div>
-             <div style="text-align:right;min-width:90px;font-size:12px;color:var(--muted)">${f.cobrado_el ? 'Cobrado ' + f.cobrado_el : 'Sin cobrar'}</div>`
-          : `<span class="pill off"><i></i>Sin cargar</span>`}
-      </button>`;
-    }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
+    facturacionCache = Object.fromEntries(facturacion.map((f) => [f.client_id, f]));
+    renderFacturacion();
 
     const TIPO_GASTO_LABEL = { fijo: 'Fijo', variable: 'Variable' };
     $('listaGastosNucleo').innerHTML = gastos.length ? gastos.map((g) => `
@@ -508,6 +503,30 @@ function montoValorSimple(el) {
 }
 
 let facturacionCache = {};
+let filasNegocioCache = [];
+let filtroTexto = '';
+
+function renderFacturacion() {
+  const clientesFiltrados = filtroTexto ? clientesCache.filter((c) => c.nombre.toLowerCase().includes(filtroTexto)) : clientesCache;
+  $('listaFacturacion').innerHTML = clientesFiltrados.length ? clientesFiltrados.map((c) => {
+    const f = facturacionCache[c.id];
+    return `
+    <button type="button" class="rowbtn row" onclick="abrirIngreso('${c.id}')">
+      <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
+      ${f
+        ? `<span class="pill ${ESTADO_CLASS[f.estado]}"><i></i>${ESTADO_LABEL[f.estado]}</span>
+           <div style="text-align:right;min-width:100px;font-family:'Oswald',sans-serif;font-size:13px">${moneyMoneda(f.monto, f.moneda)}</div>
+           <div style="text-align:right;min-width:90px;font-size:12px;color:var(--muted)">${f.cobrado_el ? 'Cobrado ' + f.cobrado_el : 'Sin cobrar'}</div>`
+        : `<span class="pill off"><i></i>Sin cargar</span>`}
+    </button>`;
+  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">${clientesCache.length ? 'Ningún cliente coincide con la búsqueda.' : 'Sin clientes cargados.'}</div>`;
+}
+
+$('buscarCaja').addEventListener('input', () => {
+  filtroTexto = $('buscarCaja').value.trim().toLowerCase();
+  renderNegocioClientes(filasNegocioCache);
+  renderFacturacion();
+});
 
 $('iGuardar').addEventListener('click', async () => {
   const clientId = $('iCliente').value;

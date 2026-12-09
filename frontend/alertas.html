@@ -199,6 +199,8 @@ table tbody tr:hover td{background:var(--surface-2)}
 
     <div id="kpis" class="kpi-row"></div>
 
+    <input id="buscarAlerta" type="text" placeholder="Buscar cliente…" style="max-width:280px;margin-bottom:10px" />
+
     <div id="filtros" style="display:flex;gap:8px;flex-wrap:wrap"></div>
 
     <div id="alertasList" style="display:flex;flex-direction:column;gap:10px">
@@ -262,7 +264,13 @@ const TIPO_LABEL = {
 
 let alertasCache = [];
 let filtroTipo = '';
+let filtroTexto = '';
 const gruposAbiertos = new Set();
+
+$('buscarAlerta').addEventListener('input', () => {
+  filtroTexto = $('buscarAlerta').value.trim().toLowerCase();
+  renderTodo();
+});
 
 function renderKpis(alertas) {
   const graves = alertas.filter((a) => a.severidad === 'bad').length;
@@ -296,7 +304,8 @@ function filaAlerta(a) {
 }
 
 function renderAlertas(alertas) {
-  const filtradas = filtroTipo ? alertas.filter((a) => a.tipo === filtroTipo) : alertas;
+  let filtradas = filtroTipo ? alertas.filter((a) => a.tipo === filtroTipo) : alertas;
+  if (filtroTexto) filtradas = filtradas.filter((a) => (a.cliente || '').toLowerCase().includes(filtroTexto));
 
   if (!filtradas.length) {
     $('alertasList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--muted)">${alertas.length ? 'Nada en esta categoría.' : 'Sin alertas: todo vinculado y cobrado.'}</div></div>`;

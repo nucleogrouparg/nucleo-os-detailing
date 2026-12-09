@@ -219,6 +219,8 @@ table tbody tr:hover td{background:var(--surface-2)}
 
     <div id="kpis" class="kpi-row"></div>
 
+    <input id="buscarPauta" type="text" placeholder="Buscar cliente…" style="max-width:280px;margin-bottom:10px" />
+
     <div class="card">
       <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
     </div>
@@ -351,6 +353,7 @@ function renderKpis(tarjetas, sinConfigurarCount, totalClientes) {
 let rangoDesde = fmtISO(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000));
 let rangoHasta = fmtISO(new Date());
 let clientesCache = [];
+let filtroTexto = '';
 let configsPorCliente = {};
 let datosPorCliente = {}; // client_id -> respuesta de /api/pauta-metricas (o null si mock/no conectado)
 const mostrarOcultos = {}; // `${clientId}:campanias`|`${clientId}:conjuntos` -> boolean
@@ -493,11 +496,15 @@ window.toggleOculto = async (clientId, tipo, id) => {
 };
 
 function renderTodo() {
-  const conectados = clientesCache.filter((c) => {
+  const clientesFiltrados = filtroTexto
+    ? clientesCache.filter((c) => (c.nombre || '').toLowerCase().includes(filtroTexto))
+    : clientesCache;
+
+  const conectados = clientesFiltrados.filter((c) => {
     const cfg = configsPorCliente[c.id];
     return cfg && cfg.meta_ad_account_id && cfg.meta_page_id;
   });
-  const sinConectar = clientesCache.filter((c) => !conectados.includes(c));
+  const sinConectar = clientesFiltrados.filter((c) => !conectados.includes(c));
 
   const tarjetas = conectados.map((c) => {
     const data = datosPorCliente[c.id];
@@ -512,9 +519,16 @@ function renderTodo() {
 
   $('lista').innerHTML = !clientesCache.length
     ? `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`
+    : !clientesFiltrados.length
+    ? `<div style="font-size:13px;color:var(--muted);padding:12px 0">Ningún cliente coincide con la búsqueda.</div>`
     : tarjetas.map((t) => bloqueCliente(t.c, t.m, t.data)).join('')
       + sinConectar.map((c) => tarjetaSinConectar(c, configsPorCliente[c.id])).join('');
 }
+
+$('buscarPauta').addEventListener('input', () => {
+  filtroTexto = $('buscarPauta').value.trim().toLowerCase();
+  renderTodo();
+});
 
 async function cargarTodo() {
   $('lista').innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div>`;
