@@ -217,6 +217,7 @@ $('logoutBtn').addEventListener('click', async () => {
     await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
   } catch (e) {}
   localStorage.removeItem('sb_session');
+  try { sessionStorage.removeItem('nucleo_rol'); } catch (e) {}
   window.location.href = '/index.html';
 });
 
