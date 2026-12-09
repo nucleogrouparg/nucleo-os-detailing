@@ -32,6 +32,16 @@ nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
 .month-switch{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 8px}
 .icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
 .icon-btn:hover{background:var(--surface-2)}
+.row{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-of-type{border-top:none}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.good{color:var(--good);background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.3)}
+.pill.warn{color:var(--warn);background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.3)}
+.menu{position:absolute;top:100%;margin-top:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;z-index:20;display:none;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.menu.open{display:block}
+.menu div{padding:10px 13px;font-size:13px;cursor:pointer}
+.menu div:hover{background:var(--bg)}
 #mesLabel{font-family:'Oswald',sans-serif;font-weight:600;font-size:12px;min-width:110px;text-align:center}
 
 main{padding:26px 28px;display:flex;flex-direction:column;gap:26px;position:relative;z-index:1}
@@ -130,12 +140,13 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       <div class="section-head">
         <h2 class="section-title">Ingresos</h2>
         <div style="display:flex;gap:8px">
-          <a href="#" id="verDetalleIngresos" class="btn ghost small" style="text-decoration:none">Ver detalle</a>
+          <button class="btn ghost small" id="verDetalleIngresos" type="button">Ver detalle</button>
           <button class="btn primary" id="btnCobro" type="button">+ Cobro</button>
         </div>
       </div>
       <div class="card" style="margin-top:10px">
         <p style="font-size:13px;color:var(--muted);margin:0" id="ingresosResumen">Cargando…</p>
+        <div id="detalleIngresos" style="display:none;margin-top:12px"></div>
       </div>
     </div>
 
@@ -143,12 +154,13 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       <div class="section-head">
         <h2 class="section-title">Gastos</h2>
         <div style="display:flex;gap:8px">
-          <a href="#" id="verDetalleGastos" class="btn ghost small" style="text-decoration:none">Ver detalle</a>
+          <button class="btn ghost small" id="verDetalleGastos" type="button">Ver detalle</button>
           <button class="btn ghost small" id="btnGasto" type="button">+ Gasto</button>
         </div>
       </div>
       <div class="card" style="margin-top:10px">
         <p style="font-size:13px;color:var(--muted);margin:0" id="gastosResumen">Cargando…</p>
+        <div id="detalleGastos" style="display:none;margin-top:12px"></div>
       </div>
     </div>
 
@@ -181,10 +193,10 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
         <option value="Extra">Extra</option>
       </select>
     </div>
-    <div class="field" id="mCategoriaGastoField" style="display:none">
+    <div class="field" id="mCategoriaGastoField" style="display:none;position:relative">
       <label>Categoría</label>
-      <input id="mCategoriaGasto" list="categoriasGastoList" placeholder="Ej: Gastos fijos">
-      <datalist id="categoriasGastoList"></datalist>
+      <input id="mCategoriaGasto" autocomplete="off" placeholder="Ej: Gastos fijos" onclick="event.stopPropagation()">
+      <div class="menu" id="mCategoriaGastoMenu" style="left:0;right:0;min-width:0"></div>
     </div>
     <div class="field"><label>Fecha</label><input id="mFecha" type="date"></div>
     <div class="err" id="mErr"></div>
@@ -200,6 +212,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
   <div class="modal">
     <h3>Costos fijos mensuales</h3>
     <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Alquiler, sueldos y todo lo que pagás sí o sí cada mes, lo hayas facturado o no.</p>
+    <div class="field"><label>Categoría</label><input id="cfCategoria" placeholder="Ej: Alquiler y sueldos"></div>
     <div class="field"><label>Monto mensual</label><input id="cfMonto" inputmode="numeric" placeholder="$0"></div>
     <div class="err" id="cfErr"></div>
     <div style="display:flex;gap:8px;margin-top:10px">
@@ -264,6 +277,7 @@ function aplicarTemaCliente(cliente) {
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
 const fmtISO = (d) => d.toISOString().slice(0, 10);
+const capitalizar = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 function formatMonto(el) { const d = el.value.replace(/\D/g, ''); el.value = d ? Number(d).toLocaleString('es-AR') : ''; }
 function montoValor(el) { return Number(el.value.replace(/\D/g, '')) || 0; }
 $('mMonto').addEventListener('input', () => formatMonto($('mMonto')));
@@ -290,6 +304,9 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 let clientId = null;
 let mesActual = new Date(); mesActual.setDate(1);
 let clienteActual = null;
+let rangoActual = null;
+const detalleAbierto = { ingreso: false, gasto: false };
+let categoriasGastoConocidas = [];
 
 async function resolverCliente() {
   const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
@@ -308,8 +325,6 @@ async function resolverCliente() {
   $('navPrecios').href = `/servicios.html?client=${clientId}`;
   $('navPauta').href = `/pauta.html?client=${clientId}`;
   $('navAlertas').href = `/cliente-alertas.html?client=${clientId}`;
-  $('verDetalleIngresos').href = `/caja.html?client=${clientId}`;
-  $('verDetalleGastos').href = `/caja.html?client=${clientId}`;
 }
 
 async function sumasDelMes(primero, ultimo) {
@@ -341,6 +356,7 @@ async function cargarMes() {
   const ultimo = new Date(anio, mes + 1, 0);
   const primeroAnt = new Date(anio, mes - 1, 1);
   const ultimoAnt = new Date(anio, mes, 0);
+  rangoActual = { primero, ultimo };
   $('mesLabel').textContent = `${MESES[mes]} ${anio}`;
 
   const [actual, anterior] = await Promise.all([
@@ -362,14 +378,15 @@ async function cargarMes() {
   `;
 
   const costosFijos = Number(clienteActual && clienteActual.costos_fijos_mensuales) || 0;
+  const costosFijosCategoria = (clienteActual && clienteActual.costos_fijos_categoria) || 'costos fijos';
   if (costosFijos > 0) {
     const pct = Math.min(100, Math.round((actual.ingresos / costosFijos) * 100));
     $('costosFijosPct').textContent = `${pct}%`;
     $('costosFijosBar').style.width = `${pct}%`;
     $('costosFijosBar').style.background = pct >= 100 ? 'var(--good)' : 'var(--warn)';
     $('costosFijosTexto').textContent = pct >= 100
-      ? `Con ${money(costosFijos)} de costos fijos y sueldos ya cubiertos, lo que entra de acá en adelante es ganancia: ${money(resultado)} después de variables.`
-      : `Llevás ${money(actual.ingresos)} de los ${money(costosFijos)} de costos fijos de este mes.`;
+      ? `Con ${money(costosFijos)} de ${costosFijosCategoria} ya cubiertos, lo que entra de acá en adelante es ganancia: ${money(resultado)} después de variables.`
+      : `Llevás ${money(actual.ingresos)} de los ${money(costosFijos)} de ${costosFijosCategoria} de este mes.`;
   } else {
     $('costosFijosPct').textContent = '';
     $('costosFijosBar').style.width = '0%';
@@ -379,9 +396,47 @@ async function cargarMes() {
   $('ingresosResumen').textContent = `${cobros} cobro(s) cargado(s) este mes · tocá para ver el detalle`;
   $('gastosResumen').textContent = `${money(actual.gastos)} gastados este mes (${cantGastos} movimiento(s)) · tocá para ver el detalle`;
 
-  const categoriasGasto = [...new Set(actual.movimientos.filter((m) => m.tipo === 'gasto' && m.categoria).map((m) => m.categoria))].sort();
-  $('categoriasGastoList').innerHTML = categoriasGasto.map((c) => `<option value="${c}">`).join('');
+  categoriasGastoConocidas = [...new Set(actual.movimientos.filter((m) => m.tipo === 'gasto' && m.categoria).map((m) => m.categoria))].sort();
+
+  if (detalleAbierto.ingreso) await renderDetalle('ingreso');
+  if (detalleAbierto.gasto) await renderDetalle('gasto');
 }
+
+async function renderDetalle(tipo) {
+  const el = $(tipo === 'ingreso' ? 'detalleIngresos' : 'detalleGastos');
+  el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:8px 0">Cargando…</div>';
+  const movimientos = await sb(
+    `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(rangoActual.primero)}&fecha=lte.${fmtISO(rangoActual.ultimo)}&tipo=eq.${tipo}&select=fecha,monto,categoria,crm_leads(nombre,telefono)&order=fecha.desc`
+  );
+  if (!movimientos.length) {
+    el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:8px 0">No hay movimientos cargados este mes.</div>';
+    return;
+  }
+  el.innerHTML = movimientos.map((m) => {
+    const fecha = new Date(m.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+    const quien = m.crm_leads ? [m.crm_leads.nombre, m.crm_leads.telefono].filter(Boolean).join(' · ') : '';
+    return `
+      <div class="row">
+        <div style="font-family:'Oswald',sans-serif;font-variant-numeric:tabular-nums;width:48px">${fecha}</div>
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:13px">${capitalizar(m.categoria) || (tipo === 'ingreso' ? 'Cobro' : 'Gasto')}</div>
+          ${quien ? `<div style="font-size:12px;color:var(--muted)">${quien}</div>` : ''}
+        </div>
+        <div style="font-family:'Oswald',sans-serif;font-size:14px;min-width:90px;text-align:right">${money(m.monto)}</div>
+      </div>`;
+  }).join('');
+}
+
+function toggleDetalle(tipo) {
+  const btn = $(tipo === 'ingreso' ? 'verDetalleIngresos' : 'verDetalleGastos');
+  const el = $(tipo === 'ingreso' ? 'detalleIngresos' : 'detalleGastos');
+  detalleAbierto[tipo] = !detalleAbierto[tipo];
+  btn.textContent = detalleAbierto[tipo] ? 'Ocultar detalle' : 'Ver detalle';
+  el.style.display = detalleAbierto[tipo] ? 'block' : 'none';
+  if (detalleAbierto[tipo]) renderDetalle(tipo);
+}
+$('verDetalleIngresos').addEventListener('click', () => toggleDetalle('ingreso'));
+$('verDetalleGastos').addEventListener('click', () => toggleDetalle('gasto'));
 
 $('mesAnterior').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() - 1); cargarMes(); });
 $('mesSiguiente').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() + 1); cargarMes(); });
@@ -389,13 +444,17 @@ $('mesSiguiente').addEventListener('click', () => { mesActual.setMonth(mesActual
 // ---- editar costos fijos ----
 $('editarCostosFijos').addEventListener('click', () => {
   $('cfErr').textContent = '';
+  $('cfCategoria').value = (clienteActual && clienteActual.costos_fijos_categoria) || '';
   $('cfMonto').value = clienteActual && clienteActual.costos_fijos_mensuales ? Number(clienteActual.costos_fijos_mensuales).toLocaleString('es-AR') : '';
   $('overlayCostos').classList.add('open');
 });
 $('cfCancelar').addEventListener('click', () => $('overlayCostos').classList.remove('open'));
 $('cfGuardar').addEventListener('click', async () => {
   try {
-    await sbWrite(`clients?id=eq.${clientId}`, 'PATCH', { costos_fijos_mensuales: montoValor($('cfMonto')) || null });
+    await sbWrite(`clients?id=eq.${clientId}`, 'PATCH', {
+      costos_fijos_mensuales: montoValor($('cfMonto')) || null,
+      costos_fijos_categoria: $('cfCategoria').value.trim() || null,
+    });
     $('overlayCostos').classList.remove('open');
     await cargarMes();
   } catch (err) {
@@ -419,6 +478,22 @@ function abrirMov(tipo) {
 }
 $('btnCobro').addEventListener('click', () => abrirMov('ingreso'));
 $('btnGasto').addEventListener('click', () => abrirMov('gasto'));
+
+function renderCategoriaGastoMenu() {
+  const filtro = $('mCategoriaGasto').value.trim().toLowerCase();
+  const opciones = categoriasGastoConocidas.filter((c) => !filtro || c.toLowerCase().includes(filtro));
+  const menu = $('mCategoriaGastoMenu');
+  if (!opciones.length) { menu.classList.remove('open'); menu.innerHTML = ''; return; }
+  menu.innerHTML = opciones.map((c) => `<div onclick="seleccionarCategoriaGasto('${c.replace(/'/g, "\\'")}')">${c}</div>`).join('');
+  menu.classList.add('open');
+}
+function seleccionarCategoriaGasto(categoria) {
+  $('mCategoriaGasto').value = categoria;
+  $('mCategoriaGastoMenu').classList.remove('open');
+}
+$('mCategoriaGasto').addEventListener('focus', renderCategoriaGastoMenu);
+$('mCategoriaGasto').addEventListener('input', renderCategoriaGastoMenu);
+document.addEventListener('click', () => $('mCategoriaGastoMenu').classList.remove('open'));
 $('mCancelar').addEventListener('click', () => $('overlayMov').classList.remove('open'));
 $('mConfirmar').addEventListener('click', async () => {
   $('mErr').textContent = '';

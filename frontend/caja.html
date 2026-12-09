@@ -185,10 +185,10 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
         <option value="Extra">Extra</option>
       </select>
     </div>
-    <div class="field" id="mCategoriaGastoField" style="display:none">
+    <div class="field" id="mCategoriaGastoField" style="display:none;position:relative">
       <label>Categoría</label>
-      <input id="mCategoriaGasto" list="categoriasGastoList" placeholder="Ej: Gastos fijos">
-      <datalist id="categoriasGastoList"></datalist>
+      <input id="mCategoriaGasto" autocomplete="off" placeholder="Ej: Gastos fijos" onclick="event.stopPropagation()">
+      <div class="menu" id="mCategoriaGastoMenu" style="left:0;right:0;min-width:0"></div>
     </div>
     <div class="field">
       <label>Fecha</label>
@@ -351,12 +351,13 @@ async function cargarMes() {
   renderLista();
 }
 
+let categoriasGastoConocidas = [];
 function actualizarFiltroGastoOpciones() {
   const categorias = [...new Set(movimientosActuales.filter((m) => m.tipo === 'gasto' && m.categoria).map((m) => m.categoria))].sort();
   const actual = $('filtroGasto').value;
   $('filtroGasto').innerHTML = `<option value="todas">Todas</option>` + categorias.map((c) => `<option value="${c}">${c}</option>`).join('');
   if (categorias.includes(actual)) $('filtroGasto').value = actual;
-  $('categoriasGastoList').innerHTML = categorias.map((c) => `<option value="${c}">`).join('');
+  categoriasGastoConocidas = categorias;
 }
 
 function renderLista() {
@@ -423,6 +424,21 @@ function toggleMenu(id) {
   $(id).classList.toggle('open');
 }
 document.addEventListener('click', () => document.querySelectorAll('.menu.open').forEach((el) => el.classList.remove('open')));
+
+function renderCategoriaGastoMenu() {
+  const filtro = $('mCategoriaGasto').value.trim().toLowerCase();
+  const opciones = categoriasGastoConocidas.filter((c) => !filtro || c.toLowerCase().includes(filtro));
+  const menu = $('mCategoriaGastoMenu');
+  if (!opciones.length) { menu.classList.remove('open'); menu.innerHTML = ''; return; }
+  menu.innerHTML = opciones.map((c) => `<div onclick="seleccionarCategoriaGasto('${c.replace(/'/g, "\\'")}')">${c}</div>`).join('');
+  menu.classList.add('open');
+}
+function seleccionarCategoriaGasto(categoria) {
+  $('mCategoriaGasto').value = categoria;
+  $('mCategoriaGastoMenu').classList.remove('open');
+}
+$('mCategoriaGasto').addEventListener('focus', renderCategoriaGastoMenu);
+$('mCategoriaGasto').addEventListener('input', renderCategoriaGastoMenu);
 
 async function pagarRestanteCaja(turnoId, monto) {
   try {
