@@ -277,7 +277,7 @@ async function cargarSeguimientos() {
   const hoy = new Date().toISOString().slice(0, 10);
 
   const candidatos = turnos.filter((t) => {
-    if (!t.crm_leads || !t.crm_leads.telefono) return false;
+    if (!t.crm_leads) return false;
     const est = estadoPorTurno[t.id];
     if (!est) return true;
     if (est.estado === 'hecho') return false;
@@ -293,11 +293,13 @@ async function cargarSeguimientos() {
     return `
       <div class="row-card">
         <div style="flex:1;min-width:200px">
-          <div style="font-size:13px;font-weight:600">${t.crm_leads.nombre || t.crm_leads.telefono}</div>
-          <div style="font-size:12px;color:var(--muted)">¿Cómo quedó? Pedir reseña · ${servicio} · ${fmtDia(t.fecha_hora)}</div>
+          <div style="font-size:13px;font-weight:600">${t.crm_leads.nombre || t.crm_leads.telefono || 'Sin nombre'}</div>
+          <div style="font-size:12px;color:var(--muted)">¿Cómo quedó? Pedir reseña · ${servicio} · ${fmtDia(t.fecha_hora)} · ${t.crm_leads.telefono || 'Sin numero'}</div>
         </div>
         <span class="pill off">Hace ${dias} d</span>
-        <a class="btn whatsapp" href="${linkWhatsapp(t.crm_leads.telefono, mensaje)}" target="_blank" rel="noopener">WhatsApp</a>
+        ${t.crm_leads.telefono
+          ? `<a class="btn whatsapp" href="${linkWhatsapp(t.crm_leads.telefono, mensaje)}" target="_blank" rel="noopener">WhatsApp</a>`
+          : ''}
         <button class="btn ghost small" type="button" onclick="marcarHecho('${t.id}')">Hecho</button>
         <button class="btn ghost small" type="button" onclick="posponer('${t.id}')">Posponer 7 días</button>
       </div>`;
