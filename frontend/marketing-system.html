@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
 h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
-.wrap{max-width:1440px;margin:0 auto;position:relative}
+.wrap{max-width:none;margin:0 auto;position:relative}
 
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:10px}
@@ -76,7 +76,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 }
 
 /* ---- propio de Marketing: tablero kanban, no estaba en numeros.html ---- */
-.wrap{max-width:1600px}
+.wrap{max-width:none}
 .board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:14px;overflow-x:auto}
 .col{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;min-width:220px}
 .colh{display:flex;align-items:center;gap:8px;padding:4px 6px 12px}
