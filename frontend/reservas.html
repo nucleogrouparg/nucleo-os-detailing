@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
 h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
-.wrap{max-width:1440px;margin:0 auto;position:relative}
+.wrap{max-width:none;margin:0 auto;position:relative}
 
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:10px}
@@ -140,6 +140,23 @@ table tbody tr:hover td{background:var(--surface-2)}
   .card,.kpi,.btn,.navlink,.row,.row-card,.avatar,.cal-day,.floating-alert{transition:none!important}
   .skeleton,.check-burst,.confetti-piece{animation:none!important}
 }
+
+/* ---- responsive: mobile ---- */
+.navToggle{display:none;background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--fg)}
+@media (max-width:860px){
+  .navToggle{display:flex;align-items:center;justify-content:center}
+  nav.tabs{flex-basis:100%;display:none;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:10px}
+  nav.tabs.open{display:flex}
+  .navlink{width:100%;text-align:left}
+  .statusbar{flex-basis:100%}
+}
+@media (max-width:600px){
+  main{padding:16px}
+  .topbar{padding:12px 16px}
+  input,select,textarea{font-size:16px}
+  .row,.row-card,.alerta{flex-direction:column;align-items:flex-start;gap:6px}
+  .row *,.row-card *,.alerta *{text-align:left!important}
+}
 </style>
 </style>
 </head>
@@ -155,7 +172,9 @@ table tbody tr:hover td{background:var(--surface-2)}
         <div class="brand-sub">Detailing · System</div>
       </div>
     </div>
+    <button class="navToggle" id="navToggle" type="button" aria-label="Menú">☰</button>
     <nav class="tabs">
+      <a href="/resumen-system.html" class="navlink">Resumen</a>
       <a href="/app.html" class="navlink">Clientes</a>
       <a href="/alertas.html" class="navlink">Alertas</a>
       <a href="/pauta-system.html" class="navlink">Pauta</a>
@@ -173,6 +192,7 @@ table tbody tr:hover td{background:var(--surface-2)}
         <button class="icon-btn" id="diaSiguiente" type="button">›</button>
       </div>
       <button class="btn ghost small" id="irHoy" type="button">Hoy</button>
+      <select id="filtroCliente" style="width:auto;min-width:160px"><option value="">Todos los clientes</option></select>
       <div style="font-size:11px;color:var(--off)" id="whoami">admin · Núcleo</div>
       <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
     </div>
@@ -236,6 +256,28 @@ const PAGO_LABEL = { sin_sena: 'Sin seña', senado: 'Señado', pagado: 'Pagado' 
 const PAGO_CLASS = { sin_sena: 'off', senado: 'warn', pagado: 'good' };
 
 let diaActual = new Date();
+let turnosDelDia = [];
+
+function actualizarOpcionesCliente(turnos) {
+  const seleccionado = $('filtroCliente').value;
+  const porId = new Map();
+  turnos.forEach((t) => { if (t.client_id) porId.set(t.client_id, t.clients ? t.clients.nombre : t.client_id); });
+  const clientes = Array.from(porId.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  $('filtroCliente').innerHTML = '<option value="">Todos los clientes</option>' +
+    clientes.map(([id, nombre]) => `<option value="${id}">${nombre}</option>`).join('');
+  if (porId.has(seleccionado)) $('filtroCliente').value = seleccionado;
+}
+
+function turnosFiltrados() {
+  const clientId = $('filtroCliente').value;
+  return clientId ? turnosDelDia.filter((t) => t.client_id === clientId) : turnosDelDia;
+}
+
+function renderFiltrado() {
+  const filtrados = turnosFiltrados();
+  renderKpis(filtrados);
+  renderLista(filtrados);
+}
 
 function renderKpis(turnos) {
   const sinVincular = turnos.filter((t) => t.match_tipo === 'sin_vincular').length;
@@ -277,8 +319,9 @@ async function cargarDia() {
   try {
     const { turnos } = await api(`reservas?fecha=${fmtISO(diaActual)}`);
     if (!turnos) return;
-    renderKpis(turnos);
-    renderLista(turnos);
+    turnosDelDia = turnos;
+    actualizarOpcionesCliente(turnos);
+    renderFiltrado();
   } catch (err) {
     $('lista').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
   }
@@ -287,6 +330,7 @@ async function cargarDia() {
 $('diaAnterior').addEventListener('click', () => { diaActual.setDate(diaActual.getDate() - 1); cargarDia(); });
 $('diaSiguiente').addEventListener('click', () => { diaActual.setDate(diaActual.getDate() + 1); cargarDia(); });
 $('irHoy').addEventListener('click', () => { diaActual = new Date(); cargarDia(); });
+$('filtroCliente').addEventListener('change', () => renderFiltrado());
 
 cargarDia();
 </script>
@@ -371,6 +415,9 @@ cargarDia();
     document.documentElement.setAttribute('data-theme', on ? 'dark' : 'light');
   };
   window.nucleoAlternarSonido = function (on) { localStorage.setItem('sonido_activo', on ? '1' : '0'); };
+
+  var navToggle = document.getElementById('navToggle');
+  if (navToggle) navToggle.addEventListener('click', function () { document.querySelector('nav.tabs').classList.toggle('open'); });
 
   var chkOscuro = document.getElementById('chkOscuro');
   if (chkOscuro) {

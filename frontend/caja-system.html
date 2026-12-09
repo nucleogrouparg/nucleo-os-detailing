@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
 h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
-.wrap{max-width:1440px;margin:0 auto;position:relative}
+.wrap{max-width:none;margin:0 auto;position:relative}
 
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:10px}
@@ -143,6 +143,23 @@ table tbody tr:hover td{background:var(--surface-2)}
   .card,.kpi,.btn,.navlink,.row,.row-card,.avatar,.cal-day,.floating-alert{transition:none!important}
   .skeleton,.check-burst,.confetti-piece{animation:none!important}
 }
+
+/* ---- responsive: mobile ---- */
+.navToggle{display:none;background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--fg)}
+@media (max-width:860px){
+  .navToggle{display:flex;align-items:center;justify-content:center}
+  nav.tabs{flex-basis:100%;display:none;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:10px}
+  nav.tabs.open{display:flex}
+  .navlink{width:100%;text-align:left}
+  .statusbar{flex-basis:100%}
+}
+@media (max-width:600px){
+  main{padding:16px}
+  .topbar{padding:12px 16px}
+  input,select,textarea{font-size:16px}
+  .row,.row-card,.alerta{flex-direction:column;align-items:flex-start;gap:6px}
+  .row *,.row-card *,.alerta *{text-align:left!important}
+}
 </style>
 </style>
 </head>
@@ -158,7 +175,9 @@ table tbody tr:hover td{background:var(--surface-2)}
         <div class="brand-sub">Detailing · System</div>
       </div>
     </div>
+    <button class="navToggle" id="navToggle" type="button" aria-label="Menú">☰</button>
     <nav class="tabs">
+      <a href="/resumen-system.html" class="navlink">Resumen</a>
       <a href="/app.html" class="navlink">Clientes</a>
       <a href="/alertas.html" class="navlink">Alertas</a>
       <a href="/pauta-system.html" class="navlink">Pauta</a>
@@ -186,15 +205,7 @@ table tbody tr:hover td{background:var(--surface-2)}
       <p style="color:var(--muted);font-size:13px;margin-top:6px">El negocio de cada cliente, y tu propia caja, mes a mes.</p>
     </div>
 
-    <div id="kpis" class="kpi-row"></div>
-
-    <div>
-      <h2 class="section-title">Negocio de los clientes</h2>
-      <p style="color:var(--muted);font-size:12px;margin:6px 0 10px">Lo que factura y gasta cada lavadero puertas adentro — no es tu plata.</p>
-      <div class="card">
-        <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
-      </div>
-    </div>
+    <input id="buscarCaja" type="text" placeholder="Buscar cliente…" style="max-width:280px" />
 
     <div>
       <div class="section-head">
@@ -210,8 +221,23 @@ table tbody tr:hover td{background:var(--surface-2)}
         <h4 style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;font-family:'Oswald',sans-serif;font-weight:700">Facturación a clientes</h4>
         <div id="listaFacturacion"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
 
-        <h4 style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 4px;font-family:'Oswald',sans-serif;font-weight:700">Gastos de Núcleo</h4>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 4px">
+          <h4 style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-family:'Oswald',sans-serif;font-weight:700;margin:0">Gastos de Núcleo</h4>
+          <div style="display:flex;gap:14px;font-size:11px;color:var(--muted)">
+            <span>Fijos <strong id="totalGastosFijos" style="color:var(--fg)">$0</strong></span>
+            <span>Variables <strong id="totalGastosVariables" style="color:var(--fg)">$0</strong></span>
+          </div>
+        </div>
         <div id="listaGastosNucleo"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="section-title">Negocio de los clientes</h2>
+      <p style="color:var(--muted);font-size:12px;margin:6px 0 10px">Lo que factura y gasta cada lavadero puertas adentro — no es tu plata.</p>
+      <div id="kpis" class="kpi-row" style="margin-bottom:14px"></div>
+      <div class="card">
+        <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
       </div>
     </div>
   </main>
@@ -223,6 +249,13 @@ table tbody tr:hover td{background:var(--surface-2)}
     <div class="field"><label>Cliente</label><select id="iCliente"></select></div>
     <div class="field"><label>Período</label><input id="iPeriodo" disabled></div>
     <div class="field"><label>Monto</label><input id="iMonto" inputmode="numeric" placeholder="0"></div>
+    <div class="field">
+      <label>Moneda</label>
+      <select id="iMoneda">
+        <option value="ARS">Pesos (ARS)</option>
+        <option value="USD">Dólares (USD)</option>
+      </select>
+    </div>
     <div class="field">
       <label>Estado</label>
       <select id="iEstado">
@@ -247,6 +280,13 @@ table tbody tr:hover td{background:var(--surface-2)}
     <h3>Registrar gasto de Núcleo</h3>
     <div class="field"><label>Cliente (opcional)</label><select id="gCliente"><option value="">— General —</option></select></div>
     <div class="field"><label>Monto</label><input id="gMonto" inputmode="numeric" placeholder="0"></div>
+    <div class="field">
+      <label>Tipo</label>
+      <select id="gTipo">
+        <option value="variable">Variable</option>
+        <option value="fijo">Fijo</option>
+      </select>
+    </div>
     <div class="field"><label>Categoría</label><input id="gCategoria" placeholder="Pauta, herramientas, etc."></div>
     <div class="field"><label>Descripción (opcional)</label><input id="gDescripcion"></div>
     <div class="field"><label>Fecha</label><input id="gFecha" type="date"></div>
@@ -305,6 +345,7 @@ async function sbWrite(path, method, body, extraHeaders) {
 }
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const moneyMoneda = (n, moneda) => (moneda === 'USD' ? 'U$S ' : '$') + Number(n || 0).toLocaleString('es-AR');
 const fmtISO = (d) => d.toISOString().slice(0, 10);
 
 let mesActual = new Date(); mesActual.setDate(1);
@@ -339,9 +380,9 @@ async function cargarMes() {
     const neto = ingresos - gastos;
 
     $('kpis').innerHTML = `
-      <div class="kpi"><div class="lbl">Ingresos del mes</div><div class="val good">${money(ingresos)}</div></div>
-      <div class="kpi"><div class="lbl">Gastos del mes</div><div class="val warn">${money(gastos)}</div></div>
-      <div class="kpi"><div class="lbl">Neto del mes</div><div class="val">${money(neto)}</div></div>
+      <div class="kpi"><div class="lbl">Ingresos de los clientes</div><div class="val good">${money(ingresos)}</div></div>
+      <div class="kpi"><div class="lbl">Gastos de los clientes</div><div class="val warn">${money(gastos)}</div></div>
+      <div class="kpi"><div class="lbl">Neto de los clientes</div><div class="val">${money(neto)}</div></div>
       <div class="kpi"><div class="lbl">Movimientos</div><div class="val">${movimientos.length}</div></div>
     `;
 
@@ -353,21 +394,26 @@ async function cargarMes() {
       else porCliente[m.client_id].gastos += Number(m.monto);
     });
 
-    const filas = Object.entries(porCliente)
+    filasNegocioCache = Object.entries(porCliente)
       .map(([id, c]) => ({ id, ...c, neto: c.ingresos - c.gastos }))
       .sort((a, b) => b.ingresos - a.ingresos);
 
-    $('lista').innerHTML = filas.length ? filas.map((c) => `
-      <a href="/caja.html?client=${c.id}" class="row">
-        <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
-        <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Ingresos</div><div style="font-family:'Oswald',sans-serif;font-size:13px;color:var(--good)">${money(c.ingresos)}</div></div>
-        <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Gastos</div><div style="font-family:'Oswald',sans-serif;font-size:13px;color:var(--warn)">${money(c.gastos)}</div></div>
-        <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Neto</div><div style="font-family:'Oswald',sans-serif;font-size:13px">${money(c.neto)}</div></div>
-      </a>
-    `).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
+    renderNegocioClientes(filasNegocioCache);
   } catch (err) {
     $('lista').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
   }
+}
+
+function renderNegocioClientes(filas) {
+  const filtradas = filtroTexto ? filas.filter((c) => c.nombre.toLowerCase().includes(filtroTexto)) : filas;
+  $('lista').innerHTML = filtradas.length ? filtradas.map((c) => `
+    <a href="/caja.html?client=${c.id}" class="row">
+      <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
+      <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Ingresos</div><div style="font-family:'Oswald',sans-serif;font-size:13px;color:var(--good)">${money(c.ingresos)}</div></div>
+      <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Gastos</div><div style="font-family:'Oswald',sans-serif;font-size:13px;color:var(--warn)">${money(c.gastos)}</div></div>
+      <div style="text-align:right;min-width:110px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Neto</div><div style="font-family:'Oswald',sans-serif;font-size:13px">${money(c.neto)}</div></div>
+    </a>
+  `).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">${filas.length ? 'Ningún cliente coincide con la búsqueda.' : 'Sin clientes cargados.'}</div>`;
 }
 
 function periodoActual() {
@@ -389,29 +435,29 @@ async function cargarCajaNucleo() {
       sb(`gastos_nucleo?fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=*,clients(nombre)&order=fecha.desc`),
     ]);
 
-    const facturado = facturacion.reduce((a, f) => a + Number(f.monto || 0), 0);
+    // Facturado se separa por moneda: sumar pesos y dólares daría un número
+    // sin sentido. Los gastos de Núcleo siguen siendo siempre en pesos.
+    const facturadoARS = facturacion.filter((f) => f.moneda !== 'USD').reduce((a, f) => a + Number(f.monto || 0), 0);
+    const facturadoUSD = facturacion.filter((f) => f.moneda === 'USD').reduce((a, f) => a + Number(f.monto || 0), 0);
     const gastado = gastos.reduce((a, g) => a + Number(g.monto || 0), 0);
+    const gastadoFijo = gastos.filter((g) => g.tipo === 'fijo').reduce((a, g) => a + Number(g.monto || 0), 0);
+    const gastadoVariable = gastos.filter((g) => g.tipo === 'variable').reduce((a, g) => a + Number(g.monto || 0), 0);
     $('kpisNucleo').innerHTML = `
-      <div class="kpi"><div class="lbl">Facturado del mes</div><div class="val good">${money(facturado)}</div></div>
+      <div class="kpi">
+        <div class="lbl">Facturado del mes</div>
+        <div class="val good">${money(facturadoARS)}</div>
+        ${facturadoUSD ? `<div class="delta" style="color:var(--good)">+ ${moneyMoneda(facturadoUSD, 'USD')}</div>` : ''}
+      </div>
       <div class="kpi"><div class="lbl">Gastos de Núcleo</div><div class="val warn">${money(gastado)}</div></div>
-      <div class="kpi"><div class="lbl">Neto de Núcleo</div><div class="val">${money(facturado - gastado)}</div></div>
+      <div class="kpi"><div class="lbl">Neto de Núcleo (ARS)</div><div class="val">${money(facturadoARS - gastado)}</div></div>
     `;
+    $('totalGastosFijos').textContent = money(gastadoFijo);
+    $('totalGastosVariables').textContent = money(gastadoVariable);
 
-    const facturacionPorCliente = Object.fromEntries(facturacion.map((f) => [f.client_id, f]));
-    facturacionCache = facturacionPorCliente;
-    $('listaFacturacion').innerHTML = clientesCache.length ? clientesCache.map((c) => {
-      const f = facturacionPorCliente[c.id];
-      return `
-      <button type="button" class="rowbtn row" onclick="abrirIngreso('${c.id}')">
-        <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
-        ${f
-          ? `<span class="pill ${ESTADO_CLASS[f.estado]}"><i></i>${ESTADO_LABEL[f.estado]}</span>
-             <div style="text-align:right;min-width:100px;font-family:'Oswald',sans-serif;font-size:13px">${money(f.monto)}</div>
-             <div style="text-align:right;min-width:90px;font-size:12px;color:var(--muted)">${f.cobrado_el ? 'Cobrado ' + f.cobrado_el : 'Sin cobrar'}</div>`
-          : `<span class="pill off"><i></i>Sin cargar</span>`}
-      </button>`;
-    }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
+    facturacionCache = Object.fromEntries(facturacion.map((f) => [f.client_id, f]));
+    renderFacturacion();
 
+    const TIPO_GASTO_LABEL = { fijo: 'Fijo', variable: 'Variable' };
     $('listaGastosNucleo').innerHTML = gastos.length ? gastos.map((g) => `
       <div class="row">
         <div style="width:70px;font-size:12px;color:var(--muted)">${g.fecha}</div>
@@ -419,6 +465,7 @@ async function cargarCajaNucleo() {
           <div style="font-size:13px">${g.categoria || 'Gasto'}${g.descripcion ? ' · ' + g.descripcion : ''}</div>
           <div style="font-size:12px;color:var(--muted)">${g.clients ? g.clients.nombre : 'General'}</div>
         </div>
+        <span class="pill ${g.tipo === 'fijo' ? 'warn' : 'off'}"><i></i>${TIPO_GASTO_LABEL[g.tipo] || 'Sin clasificar'}</span>
         <div style="font-family:'Oswald',sans-serif;font-size:13px;color:var(--warn)">${money(g.monto)}</div>
       </div>
     `).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin gastos cargados este mes.</div>`;
@@ -440,6 +487,7 @@ window.abrirIngreso = (clientId) => {
   $('iPeriodo').value = periodoActual();
   const existente = clientId ? facturacionCache[clientId] : null;
   $('iMonto').value = existente ? Number(existente.monto).toLocaleString('es-AR') : '';
+  $('iMoneda').value = existente ? (existente.moneda || 'ARS') : 'ARS';
   $('iEstado').value = existente ? existente.estado : 'mes1';
   $('iCobradoEl').value = existente && existente.cobrado_el ? existente.cobrado_el : '';
   $('overlayIngreso').classList.add('open');
@@ -456,6 +504,30 @@ function montoValorSimple(el) {
 }
 
 let facturacionCache = {};
+let filasNegocioCache = [];
+let filtroTexto = '';
+
+function renderFacturacion() {
+  const clientesFiltrados = filtroTexto ? clientesCache.filter((c) => c.nombre.toLowerCase().includes(filtroTexto)) : clientesCache;
+  $('listaFacturacion').innerHTML = clientesFiltrados.length ? clientesFiltrados.map((c) => {
+    const f = facturacionCache[c.id];
+    return `
+    <button type="button" class="rowbtn row" onclick="abrirIngreso('${c.id}')">
+      <div style="flex:1;min-width:140px;font-size:13px;font-weight:600">${c.nombre}</div>
+      ${f
+        ? `<span class="pill ${ESTADO_CLASS[f.estado]}"><i></i>${ESTADO_LABEL[f.estado]}</span>
+           <div style="text-align:right;min-width:100px;font-family:'Oswald',sans-serif;font-size:13px">${moneyMoneda(f.monto, f.moneda)}</div>
+           <div style="text-align:right;min-width:90px;font-size:12px;color:var(--muted)">${f.cobrado_el ? 'Cobrado ' + f.cobrado_el : 'Sin cobrar'}</div>`
+        : `<span class="pill off"><i></i>Sin cargar</span>`}
+    </button>`;
+  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">${clientesCache.length ? 'Ningún cliente coincide con la búsqueda.' : 'Sin clientes cargados.'}</div>`;
+}
+
+$('buscarCaja').addEventListener('input', () => {
+  filtroTexto = $('buscarCaja').value.trim().toLowerCase();
+  renderNegocioClientes(filasNegocioCache);
+  renderFacturacion();
+});
 
 $('iGuardar').addEventListener('click', async () => {
   const clientId = $('iCliente').value;
@@ -467,6 +539,7 @@ $('iGuardar').addEventListener('click', async () => {
       client_id: clientId,
       periodo: periodoActual(),
       monto,
+      moneda: $('iMoneda').value,
       estado: $('iEstado').value,
       cobrado_el: $('iCobradoEl').value || null,
     }, { Prefer: 'resolution=merge-duplicates,return=representation' });
@@ -483,6 +556,7 @@ $('btnGastoNucleo').addEventListener('click', () => {
   $('gErr').textContent = '';
   opcionesClientes($('gCliente'), true);
   $('gMonto').value = '';
+  $('gTipo').value = 'variable';
   $('gCategoria').value = '';
   $('gDescripcion').value = '';
   $('gFecha').value = fmtISO(new Date());
@@ -498,6 +572,7 @@ $('gGuardar').addEventListener('click', async () => {
     await sbWrite('gastos_nucleo', 'POST', {
       client_id: $('gCliente').value || null,
       monto,
+      tipo: $('gTipo').value,
       categoria: $('gCategoria').value.trim() || null,
       descripcion: $('gDescripcion').value.trim() || null,
       fecha: $('gFecha').value || fmtISO(new Date()),
@@ -511,6 +586,25 @@ $('gGuardar').addEventListener('click', async () => {
 
 $('mesAnterior').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() - 1); cargarMes(); cargarCajaNucleo(); });
 $('mesSiguiente').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() + 1); cargarMes(); cargarCajaNucleo(); });
+// swipe horizontal: cambia de mes como las flechitas, para no tener que
+// apuntarles con el dedo en el celu.
+(function () {
+  var mainEl = document.querySelector('main');
+  if (!mainEl) return;
+  var touchX = null;
+  mainEl.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    touchX = e.touches[0].clientX;
+  }, { passive: true });
+  mainEl.addEventListener('touchend', function (e) {
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (Math.abs(dx) < 60) return;
+    if (dx < 0) $('mesSiguiente').click(); else $('mesAnterior').click();
+  }, { passive: true });
+})();
+
 $('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.setDate(1); cargarMes(); cargarCajaNucleo(); });
 
 cargarMes().then(cargarCajaNucleo);
@@ -596,6 +690,9 @@ cargarMes().then(cargarCajaNucleo);
     document.documentElement.setAttribute('data-theme', on ? 'dark' : 'light');
   };
   window.nucleoAlternarSonido = function (on) { localStorage.setItem('sonido_activo', on ? '1' : '0'); };
+
+  var navToggle = document.getElementById('navToggle');
+  if (navToggle) navToggle.addEventListener('click', function () { document.querySelector('nav.tabs').classList.toggle('open'); });
 
   var chkOscuro = document.getElementById('chkOscuro');
   if (chkOscuro) {

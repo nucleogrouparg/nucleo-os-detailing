@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
 h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
-.wrap{max-width:900px;margin:0 auto;padding:28px}
+.wrap{max-width:none;margin:0 auto;padding:28px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
 .btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 18px;border:1px solid var(--line);cursor:pointer;background:var(--surface);color:var(--fg);text-decoration:none;display:inline-flex;align-items:center}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -80,6 +80,14 @@ table tbody tr:hover td{background:var(--surface-2)}
 @media (prefers-reduced-motion: reduce){
   .card,.kpi,.btn,.navlink,.row,.row-card,.avatar,.cal-day,.floating-alert{transition:none!important}
   .skeleton,.check-burst,.confetti-piece{animation:none!important}
+}
+
+/* ---- responsive: mobile ---- */
+@media (max-width:600px){
+  .wrap{padding:16px}
+  input,select,textarea{font-size:16px}
+  .row{flex-direction:column;align-items:flex-start;gap:6px}
+  .row *{text-align:left!important}
 }
 </style>
 </style>

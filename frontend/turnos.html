@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
 h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
-.wrap{max-width:1440px;margin:0 auto;position:relative}
+.wrap{max-width:none;margin:0 auto;position:relative}
 
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:10px}
@@ -66,6 +66,7 @@ main{padding:26px 28px;display:flex;flex-direction:column;gap:26px;position:rela
 .btn.small{padding:7px 14px;font-size:10px}
 .btn-mini{background:none;border:none;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0}
 .logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+.fab-mobile{display:none}
 
 label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
 input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
@@ -91,6 +92,8 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 .pill.good{color:var(--good);background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.3)}
 .pill.warn{color:var(--warn);background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.3)}
 .pill.off{color:var(--muted);background:var(--surface-2)}
+.tel-link{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--surface-2);text-decoration:none;font-size:14px;flex:none}
+.tel-link:hover{background:var(--good);filter:brightness(1.1)}
 .row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap;cursor:pointer}
 .row:first-of-type{border-top:none}
 
@@ -108,6 +111,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 .turno-mini b{font-weight:600}
 .mas{font-size:10px;color:var(--muted);padding:0 6px}
 .total-dia{margin-top:auto;font-family:'Oswald',sans-serif;font-size:11px;color:var(--muted);padding:0 2px}
+.dia-badge{display:none;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#fff;font-size:9px;font-weight:700;margin-top:auto}
 .leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:4px}
 .leyenda span{display:inline-flex;align-items:center;gap:6px}
 .leyenda i{width:9px;height:9px;border-radius:3px;display:inline-block}
@@ -166,6 +170,32 @@ table tbody tr:hover td{background:var(--surface-2)}
   .card,.kpi,.btn,.navlink,.row,.row-card,.avatar,.cal-day,.floating-alert{transition:none!important}
   .skeleton,.check-burst,.confetti-piece{animation:none!important}
 }
+
+/* ---- responsive: mobile ---- */
+.navToggle{display:none;background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--fg)}
+@media (max-width:860px){
+  .navToggle{display:flex;align-items:center;justify-content:center}
+  nav.tabs{flex-basis:100%;display:none;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:10px}
+  nav.tabs.open{display:flex}
+  .navlink{width:100%;text-align:left}
+}
+@media (max-width:600px){
+  main{padding:16px}
+  .topbar{padding:12px 16px}
+  input,select,textarea{font-size:16px}
+  .row,.row-card,.alerta{flex-direction:column;align-items:flex-start;gap:6px}
+  .row *,.row-card *,.alerta *{text-align:left!important}
+  .search-wrap{width:100%}
+  .search-input{width:100%}
+  .search-results{width:100%;max-width:calc(100vw - 32px)}
+  .diasem,.grid{gap:3px}
+  .diasem div{font-size:9px}
+  .dia{min-height:40px;padding:4px;gap:2px}
+  .dia .num{font-size:11px}
+  .fab-mobile{display:flex;align-items:center;justify-content:center;position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;font-size:28px;line-height:1;border:none;box-shadow:0 8px 20px rgba(0,0,0,.25);cursor:pointer;z-index:40}
+  .turno-mini,.mas,.total-dia{display:none}
+  .dia-badge{display:flex}
+}
 </style>
 </style>
 </head>
@@ -185,6 +215,7 @@ table tbody tr:hover td{background:var(--surface-2)}
       <input id="buscarGlobal" class="search-input" type="search" placeholder="Buscar cliente, turno, pago…" autocomplete="off">
       <div class="search-results" id="buscarResultados"></div>
     </div>
+    <button class="navToggle" id="navToggle" type="button" aria-label="Menú">☰</button>
     <nav class="tabs">
       <a href="#" class="navlink" id="navNumeros">Resumen</a>
       <a href="#" class="navlink" id="navMovimientos">Movimientos</a>
@@ -287,6 +318,8 @@ table tbody tr:hover td{background:var(--surface-2)}
     <button class="btn ghost" id="tEliminar" type="button" style="display:none;margin-top:8px;width:100%;color:var(--warn);border-color:rgba(180,83,9,.4)">Eliminar turno</button>
   </div>
 </div>
+
+<button class="fab-mobile" id="fabTurno" type="button" aria-label="Nuevo turno">+</button>
 
 <script>
 const SUPABASE_URL  = '%%SUPABASE_URL%%';
@@ -486,6 +519,11 @@ function opcionServicio(s) {
   return `<option value="${s.id}">${s.nombre} — Auto ${fa != null ? money(fa) : '—'} · Camioneta ${fc != null ? money(fc) : '—'}</option>`;
 }
 
+function waLink(telefono) {
+  const digitos = (telefono || '').replace(/\D/g, '');
+  return digitos.length >= 8 ? `<a href="https://wa.me/${digitos}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="tel-link" title="WhatsApp">💬</a>` : '';
+}
+
 // Matchea según lo más completo que haya: teléfono completo > últimos 4 > nombre.
 function datosCliente(telefono, nombre) {
   const tel = (telefono || '').trim();
@@ -548,11 +586,12 @@ async function cargarMes() {
     }).join('');
     const mas = restantes > 0 ? `<div class="mas">+${restantes} más</div>` : '';
     const total = deEseDia.length ? `<div class="total-dia">${money(totalDia)}</div>` : '';
+    const badge = deEseDia.length ? `<div class="dia-badge">${deEseDia.length}</div>` : '';
 
     html += `
       <div class="dia ${clase}" onclick="seleccionarDia('${key}')">
         <div class="num${key === hoyKey ? ' hoy' : ''}">${d}</div>
-        ${lineas}${mas}${total}
+        ${lineas}${mas}${total}${badge}
       </div>`;
   }
   $('grid').innerHTML = html;
@@ -587,6 +626,7 @@ function renderDiaPanel() {
           <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
           <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''} · ${quien}</div>
         </div>
+        ${t.crm_leads ? waLink(t.crm_leads.telefono) : ''}
         <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
         ${columna('Acordado', money(acordado))}
         ${columna('Señado', money(pagado))}
@@ -686,6 +726,7 @@ function actualizarPrecio() {
   setMonto($('tPrecio'), precio != null ? precioFinal(precio, serv.descuento_pct) : '');
 }
 $('btnTurno').addEventListener('click', () => abrirTurno());
+if ($('fabTurno')) $('fabTurno').addEventListener('click', () => abrirTurno());
 $('tCancelar').addEventListener('click', () => $('overlayTurno').classList.remove('open'));
 $('tServicio').addEventListener('change', () => { if (!editandoId) actualizarPrecio(); });
 $('tVehiculo').addEventListener('change', () => { if (!editandoId) actualizarPrecio(); });
@@ -774,6 +815,25 @@ function cambiarMes(delta) {
 }
 $('mesAnterior').addEventListener('click', () => cambiarMes(-1));
 $('mesSiguiente').addEventListener('click', () => cambiarMes(1));
+// swipe horizontal: cambia de mes como las flechitas, para no tener que
+// apuntarles con el dedo en el celu.
+(function () {
+  var mainEl = document.querySelector('main');
+  if (!mainEl) return;
+  var touchX = null;
+  mainEl.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    touchX = e.touches[0].clientX;
+  }, { passive: true });
+  mainEl.addEventListener('touchend', function (e) {
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (Math.abs(dx) < 60) return;
+    if (dx < 0) $('mesSiguiente').click(); else $('mesAnterior').click();
+  }, { passive: true });
+})();
+
 $('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.setDate(1); diaSeleccionado = null; $('diaPanel').style.display = 'none'; cargarMes(); });
 
 (async () => {
@@ -782,7 +842,7 @@ $('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.s
     document.getElementById('navConfiguracion').href = `/configuracion.html?client=${clientId}`;
     await aplicarPermisosNav();
     if (bloquearSiSinAcceso('calendario')) return;
-    if (!esAdmin && !puedeAccionar('calendario')) $('btnTurno').style.display = 'none';
+    if (!esAdmin && !puedeAccionar('calendario')) { $('btnTurno').style.display = 'none'; $('fabTurno').style.display = 'none'; }
     await cargarMes();
     const turnoParam = new URLSearchParams(location.search).get('turno');
     if (turnoParam) {
@@ -876,6 +936,9 @@ $('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.s
     document.documentElement.setAttribute('data-theme', on ? 'dark' : 'light');
   };
   window.nucleoAlternarSonido = function (on) { localStorage.setItem('sonido_activo', on ? '1' : '0'); };
+
+  var navToggle = document.getElementById('navToggle');
+  if (navToggle) navToggle.addEventListener('click', function () { document.querySelector('nav.tabs').classList.toggle('open'); });
 
   var chkOscuro = document.getElementById('chkOscuro');
   if (chkOscuro) {
