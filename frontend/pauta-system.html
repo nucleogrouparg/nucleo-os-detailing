@@ -198,13 +198,6 @@ table tbody tr:hover td{background:var(--surface-2)}
       <a href="/usuarios-system.html" class="navlink">Usuarios y accesos</a>
     </nav>
     <div class="statusbar">
-      <button class="btn chip active" id="rango7" type="button">Últ. 7 días</button>
-      <button class="btn chip" id="rango15" type="button">Últ. 15 días</button>
-      <button class="btn chip" id="rango30" type="button">Últ. 30 días</button>
-      <input type="date" id="rangoDesde">
-      <span style="color:var(--muted);font-size:12px">a</span>
-      <input type="date" id="rangoHasta">
-      <button class="btn chip" id="rangoCustomBtn" type="button">Aplicar</button>
       <span style="font-size:10px;color:var(--off)" id="whoami">admin · Núcleo</span>
       <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
     </div>
@@ -214,6 +207,16 @@ table tbody tr:hover td{background:var(--surface-2)}
     <div>
       <h2 class="section-title">Pauta</h2>
       <p style="color:var(--muted);font-size:13px;margin-top:4px">El rendimiento de pauta de todos los clientes, y qué está roto o sin configurar.</p>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="btn chip active" id="rango7" type="button">Últ. 7 días</button>
+      <button class="btn chip" id="rango15" type="button">Últ. 15 días</button>
+      <button class="btn chip" id="rango30" type="button">Últ. 30 días</button>
+      <input type="date" id="rangoDesde">
+      <span style="color:var(--muted);font-size:12px">a</span>
+      <input type="date" id="rangoHasta">
+      <button class="btn chip" id="rangoCustomBtn" type="button">Aplicar</button>
     </div>
 
     <div class="demo-banner" id="banner">Los clientes con Meta conectado muestran una plantilla con datos de ejemplo — todavía no hay ninguna cuenta de Meta real conectada. Lo de "sin configurar" sí es real.</div>

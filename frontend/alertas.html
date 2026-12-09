@@ -84,6 +84,8 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 .alerta{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;align-items:flex-start;gap:12px;color:var(--fg);text-decoration:none}
 .alerta:hover{border-color:var(--muted)}
 .alerta .msg{color:var(--fg)}
+.tel-link{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--surface-2);text-decoration:none;font-size:14px;flex:none}
+.tel-link:hover{background:var(--good);filter:brightness(1.1)}
 .alerta .msg strong{color:var(--fg)}
 .skeleton{opacity:.5}
 
@@ -292,16 +294,24 @@ function renderFiltros(alertas) {
   });
 }
 
+function waLink(telefono) {
+  const digitos = (telefono || '').replace(/\D/g, '');
+  return digitos.length >= 8 ? `<a href="https://wa.me/${digitos}" target="_blank" rel="noopener" class="tel-link" title="WhatsApp">💬</a>` : '';
+}
+
 function filaAlerta(a) {
   return `
-    <a href="${a.href}" class="alerta">
-      <span class="pill ${a.severidad}"><i></i>${a.severidad === 'bad' ? 'Grave' : 'Atención'}</span>
-      <div style="flex:1;min-width:0">
-        <div class="msg" style="font-size:13px">${a.mensaje}</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:2px">${TIPO_ICONO[a.tipo] || ''} ${new Date(a.fecha).toLocaleDateString('es-AR')}</div>
-      </div>
-      <span style="color:var(--muted);font-size:13px">Ver →</span>
-    </a>`;
+    <div class="alerta" style="padding:0">
+      <a href="${a.href}" style="flex:1;min-width:0;display:flex;align-items:flex-start;gap:12px;color:inherit;text-decoration:none;padding:14px 16px">
+        <span class="pill ${a.severidad}"><i></i>${a.severidad === 'bad' ? 'Grave' : 'Atención'}</span>
+        <div style="flex:1;min-width:0">
+          <div class="msg" style="font-size:13px">${a.mensaje}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${TIPO_ICONO[a.tipo] || ''} ${new Date(a.fecha).toLocaleDateString('es-AR')}</div>
+        </div>
+        <span style="color:var(--muted);font-size:13px">Ver →</span>
+      </a>
+      ${a.telefono ? `<span style="padding:14px 16px 14px 0;display:flex;align-items:center">${waLink(a.telefono)}</span>` : ''}
+    </div>`;
 }
 
 function renderAlertas(alertas) {

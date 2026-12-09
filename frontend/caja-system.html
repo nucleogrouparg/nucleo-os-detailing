@@ -586,6 +586,25 @@ $('gGuardar').addEventListener('click', async () => {
 
 $('mesAnterior').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() - 1); cargarMes(); cargarCajaNucleo(); });
 $('mesSiguiente').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() + 1); cargarMes(); cargarCajaNucleo(); });
+// swipe horizontal: cambia de mes como las flechitas, para no tener que
+// apuntarles con el dedo en el celu.
+(function () {
+  var mainEl = document.querySelector('main');
+  if (!mainEl) return;
+  var touchX = null;
+  mainEl.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) return;
+    touchX = e.touches[0].clientX;
+  }, { passive: true });
+  mainEl.addEventListener('touchend', function (e) {
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (Math.abs(dx) < 60) return;
+    if (dx < 0) $('mesSiguiente').click(); else $('mesAnterior').click();
+  }, { passive: true });
+})();
+
 $('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.setDate(1); cargarMes(); cargarCajaNucleo(); });
 
 cargarMes().then(cargarCajaNucleo);

@@ -44,6 +44,7 @@ nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
 .search-results .empty{font-size:12px;color:var(--muted);padding:8px}
 .row{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .row:first-of-type{border-top:none}
+.row-lbl{display:none;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:2px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
 .pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
 .pill.good{color:var(--good);background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.3)}
@@ -76,6 +77,7 @@ main{padding:26px 28px;display:flex;flex-direction:column;gap:26px;position:rela
 .btn.small{padding:7px 14px;font-size:10px}
 .btn-mini{background:none;border:none;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0}
 .logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+.fab-mobile{display:none}
 
 label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
 input,select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
@@ -165,9 +167,12 @@ table tbody tr:hover td{background:var(--surface-2)}
   input,select,textarea{font-size:16px}
   .row,.row-card,.alerta{flex-direction:column;align-items:flex-start;gap:6px}
   .row *,.row-card *,.alerta *{text-align:left!important}
+  .header-row{display:none}
+  .row-lbl{display:block!important}
   .search-wrap{width:100%}
   .search-input{width:100%}
   .search-results{width:100%;max-width:calc(100vw - 32px)}
+  .fab-mobile{display:flex;align-items:center;justify-content:center;position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;font-size:28px;line-height:1;border:none;box-shadow:0 8px 20px rgba(0,0,0,.25);cursor:pointer;z-index:40}
 }
 </style>
 </style>
@@ -326,6 +331,8 @@ table tbody tr:hover td{background:var(--surface-2)}
     </div>
   </div>
 </div>
+
+<button class="fab-mobile" id="fabCobro" type="button" aria-label="Nuevo cobro">+</button>
 
 <script>
 const SUPABASE_URL  = '%%SUPABASE_URL%%';
@@ -583,14 +590,14 @@ function renderAnalisisSemanal(movimientosMes, turnosMes, primero, ultimo) {
   const filaHTML = (label, ingresos, gastos, neta, turnos, bold) => `
     <div class="row" style="${bold ? 'font-weight:700' : ''}">
       <div style="width:90px${bold ? ';font-weight:700' : ''}">${label}</div>
-      <div style="${col}">${money(ingresos)}</div>
-      <div style="${col}">${money(gastos)}</div>
-      <div style="${col};color:${neta >= 0 ? 'var(--good)' : 'var(--warn)'}">${money(neta)}</div>
-      <div style="width:60px;text-align:right">${turnos}</div>
+      <div style="${col}"><div class="row-lbl">Facturación</div>${money(ingresos)}</div>
+      <div style="${col}"><div class="row-lbl">Gastos</div>${money(gastos)}</div>
+      <div style="${col};color:${neta >= 0 ? 'var(--good)' : 'var(--warn)'}"><div class="row-lbl">Ganancia neta</div>${money(neta)}</div>
+      <div style="width:60px;text-align:right"><div class="row-lbl">Turnos</div>${turnos}</div>
     </div>`;
 
   const header = `
-    <div class="row" style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700">
+    <div class="row header-row" style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700">
       <div style="width:90px">Semana</div>
       <div style="${col}">Facturación</div>
       <div style="${col}">Gastos</div>
@@ -749,6 +756,7 @@ function abrirMov(tipo) {
   $('overlayMov').classList.add('open');
 }
 $('btnCobro').addEventListener('click', () => abrirMov('ingreso'));
+if ($('fabCobro')) $('fabCobro').addEventListener('click', () => abrirMov('ingreso'));
 $('btnGasto').addEventListener('click', () => abrirMov('gasto'));
 
 function renderCategoriaGastoMenu() {

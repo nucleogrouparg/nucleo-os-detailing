@@ -61,6 +61,7 @@ async function alertasDeCliente(clientId) {
         mensaje: `Turno del ${s.fecha_hora.slice(0, 10)} (${quien}${t.client_services ? ` · ${t.client_services.nombre}` : ''}) quedó con $${Number(s.saldo).toLocaleString('es-AR')} sin cobrar`,
         fecha: s.fecha_hora,
         href: `/turnos.html?client=${clientId}`,
+        telefono: t.crm_leads ? t.crm_leads.telefono : null,
       });
     });
   }
@@ -71,6 +72,7 @@ async function alertasDeCliente(clientId) {
     mensaje: `Falta el nombre del cliente (tel. ${l.telefono})`,
     fecha: l.created_at,
     href: `/clientes.html?client=${clientId}`,
+    telefono: l.telefono,
   }));
 
   const ultimaCarga = ultimoTurno[0] && ultimoTurno[0].created_at;
