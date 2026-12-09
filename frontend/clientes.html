@@ -32,6 +32,16 @@ nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
 .month-switch{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 8px}
 .icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
 .icon-btn:hover{background:var(--surface-2)}
+.search-wrap{position:relative}
+.search-input{width:200px;border-radius:999px;padding:7px 14px;font-size:12px}
+.search-results{position:absolute;top:calc(100% + 6px);left:0;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:8px;z-index:30;display:none}
+.search-results.open{display:block}
+.search-results .grp{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:6px 8px 2px}
+.search-results a.item{display:block;padding:7px 8px;border-radius:7px;color:var(--fg);text-decoration:none}
+.search-results a.item:hover{background:var(--surface-2)}
+.search-results a.item b{display:block;font-size:12px;font-weight:600}
+.search-results a.item span{font-size:11px;color:var(--muted)}
+.search-results .empty{font-size:12px;color:var(--muted);padding:8px}
 
 main{padding:26px 28px;display:flex;flex-direction:column;gap:20px;position:relative;z-index:1}
 .section-title{font-size:13px;display:flex;align-items:center;gap:6px}
@@ -114,6 +124,10 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       <span class="navlink disabled">Landing</span>
     </nav>
     <div class="statusbar">
+      <div class="search-wrap">
+        <input id="buscarGlobal" class="search-input" type="search" placeholder="Buscar cliente, turno, pago…" autocomplete="off">
+        <div class="search-results" id="buscarResultados"></div>
+      </div>
       <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
       <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
     </div>
@@ -185,6 +199,46 @@ async function sb(path) {
   if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
   return res.json();
 }
+
+// ---- buscador global ----
+let buscarTimeout = null;
+function renderResultadosBusqueda(data) {
+  const grupos = [];
+  if (data.clientes && data.clientes.length) {
+    grupos.push(`<div class="grp">Clientes</div>` + data.clientes.map((c) =>
+      `<a class="item" href="/clientes.html?client=${clientId}"><b>${c.nombre || 'Sin nombre'}</b><span>${c.telefono || ''}</span></a>`).join(''));
+  }
+  if (data.turnos && data.turnos.length) {
+    grupos.push(`<div class="grp">Turnos</div>` + data.turnos.map((t) =>
+      `<a class="item" href="/turnos.html?client=${clientId}"><b>${t.servicio || 'Turno'}${t.monto ? ' · $' + Number(t.monto).toLocaleString('es-AR') : ''}</b><span>${[t.cliente, t.fecha ? new Date(t.fecha).toLocaleDateString('es-AR') : null].filter(Boolean).join(' · ')}</span></a>`).join(''));
+  }
+  if (data.movimientos && data.movimientos.length) {
+    grupos.push(`<div class="grp">Movimientos</div>` + data.movimientos.map((m) =>
+      `<a class="item" href="/caja.html?client=${clientId}"><b>${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'} · $${Number(m.monto).toLocaleString('es-AR')}</b><span>${[m.categoria, m.cliente].filter(Boolean).join(' · ')}</span></a>`).join(''));
+  }
+  const el = document.getElementById('buscarResultados');
+  el.innerHTML = grupos.length ? grupos.join('') : `<div class="empty">Sin resultados.</div>`;
+  el.classList.add('open');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('buscarGlobal');
+  if (!input) return;
+  input.addEventListener('input', () => {
+    clearTimeout(buscarTimeout);
+    const q = input.value.trim();
+    if (q.length < 2) { document.getElementById('buscarResultados').classList.remove('open'); return; }
+    buscarTimeout = setTimeout(async () => {
+      if (!clientId) return;
+      try {
+        const res = await fetch(`/api/buscar?clientId=${clientId}&q=${encodeURIComponent(q)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+        renderResultadosBusqueda(await res.json());
+      } catch (e) {}
+    }, 250);
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) document.getElementById('buscarResultados').classList.remove('open');
+  });
+});
 async function sbWrite(path, method, body, extraHeaders) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     method,
