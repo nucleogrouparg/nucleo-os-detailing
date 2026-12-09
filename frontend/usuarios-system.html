@@ -129,6 +129,20 @@ a{color:var(--accent)}
   </main>
 </div>
 
+<div class="overlay" id="overlayInvitar">
+  <div class="modal">
+    <h3>Invitar usuario</h3>
+    <div class="field"><label>Email</label><input id="invEmail" type="email" placeholder="nombre@mail.com" autocomplete="off"></div>
+    <div class="field"><label>Nombre completo (opcional)</label><input id="invNombre" autocomplete="off"></div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Le llega un mail de Supabase para confirmar la cuenta y crear su propia contraseña.</p>
+    <div class="err" id="invErr"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn primary" id="invGuardar" type="button" style="flex:1">Invitar</button>
+      <button class="btn ghost" id="invCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const SUPABASE_URL  = '%%SUPABASE_URL%%';
 const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
@@ -155,6 +169,16 @@ async function sb(path) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
   if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
   return res.json();
+}
+async function api(path, opts = {}) {
+  const res = await fetch(`/api/${path}`, {
+    method: opts.method || 'GET',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
 }
 async function sbWrite(path, method, body) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -213,10 +237,13 @@ function bloqueNucleo() {
     <div>
       <div class="section-head">
         <h3 style="font-size:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600">Núcleo · Sistema</h3>
-        <select data-agregar-admin style="min-width:220px;width:auto">
-          <option value="">+ Usuario…</option>
-          ${candidatos.map((p) => `<option value="${p.id}">${p.full_name || p.email}</option>`).join('')}
-        </select>
+        <div style="display:flex;gap:8px">
+          <select data-agregar-admin style="min-width:200px;width:auto">
+            <option value="">+ Usuario ya creado…</option>
+            ${candidatos.map((p) => `<option value="${p.id}">${p.full_name || p.email}</option>`).join('')}
+          </select>
+          <button type="button" class="btn ghost small" onclick='abrirInvitar({"tipo":"admin"})'>+ Invitar por mail</button>
+        </div>
       </div>
       <div class="card">
         ${filaHeader()}
@@ -241,10 +268,13 @@ function bloqueCliente(cliente) {
     <div>
       <div class="section-head">
         <h3 style="font-size:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600">${cliente.nombre} · Cliente</h3>
-        <select data-agregar-cliente="${cliente.id}" style="min-width:220px;width:auto">
-          <option value="">+ Usuario…</option>
-          ${candidatos.map((p) => `<option value="${p.id}">${p.full_name || p.email}</option>`).join('')}
-        </select>
+        <div style="display:flex;gap:8px">
+          <select data-agregar-cliente="${cliente.id}" style="min-width:200px;width:auto">
+            <option value="">+ Usuario ya creado…</option>
+            ${candidatos.map((p) => `<option value="${p.id}">${p.full_name || p.email}</option>`).join('')}
+          </select>
+          <button type="button" class="btn ghost small" onclick='abrirInvitar({"tipo":"cliente","clientId":"${cliente.id}"})'>+ Invitar por mail</button>
+        </div>
       </div>
       <div class="card">
         ${filaHeader()}
@@ -389,6 +419,34 @@ async function cargarTodo() {
     $('secciones').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
   }
 }
+
+let destinoInvitar = null;
+window.abrirInvitar = (destino) => {
+  destinoInvitar = destino;
+  $('invEmail').value = '';
+  $('invNombre').value = '';
+  $('invErr').textContent = '';
+  $('overlayInvitar').classList.add('open');
+};
+$('invCancelar').addEventListener('click', () => $('overlayInvitar').classList.remove('open'));
+
+$('invGuardar').addEventListener('click', async () => {
+  const email = $('invEmail').value.trim();
+  if (!email) { $('invErr').textContent = 'Poné un email.'; return; }
+  $('invErr').textContent = '';
+  try {
+    const { userId } = await api('invitar-usuario', { method: 'POST', body: { email, fullName: $('invNombre').value.trim() } });
+    if (destinoInvitar.tipo === 'admin') {
+      await sbWrite(`profiles?id=eq.${userId}`, 'PATCH', { role: 'admin' });
+    } else {
+      await sbWrite('user_clients', 'POST', { user_id: userId, client_id: destinoInvitar.clientId });
+    }
+    $('overlayInvitar').classList.remove('open');
+    await cargarTodo();
+  } catch (err) {
+    $('invErr').textContent = err.message;
+  }
+});
 
 cargarTodo();
 </script>
