@@ -136,6 +136,14 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       <button class="btn-mini" id="editarCostosFijos" type="button" style="margin-top:8px">Editar costos fijos mensuales</button>
     </div>
 
+    <div class="card">
+      <div class="section-head">
+        <h3 style="font-size:13px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600">Análisis semanal</h3>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 4px">Facturación, gastos y turnos divididos por semana, para ver si la ganancia se sostiene o viene de una sola semana.</p>
+      <div id="analisisSemanal"></div>
+    </div>
+
     <div>
       <div class="section-head">
         <h2 class="section-title">Ingresos</h2>
@@ -329,11 +337,69 @@ async function resolverCliente() {
 
 async function sumasDelMes(primero, ultimo) {
   const movimientos = await sb(
-    `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=tipo,monto,categoria`
+    `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=tipo,monto,categoria,fecha`
   );
   const ingresos = movimientos.filter((m) => m.tipo === 'ingreso').reduce((a, m) => a + Number(m.monto), 0);
   const gastos = movimientos.filter((m) => m.tipo === 'gasto').reduce((a, m) => a + Number(m.monto), 0);
   return { movimientos, ingresos, gastos };
+}
+
+async function turnosDelMes(primero, ultimo) {
+  const diaSiguiente = new Date(ultimo.getFullYear(), ultimo.getMonth(), ultimo.getDate() + 1);
+  return sb(
+    `turnos?client_id=eq.${clientId}&fecha_hora=gte.${fmtISO(primero)}&fecha_hora=lt.${fmtISO(diaSiguiente)}&select=fecha_hora`
+  );
+}
+
+function semanasDelMes(ultimo) {
+  const totalDias = ultimo.getDate();
+  const semanas = [];
+  for (let dia = 1; dia <= totalDias; dia += 7) {
+    semanas.push({ desde: dia, hasta: Math.min(dia + 6, totalDias) });
+  }
+  return semanas;
+}
+
+function renderAnalisisSemanal(movimientosMes, turnosMes, primero, ultimo) {
+  const semanas = semanasDelMes(ultimo);
+  const filas = semanas.map(({ desde, hasta }) => {
+    const ingresos = movimientosMes
+      .filter((m) => m.tipo === 'ingreso' && Number(m.fecha.slice(8, 10)) >= desde && Number(m.fecha.slice(8, 10)) <= hasta)
+      .reduce((a, m) => a + Number(m.monto), 0);
+    const gastos = movimientosMes
+      .filter((m) => m.tipo === 'gasto' && Number(m.fecha.slice(8, 10)) >= desde && Number(m.fecha.slice(8, 10)) <= hasta)
+      .reduce((a, m) => a + Number(m.monto), 0);
+    const turnos = turnosMes.filter((t) => {
+      const dia = new Date(t.fecha_hora).getDate();
+      return dia >= desde && dia <= hasta;
+    }).length;
+    return { desde, hasta, ingresos, gastos, neta: ingresos - gastos, turnos };
+  });
+  const totales = filas.reduce((a, f) => ({
+    ingresos: a.ingresos + f.ingresos, gastos: a.gastos + f.gastos, neta: a.neta + f.neta, turnos: a.turnos + f.turnos,
+  }), { ingresos: 0, gastos: 0, neta: 0, turnos: 0 });
+
+  const col = 'flex:1;min-width:90px;text-align:right';
+  const filaHTML = (label, ingresos, gastos, neta, turnos, bold) => `
+    <div class="row" style="${bold ? 'font-weight:700' : ''}">
+      <div style="width:90px${bold ? ';font-weight:700' : ''}">${label}</div>
+      <div style="${col}">${money(ingresos)}</div>
+      <div style="${col}">${money(gastos)}</div>
+      <div style="${col};color:${neta >= 0 ? 'var(--good)' : 'var(--warn)'}">${money(neta)}</div>
+      <div style="width:60px;text-align:right">${turnos}</div>
+    </div>`;
+
+  const header = `
+    <div class="row" style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700">
+      <div style="width:90px">Semana</div>
+      <div style="${col}">Facturación</div>
+      <div style="${col}">Gastos</div>
+      <div style="${col}">Ganancia neta</div>
+      <div style="width:60px;text-align:right">Turnos</div>
+    </div>`;
+  const cuerpo = filas.map((f) => filaHTML(`${f.desde}–${f.hasta}`, f.ingresos, f.gastos, f.neta, f.turnos, false)).join('');
+  const total = filaHTML('Total', totales.ingresos, totales.gastos, totales.neta, totales.turnos, true);
+  $('analisisSemanal').innerHTML = header + cuerpo + total;
 }
 
 function pctDelta(actual, anterior) {
@@ -359,10 +425,12 @@ async function cargarMes() {
   rangoActual = { primero, ultimo };
   $('mesLabel').textContent = `${MESES[mes]} ${anio}`;
 
-  const [actual, anterior] = await Promise.all([
+  const [actual, anterior, turnosMes] = await Promise.all([
     sumasDelMes(primero, ultimo),
     sumasDelMes(primeroAnt, ultimoAnt),
+    turnosDelMes(primero, ultimo),
   ]);
+  renderAnalisisSemanal(actual.movimientos, turnosMes, primero, ultimo);
 
   const resultado = actual.ingresos - actual.gastos;
   const margen = actual.ingresos > 0 ? Math.round((resultado / actual.ingresos) * 100) : 0;

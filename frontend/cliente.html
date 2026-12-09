@@ -122,6 +122,11 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
     <div id="kpis" class="kpi-row"></div>
 
     <div class="card">
+      <h3>Turnos tomados por semana</h3>
+      <div id="turnosPorSemana"></div>
+    </div>
+
+    <div class="card">
       <h3>Ingresos vs. gastos · últimos 6 meses</h3>
       <div id="seisMeses"></div>
     </div>
@@ -256,6 +261,24 @@ function barrasVerticales(labels, series, colors, alturaPx = 140) {
     </div>`;
 }
 
+function semanasDelMes(ultimo) {
+  const totalDias = ultimo.getDate();
+  const semanas = [];
+  for (let dia = 1; dia <= totalDias; dia += 7) semanas.push({ desde: dia, hasta: Math.min(dia + 6, totalDias) });
+  return semanas;
+}
+function renderTurnosPorSemana(turnosMes, ultimo) {
+  const filas = semanasDelMes(ultimo).map(({ desde, hasta }) => ({
+    label: `${desde}–${hasta}`,
+    turnos: turnosMes.filter((t) => { const d = new Date(t.fecha_hora).getDate(); return d >= desde && d <= hasta; }).length,
+  }));
+  filas.push({ label: 'Total del mes', turnos: filas.reduce((a, f) => a + f.turnos, 0), bold: true });
+  return filas.map((f, i) => `
+    <div style="display:flex;justify-content:space-between;padding:7px 0;${i === 0 ? '' : 'border-top:1px solid var(--line);'}font-size:13px${f.bold ? ';font-weight:700' : ''}">
+      <span>${f.label}</span><span style="font-family:'Oswald',sans-serif">${f.turnos}</span>
+    </div>`).join('');
+}
+
 async function cargarMes() {
   const anio = mesActual.getFullYear(), mes = mesActual.getMonth();
   const primero = new Date(anio, mes, 1);
@@ -271,6 +294,7 @@ async function cargarMes() {
     `turnos?client_id=eq.${clientId}&fecha_hora=gte.${fmtISO(primero)}&fecha_hora=lte.${fmtISO(ultimo)}T23:59:59&select=id,fecha_hora,precio_acordado,vehiculo,crm_lead_id,client_services(nombre)&order=fecha_hora.asc`
   );
   $('subtitulo').textContent = `${turnos.length} turno(s) este mes`;
+  $('turnosPorSemana').innerHTML = renderTurnosPorSemana(turnos, ultimo);
 
   // Cuánto se cobró de cada turno (sin importar en qué mes se registró el pago).
   const idsTurnos = turnos.map((t) => t.id);

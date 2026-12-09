@@ -121,6 +121,8 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 
     <div id="kpis" class="kpi-row"></div>
 
+    <div id="filtrosCategoria" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+
     <div id="alertasList" style="display:flex;flex-direction:column;gap:10px">
       <div class="card skeleton"><div style="font-size:13px;color:var(--muted)">Cargando alertas…</div></div>
     </div>
@@ -198,7 +200,18 @@ const TIPO_ICONO = {
   movimiento_sin_vincular: '💸',
   saldo_turno_pasado: '⏰',
   cliente_inactivo: '📉',
+  cliente_incompleto: '📋',
 };
+const TIPO_LABEL = {
+  turno_sin_vincular: 'Turno sin vincular',
+  movimiento_sin_vincular: 'Pago sin vincular',
+  saldo_turno_pasado: 'Turno pasado sin cobrar',
+  cliente_inactivo: 'Cliente inactivo',
+  cliente_incompleto: 'Cliente incompleto',
+};
+
+let alertasCache = [];
+let filtroActivo = 'todas';
 
 function renderKpis(alertas) {
   const graves = alertas.filter((a) => a.severidad === 'bad').length;
@@ -208,14 +221,29 @@ function renderKpis(alertas) {
   `;
 }
 
+function renderFiltros(alertas) {
+  const tipos = [...new Set(alertas.map((a) => a.tipo))];
+  const chip = (valor, label, activo) => `
+    <button class="btn ${activo ? 'primary' : 'ghost'} small" type="button" data-filtro="${valor}">${label}</button>`;
+  $('filtrosCategoria').innerHTML = chip('todas', 'Todas', filtroActivo === 'todas')
+    + tipos.map((t) => chip(t, TIPO_LABEL[t] || t, filtroActivo === t)).join('');
+  $('filtrosCategoria').querySelectorAll('[data-filtro]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      filtroActivo = btn.dataset.filtro;
+      renderFiltros(alertasCache);
+      renderAlertas(alertasCache.filter((a) => filtroActivo === 'todas' || a.tipo === filtroActivo));
+    });
+  });
+}
+
 function renderAlertas(alertas) {
   if (!alertas.length) {
-    $('alertasList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--muted)">Sin alertas: todo vinculado y cobrado.</div></div>`;
+    $('alertasList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--muted)">Sin alertas en esta categoría.</div></div>`;
     return;
   }
   $('alertasList').innerHTML = alertas.map((a) => `
     <a href="${a.href}" class="alerta">
-      <span class="pill ${a.severidad}"><i></i>${a.severidad === 'bad' ? 'Grave' : 'Atención'}</span>
+      <span class="pill ${a.severidad}"><i></i>${TIPO_LABEL[a.tipo] || a.tipo}</span>
       <div style="flex:1;min-width:0">
         <div style="font-size:13px">${a.mensaje}</div>
         <div style="font-size:11px;color:var(--muted);margin-top:2px">${TIPO_ICONO[a.tipo] || ''} ${new Date(a.fecha).toLocaleDateString('es-AR')}</div>
@@ -228,9 +256,10 @@ function renderAlertas(alertas) {
 (async () => {
   try {
     await resolverCliente();
-    const alertas = await api(`alertas?clientId=${clientId}`);
-    renderKpis(alertas);
-    renderAlertas(alertas);
+    alertasCache = await api(`alertas?clientId=${clientId}`);
+    renderKpis(alertasCache);
+    renderFiltros(alertasCache);
+    renderAlertas(alertasCache);
   } catch (err) {
     $('alertasList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div></div>`;
   }
