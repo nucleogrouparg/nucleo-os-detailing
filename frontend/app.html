@@ -170,8 +170,11 @@ table tbody tr:hover td{background:var(--surface-2)}
 
   <main>
     <div class="section-head">
-      <h2 class="section-title">Clientes</h2>
-      <p style="color:var(--muted);font-size:13px;margin:0">Cada cliente ve solo su panel. Vos los ves todos.</p>
+      <div>
+        <h2 class="section-title">Clientes</h2>
+        <p style="color:var(--muted);font-size:13px;margin:0">Cada cliente ve solo su panel. Vos los ves todos.</p>
+      </div>
+      <button class="btn primary small" id="btnNuevoCliente" type="button">+ Agregar cliente</button>
     </div>
 
     <div id="kpis" class="kpi-row"></div>
@@ -180,6 +183,82 @@ table tbody tr:hover td{background:var(--surface-2)}
       <div class="card skeleton"><div style="font-size:13px;color:var(--muted)">Cargando clientes…</div></div>
     </div>
   </main>
+</div>
+
+<!-- modal: alta / edición de cliente -->
+<div class="overlay" id="overlayCliente">
+  <div class="modal" style="max-width:560px">
+    <h3 id="tituloModalCliente">Agregar cliente</h3>
+
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:14px 0 8px">Negocio</div>
+    <div class="field"><label>Nombre *</label><input id="cNombre" placeholder="Ej: RDETAIL"></div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1"><label>Zona</label><input id="cZona" placeholder="Ej: Zona Norte"></div>
+      <div class="field" style="flex:1"><label>Cupo simultáneo</label><input id="cCupo" inputmode="numeric" placeholder="Ej: 3"></div>
+    </div>
+    <div class="field"><label>Dirección</label><input id="cDireccion"></div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1"><label>Teléfono / WhatsApp de contacto</label><input id="cTelefono"></div>
+      <div class="field" style="flex:1"><label>Persona de contacto</label><input id="cPersonaContacto"></div>
+    </div>
+    <div class="field"><label>Horario de atención</label><input id="cHorario" placeholder="Ej: Lun a Sáb 9 a 18"></div>
+    <div class="field"><label>Logo (link a una imagen ya alojada)</label><input id="cLogoUrl" placeholder="https://..."></div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1"><label>Color primario</label><input id="cColorPrimario" type="color" style="height:38px;padding:4px"></div>
+      <div class="field" style="flex:1"><label>Color secundario</label><input id="cColorSecundario" type="color" style="height:38px;padding:4px"></div>
+    </div>
+
+    <div id="bloqueAltaServicio">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:14px 0 8px">Primer servicio</div>
+      <div class="field"><label>Nombre *</label><input id="cServNombre" placeholder="Ej: Lavado completo"></div>
+      <div style="display:flex;gap:10px">
+        <div class="field" style="flex:1"><label>Precio auto</label><input id="cServPrecioAuto" inputmode="numeric" placeholder="$0"></div>
+        <div class="field" style="flex:1"><label>Precio camioneta</label><input id="cServPrecioCamioneta" inputmode="numeric" placeholder="$0"></div>
+        <div class="field" style="flex:1"><label>Duración (min)</label><input id="cServDuracion" inputmode="numeric" placeholder="60"></div>
+      </div>
+    </div>
+
+    <div id="bloqueAltaDueno">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:14px 0 8px">Dueño</div>
+      <div class="field"><label>Email *</label><input id="cDuenoEmail" placeholder="dueño@ejemplo.com"></div>
+    </div>
+
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:14px 0 8px">Meta Ads</div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:1"><label>ID cuenta publicitaria</label><input id="cMetaAdAccount"></div>
+      <div class="field" style="flex:1"><label>ID de página</label><input id="cMetaPageId"></div>
+    </div>
+    <div class="field">
+      <label>Trámite de socio (Business Manager)</label>
+      <select id="cMetaSocioEstado">
+        <option value="">Sin iniciar</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="aprobado">Aprobado</option>
+      </select>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;margin:14px 0 4px">
+      <input type="checkbox" id="cAnthropic" style="width:auto">
+      <label style="margin:0" for="cAnthropic">Ya creé el perfil de Anthropic separado para este cliente</label>
+    </div>
+
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:14px 0 8px">Accesos internos</div>
+    <p style="font-size:11px;color:var(--muted);margin:0 0 10px">Las contraseñas se guardan cifradas. Si dejás el campo vacío al editar, se mantiene la que ya había.</p>
+    <div id="bloqueCredenciales"></div>
+    <script id="tplCredencial" type="text/plain">
+      <div style="display:flex;gap:10px;align-items:flex-end;margin-bottom:10px">
+        <div class="field" style="flex:1;margin-bottom:0"><label>__LABEL__ · usuario</label><input id="__ID__Usuario" placeholder="usuario o email"></div>
+        <div class="field" style="flex:1;margin-bottom:0"><label>__LABEL__ · contraseña</label><input id="__ID__Password" type="password" placeholder="__PLACEHOLDER__"></div>
+        <button class="btn ghost small" type="button" id="__ID__Ver" style="margin-bottom:0">Ver</button>
+      </div>
+    </script>
+
+    <div class="err" id="cErr"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn primary" id="cGuardar" type="button" style="flex:1">Guardar</button>
+      <button class="btn ghost" id="cCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -205,9 +284,11 @@ $('logoutBtn').addEventListener('click', async () => {
   window.location.href = '/index.html';
 });
 
-async function api(path) {
+async function api(path, opts = {}) {
   const res = await fetch(`/api/${path}`, {
-    headers: { Authorization: `Bearer ${session.access_token}` },
+    method: opts.method || 'GET',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   if (res.status === 401) {
     localStorage.removeItem('sb_session');
@@ -217,6 +298,21 @@ async function api(path) {
   }
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+async function sbWrite(path, method, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_ANON,
+      Authorization: `Bearer ${session.access_token}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error((data && (data.message || data.error)) || `Error ${res.status}`);
   return data;
 }
 
@@ -236,7 +332,7 @@ function renderKpis(clientes) {
 
 function renderClientes(clientes) {
   if (!clientes.length) {
-    $('clientesList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--muted)">Todavía no hay clientes cargados. Insertá uno en la tabla <code>clients</code> para empezar.</div></div>`;
+    $('clientesList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--muted)">Todavía no hay clientes cargados. Usá "+ Agregar cliente" para el primero.</div></div>`;
     return;
   }
   $('clientesList').innerHTML = clientes.map((c) => `
@@ -250,21 +346,158 @@ function renderClientes(clientes) {
         <div><span style="color:var(--fg);font-family:'Oswald',sans-serif;font-weight:600">${c.turnos_hoy}</span> turnos hoy</div>
         <div><span style="color:var(--fg);font-family:'Oswald',sans-serif;font-weight:600">${money(c.saldo_pendiente)}</span> pendiente</div>
       </div>
-      <a href="/numeros.html?client=${c.id}" class="btn ghost small" style="text-decoration:none;display:flex;justify-content:center;margin-top:10px">Ver panel →</a>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <a href="/numeros.html?client=${c.id}" class="btn ghost small" style="text-decoration:none;flex:1;display:flex;justify-content:center">Ver panel →</a>
+        <button class="btn ghost small" type="button" onclick="abrirModalCliente('${c.id}')">Editar</button>
+      </div>
     </div>
   `).join('');
 }
+
+let clientesCache = [];
 
 (async () => {
   try {
     const clientes = await api('clientes');
     if (!clientes) return;
+    clientesCache = clientes;
     renderKpis(clientes);
     renderClientes(clientes);
   } catch (err) {
     $('clientesList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div></div>`;
   }
 })();
+
+// ---- Modal de alta / edición de cliente ----
+const CREDENCIALES = [
+  { servicio: 'mail_corporativo', label: 'Mail corporativo', id: 'cMail' },
+  { servicio: 'facebook', label: 'Facebook', id: 'cFb' },
+  { servicio: 'instagram', label: 'Instagram', id: 'cIg' },
+];
+let clienteEditando = null;
+
+function renderBloqueCredenciales(existentes) {
+  const tpl = $('tplCredencial').textContent;
+  $('bloqueCredenciales').innerHTML = CREDENCIALES.map((c) => {
+    const previa = existentes.find((e) => e.servicio === c.servicio);
+    const placeholder = previa && previa.tieneContrasena ? '•••••• (cargada)' : 'contraseña';
+    return tpl.replace(/__LABEL__/g, c.label).replace(/__ID__/g, c.id).replace('__PLACEHOLDER__', placeholder);
+  }).join('');
+  CREDENCIALES.forEach((c) => {
+    const previa = existentes.find((e) => e.servicio === c.servicio);
+    if (previa) $(c.id + 'Usuario').value = previa.usuario || '';
+    $(c.id + 'Ver').addEventListener('click', async () => {
+      if (!clienteEditando) return;
+      try {
+        const { password } = await api(`client-credenciales?clientId=${clienteEditando}&revelar=1&servicio=${c.servicio}`);
+        const campo = $(c.id + 'Password');
+        campo.type = 'text';
+        campo.value = password || '';
+      } catch (err) { $('cErr').textContent = err.message; }
+    });
+  });
+}
+
+window.abrirModalCliente = async (clientId) => {
+  clienteEditando = clientId || null;
+  $('cErr').textContent = '';
+  ['cNombre', 'cZona', 'cCupo', 'cDireccion', 'cTelefono', 'cPersonaContacto', 'cHorario', 'cLogoUrl',
+    'cServNombre', 'cServPrecioAuto', 'cServPrecioCamioneta', 'cServDuracion', 'cDuenoEmail',
+    'cMetaAdAccount', 'cMetaPageId'].forEach((id) => { $(id).value = ''; });
+  $('cColorPrimario').value = '#7c22e0';
+  $('cColorSecundario').value = '#7c22e0';
+  $('cMetaSocioEstado').value = '';
+  $('cAnthropic').checked = false;
+
+  $('bloqueAltaServicio').style.display = clientId ? 'none' : 'block';
+  $('bloqueAltaDueno').style.display = clientId ? 'none' : 'block';
+  $('tituloModalCliente').textContent = clientId ? 'Editar cliente' : 'Agregar cliente';
+
+  let existentesCredenciales = [];
+  if (clientId) {
+    const c = clientesCache.find((x) => x.id === clientId);
+    if (c) {
+      $('cNombre').value = c.nombre || '';
+      $('cZona').value = c.zona || '';
+      $('cCupo').value = c.cupo_simultaneo || '';
+      $('cDireccion').value = c.direccion || '';
+      $('cTelefono').value = c.telefono_contacto || '';
+      $('cPersonaContacto').value = c.persona_contacto || '';
+      $('cHorario').value = c.horario_atencion || '';
+      $('cLogoUrl').value = c.logo_url || '';
+      $('cColorPrimario').value = c.color_primario || '#7c22e0';
+      $('cColorSecundario').value = c.color_secundario || '#7c22e0';
+      $('cAnthropic').checked = !!c.perfil_anthropic_creado;
+    }
+    try { existentesCredenciales = await api(`client-credenciales?clientId=${clientId}`); } catch (e) {}
+  }
+  renderBloqueCredenciales(existentesCredenciales);
+  $('overlayCliente').classList.add('open');
+};
+
+$('btnNuevoCliente').addEventListener('click', () => abrirModalCliente(null));
+$('cCancelar').addEventListener('click', () => $('overlayCliente').classList.remove('open'));
+
+$('cGuardar').addEventListener('click', async () => {
+  $('cErr').textContent = '';
+  const nombre = $('cNombre').value.trim();
+  if (!nombre) { $('cErr').textContent = 'Falta el nombre del negocio.'; return; }
+  if (!clienteEditando && !$('cServNombre').value.trim()) { $('cErr').textContent = 'Falta al menos un servicio.'; return; }
+  if (!clienteEditando && !$('cDuenoEmail').value.trim()) { $('cErr').textContent = 'Falta el email del dueño.'; return; }
+
+  const payload = {
+    nombre,
+    zona: $('cZona').value.trim() || null,
+    cupo_simultaneo: $('cCupo').value ? Number($('cCupo').value) : null,
+    direccion: $('cDireccion').value.trim() || null,
+    telefono_contacto: $('cTelefono').value.trim() || null,
+    persona_contacto: $('cPersonaContacto').value.trim() || null,
+    horario_atencion: $('cHorario').value.trim() || null,
+    logo_url: $('cLogoUrl').value.trim() || null,
+    color_primario: $('cColorPrimario').value || null,
+    color_secundario: $('cColorSecundario').value || null,
+    perfil_anthropic_creado: $('cAnthropic').checked,
+    meta: {
+      meta_ad_account_id: $('cMetaAdAccount').value.trim() || null,
+      meta_page_id: $('cMetaPageId').value.trim() || null,
+      meta_socio_estado: $('cMetaSocioEstado').value || null,
+    },
+  };
+
+  try {
+    let clientId = clienteEditando;
+    if (clienteEditando) {
+      await api(`clientes?id=${clienteEditando}`, { method: 'PATCH', body: payload });
+    } else {
+      payload.servicio = {
+        nombre: $('cServNombre').value.trim(),
+        precio_auto: $('cServPrecioAuto').value ? Number($('cServPrecioAuto').value) : null,
+        precio_camioneta: $('cServPrecioCamioneta').value ? Number($('cServPrecioCamioneta').value) : null,
+        duracion_min: $('cServDuracion').value ? Number($('cServDuracion').value) : 60,
+      };
+      const r = await api('clientes', { method: 'POST', body: payload });
+      clientId = r.id;
+
+      const email = $('cDuenoEmail').value.trim();
+      const { userId } = await api('invitar-usuario', { method: 'POST', body: { email } });
+      await sbWrite('user_clients', 'POST', { user_id: userId, client_id: clientId, rol_cliente: 'dueno' });
+    }
+
+    for (const c of CREDENCIALES) {
+      const usuario = $(c.id + 'Usuario').value.trim();
+      const passwordEl = $(c.id + 'Password');
+      const password = passwordEl.value.trim() || undefined;
+      if (!usuario && password === undefined) continue;
+      await api('client-credenciales', { method: 'POST', body: { clientId, servicio: c.servicio, usuario, password } });
+    }
+
+    $('overlayCliente').classList.remove('open');
+    const clientes = await api('clientes');
+    if (clientes) { clientesCache = clientes; renderKpis(clientes); renderClientes(clientes); }
+  } catch (err) {
+    $('cErr').textContent = err.message;
+  }
+});
 </script>
 
 <a class="floating-alert" href="alertas.html">
