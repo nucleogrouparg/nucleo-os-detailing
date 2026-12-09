@@ -126,7 +126,8 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       </div>
     </div>
     <nav class="tabs">
-      <a href="#" class="navlink" id="navNumeros">Números</a>
+      <a href="#" class="navlink" id="navNumeros">Resumen</a>
+      <a href="#" class="navlink" id="navMovimientos">Movimientos</a>
       <a href="#" class="navlink active">Calendario</a>
       <span class="navlink disabled">CRM</span>
       <a href="#" class="navlink" id="navClientes">Clientes</a>
@@ -360,6 +361,7 @@ async function resolverCliente() {
     clientId = uc.client_id;
   }
   $('navNumeros').href = `/numeros.html?client=${clientId}`;
+  $('navMovimientos').href = `/caja.html?client=${clientId}`;
   $('navClientes').href = `/clientes.html?client=${clientId}`;
   $('navMetricas').href = `/cliente.html?client=${clientId}`;
   $('navPrecios').href = `/servicios.html?client=${clientId}`;
