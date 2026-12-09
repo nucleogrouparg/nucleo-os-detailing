@@ -186,8 +186,6 @@ table tbody tr:hover td{background:var(--surface-2)}
       <p style="color:var(--muted);font-size:13px;margin-top:6px">El negocio de cada cliente, y tu propia caja, mes a mes.</p>
     </div>
 
-    <div id="kpis" class="kpi-row"></div>
-
     <div>
       <div class="section-head">
         <h2 class="section-title">Tu caja (Núcleo)</h2>
@@ -216,6 +214,7 @@ table tbody tr:hover td{background:var(--surface-2)}
     <div>
       <h2 class="section-title">Negocio de los clientes</h2>
       <p style="color:var(--muted);font-size:12px;margin:6px 0 10px">Lo que factura y gasta cada lavadero puertas adentro — no es tu plata.</p>
+      <div id="kpis" class="kpi-row" style="margin-bottom:14px"></div>
       <div class="card">
         <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
       </div>
@@ -352,9 +351,9 @@ async function cargarMes() {
     const neto = ingresos - gastos;
 
     $('kpis').innerHTML = `
-      <div class="kpi"><div class="lbl">Ingresos del mes</div><div class="val good">${money(ingresos)}</div></div>
-      <div class="kpi"><div class="lbl">Gastos del mes</div><div class="val warn">${money(gastos)}</div></div>
-      <div class="kpi"><div class="lbl">Neto del mes</div><div class="val">${money(neto)}</div></div>
+      <div class="kpi"><div class="lbl">Ingresos de los clientes</div><div class="val good">${money(ingresos)}</div></div>
+      <div class="kpi"><div class="lbl">Gastos de los clientes</div><div class="val warn">${money(gastos)}</div></div>
+      <div class="kpi"><div class="lbl">Neto de los clientes</div><div class="val">${money(neto)}</div></div>
       <div class="kpi"><div class="lbl">Movimientos</div><div class="val">${movimientos.length}</div></div>
     `;
 
