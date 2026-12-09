@@ -1,42 +1,117 @@
 // ============================================================
-// GET /api/clientes
+// GET  /api/clientes                 → lista con KPIs (System → Clientes)
+// POST /api/clientes                 → alta completa de un cliente nuevo
+// PATCH /api/clientes?id=<clientId>  → editar un cliente existente
 //
-// Lista de clientes con los KPIs que muestra System → Clientes: turnos de
-// hoy, saldo pendiente total y cuántos turnos quedaron sin vincular. Solo
-// admin: es la pantalla que ve todos los clientes juntos.
+// Solo admin: es la pantalla que ve y da de alta todos los clientes.
+// El alta cubre `clients` + (opcional) el primer `client_services` +
+// (opcional) `pauta_config` si vienen datos de Meta. El dueño se invita y
+// se asigna aparte, desde el frontend (api/invitar-usuario.js + un insert
+// directo a user_clients, igual que ya hace usuarios-system.html) — no es
+// parte de este endpoint.
 // ============================================================
 
 const { db, cors, requireAdmin } = require('./_lib/db');
 
+const CAMPOS_CLIENTE = [
+  'nombre', 'vertical', 'zona', 'cupo_simultaneo',
+  'telefono_contacto', 'persona_contacto', 'direccion', 'horario_atencion', 'logo_url',
+  'color_primario', 'color_secundario',
+  'costos_fijos_mensuales', 'costos_fijos_categoria',
+  'perfil_anthropic_creado',
+];
+
+function soloCamposCliente(body) {
+  const out = {};
+  for (const k of CAMPOS_CLIENTE) if (body[k] !== undefined) out[k] = body[k];
+  return out;
+}
+
+async function upsertPautaConfig(clientId, meta) {
+  if (!meta || (!meta.meta_ad_account_id && !meta.meta_page_id && !meta.meta_socio_estado)) return;
+  await db('pauta_config?on_conflict=client_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates' },
+    body: {
+      client_id: clientId,
+      meta_ad_account_id: meta.meta_ad_account_id || null,
+      meta_page_id: meta.meta_page_id || null,
+      meta_socio_estado: meta.meta_socio_estado || null,
+    },
+  });
+}
+
 module.exports = async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
     await requireAdmin(req);
 
-    const clientes = await db('clients?select=*&order=nombre.asc');
-    const hoy = new Date().toISOString().slice(0, 10);
+    if (req.method === 'GET') {
+      const clientes = await db('clients?select=*&order=nombre.asc');
+      const hoy = new Date().toISOString().slice(0, 10);
 
-    const conKpis = await Promise.all(
-      clientes.map(async (c) => {
-        const [turnosHoy, saldos, sinVincular] = await Promise.all([
-          db(`turnos?client_id=eq.${c.id}&fecha_hora=gte.${hoy}&fecha_hora=lte.${hoy}T23:59:59&select=id`),
-          db(`turnos_saldo?client_id=eq.${c.id}&saldo=gt.0&select=saldo`),
-          db(`turnos?client_id=eq.${c.id}&match_tipo=eq.sin_vincular&fecha_hora=gte.${hoy}&select=id`),
-        ]);
-        const saldoPendiente = saldos.reduce((acc, s) => acc + Number(s.saldo || 0), 0);
-        return {
-          ...c,
-          turnos_hoy: turnosHoy.length,
-          saldo_pendiente: saldoPendiente,
-          turnos_sin_vincular_hoy: sinVincular.length,
-        };
-      })
-    );
+      const conKpis = await Promise.all(
+        clientes.map(async (c) => {
+          const [turnosHoy, saldos, sinVincular] = await Promise.all([
+            db(`turnos?client_id=eq.${c.id}&fecha_hora=gte.${hoy}&fecha_hora=lte.${hoy}T23:59:59&select=id`),
+            db(`turnos_saldo?client_id=eq.${c.id}&saldo=gt.0&select=saldo`),
+            db(`turnos?client_id=eq.${c.id}&match_tipo=eq.sin_vincular&fecha_hora=gte.${hoy}&select=id`),
+          ]);
+          const saldoPendiente = saldos.reduce((acc, s) => acc + Number(s.saldo || 0), 0);
+          return {
+            ...c,
+            turnos_hoy: turnosHoy.length,
+            saldo_pendiente: saldoPendiente,
+            turnos_sin_vincular_hoy: sinVincular.length,
+          };
+        })
+      );
 
-    return res.status(200).json(conKpis);
+      return res.status(200).json(conKpis);
+    }
+
+    if (req.method === 'POST') {
+      const body = req.body || {};
+      if (!body.nombre || !body.nombre.trim()) return res.status(400).json({ error: 'Falta el nombre del negocio' });
+      if (!body.servicio || !body.servicio.nombre || !body.servicio.nombre.trim()) {
+        return res.status(400).json({ error: 'Falta al menos un servicio' });
+      }
+
+      const [cliente] = await db('clients', { method: 'POST', headers: { Prefer: 'return=representation' }, body: soloCamposCliente(body) });
+
+      await db('client_services', {
+        method: 'POST',
+        body: {
+          client_id: cliente.id,
+          nombre: body.servicio.nombre,
+          precio_auto: body.servicio.precio_auto || null,
+          precio_camioneta: body.servicio.precio_camioneta || null,
+          duracion_min: body.servicio.duracion_min || 60,
+        },
+      });
+
+      await upsertPautaConfig(cliente.id, body.meta);
+
+      return res.status(200).json({ id: cliente.id });
+    }
+
+    if (req.method === 'PATCH') {
+      const clientId = req.query.id;
+      if (!clientId) return res.status(400).json({ error: 'Falta ?id=' });
+      const body = req.body || {};
+
+      const campos = soloCamposCliente(body);
+      if (Object.keys(campos).length) {
+        await db(`clients?id=eq.${clientId}`, { method: 'PATCH', body: campos });
+      }
+      await upsertPautaConfig(clientId, body.meta);
+
+      return res.status(200).json({ ok: true });
+    }
+
+    return res.status(405).json({ error: 'Method not allowed' });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.message });
   }
