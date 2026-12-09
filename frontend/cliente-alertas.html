@@ -107,7 +107,8 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
       </div>
     </div>
     <nav class="tabs">
-      <a href="#" class="navlink" id="navNumeros">Números</a>
+      <a href="#" class="navlink" id="navNumeros">Resumen</a>
+      <a href="#" class="navlink" id="navMovimientos">Movimientos</a>
       <a href="#" class="navlink" id="navCalendario">Calendario</a>
       <span class="navlink disabled">CRM</span>
       <a href="#" class="navlink" id="navClientes">Clientes</a>
@@ -151,6 +152,7 @@ function aplicarTemaCliente(cliente) {
   document.documentElement.style.setProperty('--accent', cliente.color_primario);
   document.documentElement.style.setProperty('--accent-2', cliente.color_secundario || cliente.color_primario);
   document.documentElement.style.setProperty('--accent-tint', cliente.color_primario + '1a');
+  try { localStorage.setItem('ultimo_tema', JSON.stringify({ color_primario: cliente.color_primario, color_secundario: cliente.color_secundario })); } catch (e) {}
 }
 const SUPABASE_URL  = '%%SUPABASE_URL%%';
 const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
@@ -161,6 +163,17 @@ try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catc
 if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
   window.location.href = '/index.html';
 }
+
+// Mientras se confirma el cliente real, aplica el último tema conocido de
+// este navegador para no mostrar el violeta por defecto ni un segundo.
+try {
+  const temaPrevio = JSON.parse(localStorage.getItem('ultimo_tema') || 'null');
+  if (temaPrevio && temaPrevio.color_primario) {
+    document.documentElement.style.setProperty('--accent', temaPrevio.color_primario);
+    document.documentElement.style.setProperty('--accent-2', temaPrevio.color_secundario || temaPrevio.color_primario);
+    document.documentElement.style.setProperty('--accent-tint', temaPrevio.color_primario + '1a');
+  }
+} catch (e) {}
 
 $('logoutBtn').addEventListener('click', async () => {
   try {
@@ -239,6 +252,7 @@ async function resolverCliente() {
     clientId = uc.client_id;
   }
   $('navNumeros').href = `/numeros.html?client=${clientId}`;
+  $('navMovimientos').href = `/caja.html?client=${clientId}`;
   $('navCalendario').href = `/turnos.html?client=${clientId}`;
   $('navClientes').href = `/clientes.html?client=${clientId}`;
   $('navMetricas').href = `/cliente.html?client=${clientId}`;
