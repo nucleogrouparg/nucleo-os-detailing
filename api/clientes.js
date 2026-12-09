@@ -18,7 +18,7 @@ const CAMPOS_CLIENTE = [
   'telefono_contacto', 'persona_contacto', 'direccion', 'horario_atencion', 'logo_url',
   'color_primario', 'color_secundario',
   'costos_fijos_mensuales', 'costos_fijos_categoria',
-  'perfil_anthropic_creado',
+  'perfil_anthropic_creado', 'anthropic_perfil_nombre',
 ];
 
 function soloCamposCliente(body) {
