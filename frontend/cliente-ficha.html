@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
-  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+  --accent:#D11F2B; --accent-2:#A8141F; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
@@ -27,7 +27,7 @@ nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
 .navlink.disabled{opacity:.35;cursor:default}
 .navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
 
-.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-basis:100%;justify-content:flex-end}
 .icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
 .icon-btn:hover{background:var(--surface-2)}
 .search-wrap{position:relative}
