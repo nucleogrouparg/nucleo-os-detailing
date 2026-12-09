@@ -165,6 +165,10 @@ table tbody tr:hover td{background:var(--surface-2)}
         <div class="brand-sub" id="clienteNombre">Cargando…</div>
       </div>
     </div>
+    <div class="search-wrap">
+      <input id="buscarGlobal" class="search-input" type="search" placeholder="Buscar cliente, turno, pago…" autocomplete="off">
+      <div class="search-results" id="buscarResultados"></div>
+    </div>
     <nav class="tabs">
       <a href="#" class="navlink active">Resumen</a>
       <a href="#" class="navlink" id="navMovimientos">Movimientos</a>
@@ -178,10 +182,6 @@ table tbody tr:hover td{background:var(--surface-2)}
       <span class="navlink disabled">Landing</span>
     </nav>
     <div class="statusbar">
-      <div class="search-wrap">
-        <input id="buscarGlobal" class="search-input" type="search" placeholder="Buscar cliente, turno, pago…" autocomplete="off">
-        <div class="search-results" id="buscarResultados"></div>
-      </div>
       <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
       <a href="#" class="btn ghost small" id="navConfiguracion" style="text-decoration:none">⚙ Configuración</a>
       <span class="pill-status">Guardado</span>
