@@ -35,7 +35,20 @@ h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;lette
   <h2 class="section-title" style="margin-bottom:4px">Editar permisos</h2>
   <p id="subtitulo" style="font-size:13px;color:var(--muted);margin:0 0 18px">Cargando…</p>
 
-  <div class="card">
+  <div class="card" style="margin-bottom:14px">
+    <div class="row" style="border-top:none">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">Rol dentro de este cliente</div>
+        <div style="font-size:12px;color:var(--muted)" id="rolClienteAyuda">Cargando…</div>
+      </div>
+      <div class="toggle">
+        <button type="button" id="btnDueno">Dueño</button>
+        <button type="button" id="btnEmpleado">Empleado</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="cardMatriz">
     <div class="row" style="border-top:none;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700">
       <div style="flex:1">Sección</div>
       <div style="width:140px;text-align:center">Ver</div>
@@ -65,6 +78,16 @@ async function sb(path) {
   if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
   return res.json();
 }
+async function sbWrite(path, method, body) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error((await res.text()) || `Supabase ${res.status}`);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
 async function api(path, opts = {}) {
   const res = await fetch(`/api/${path}`, {
     method: opts.method || 'GET',
@@ -87,6 +110,33 @@ const userId = new URLSearchParams(location.search).get('user');
 $('volver').href = `/configuracion.html?client=${clientId}`;
 
 let matrizActual = [];
+let rolClienteActual = 'dueno';
+
+function renderRolCliente() {
+  const esDueno = rolClienteActual === 'dueno';
+  $('btnDueno').className = esDueno ? 'on' : '';
+  $('btnEmpleado').className = !esDueno ? 'off-active' : '';
+  $('rolClienteAyuda').textContent = esDueno
+    ? 'Ve y hace todo en su panel siempre — la matriz de abajo no le aplica, aunque la guardes.'
+    : 'Queda sujeto a la matriz de abajo: Ver/Acciones por sección.';
+  $('cardMatriz').style.opacity = esDueno ? '.5' : '1';
+}
+window.cambiarRolCliente = async (nuevo) => {
+  if (nuevo === rolClienteActual) return;
+  const anterior = rolClienteActual;
+  rolClienteActual = nuevo;
+  renderRolCliente();
+  try {
+    await sbWrite(`user_clients?user_id=eq.${userId}&client_id=eq.${clientId}`, 'PATCH', { rol_cliente: nuevo });
+  } catch (e) {
+    rolClienteActual = anterior;
+    renderRolCliente();
+    $('err').style.color = 'var(--warn)';
+    $('err').textContent = 'No se pudo cambiar el rol: ' + e.message;
+  }
+};
+$('btnDueno').addEventListener('click', () => cambiarRolCliente('dueno'));
+$('btnEmpleado').addEventListener('click', () => cambiarRolCliente('empleado'));
 
 function render() {
   $('matriz').innerHTML = matrizActual.map((f) => {
@@ -131,14 +181,17 @@ $('guardar').addEventListener('click', async () => {
 (async () => {
   try {
     if (!clientId || !userId) throw new Error('Falta ?client= o ?user= en la URL.');
-    const [cliente, perfil, { matriz }] = await Promise.all([
+    const [cliente, perfil, asignacion, { matriz }] = await Promise.all([
       sb(`clients?id=eq.${clientId}&select=nombre`),
       sb(`profiles?id=eq.${userId}&select=full_name,email`),
+      sb(`user_clients?user_id=eq.${userId}&client_id=eq.${clientId}&select=rol_cliente`),
       api(`permisos?clientId=${clientId}&userId=${userId}`),
     ]);
     const nombreCliente = cliente[0] ? cliente[0].nombre : clientId;
     const nombreUsuario = perfil[0] ? (perfil[0].full_name || perfil[0].email) : userId;
     $('subtitulo').textContent = `${nombreUsuario} · ${nombreCliente}`;
+    rolClienteActual = asignacion[0] ? asignacion[0].rol_cliente : 'dueno';
+    renderRolCliente();
     matrizActual = matriz;
     render();
   } catch (err) {

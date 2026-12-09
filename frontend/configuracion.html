@@ -225,6 +225,7 @@ function aplicarTemaCliente(cliente) {
 
 let clientId = null;
 let esAdmin = false;
+let rolCliente = 'dueno';
 
 // Matriz Ver/Acciones de ESTE usuario para este cliente (sql/017). Admin
 // nunca tiene fila ahi y siempre ve y hace todo -- esto solo RESTRINGE a un
@@ -232,7 +233,7 @@ let esAdmin = false;
 // mostrar de mas que tirar el panel abajo por un permiso que no llego.
 let permisos = {};
 async function cargarPermisos() {
-  if (esAdmin) return;
+  if (esAdmin || rolCliente === 'dueno') return;
   try {
     const { matriz } = await api(`permisos?clientId=${clientId}`);
     permisos = Object.fromEntries(matriz.map((f) => [f.seccion, f]));
@@ -262,9 +263,10 @@ async function resolverCliente() {
     if (!clientId) throw new Error('Falta ?client= en la URL.');
     $('volverSystem').style.display = 'flex';
   } else {
-    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id,rol_cliente&limit=1`))[0];
     if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
     clientId = uc.client_id;
+    rolCliente = uc.rol_cliente;
   }
   $('navNumeros').href = `/numeros.html?client=${clientId}`;
   $('navMovimientos').href = `/caja.html?client=${clientId}`;
@@ -280,7 +282,7 @@ async function resolverCliente() {
   $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
 }
 
-const ROL_LABEL = { admin: 'Admin · ve todos los clientes', client: 'Cliente · solo este panel' };
+const ROL_CLIENTE_LABEL = { dueno: 'Dueño · todo sin restricción', empleado: 'Empleado · según permisos' };
 
 async function cargarUsuarios() {
   const { usuarios } = await api(`usuarios?clientId=${clientId}`);
@@ -290,7 +292,7 @@ async function cargarUsuarios() {
         <div style="font-size:13px;font-weight:600">${u.full_name || '(sin nombre)'}</div>
         <div style="font-size:12px;color:var(--muted)">${u.email}</div>
       </div>
-      <span class="pill ${u.role === 'admin' ? 'good' : 'off'}">${ROL_LABEL[u.role] || u.role}</span>
+      <span class="pill ${u.role === 'admin' || u.rol_cliente === 'dueno' ? 'good' : 'off'}">${u.role === 'admin' ? 'Admin · ve todos los clientes' : (ROL_CLIENTE_LABEL[u.rol_cliente] || 'Cliente')}</span>
       ${esAdmin ? `<a class="btn ghost small" href="/permisos.html?client=${clientId}&user=${u.id}">Editar permisos</a>` : ''}
     </div>`).join('') : `<div style="font-size:13px;color:var(--muted);padding:8px 0">Nadie tiene acceso asignado todavía.</div>`;
 }

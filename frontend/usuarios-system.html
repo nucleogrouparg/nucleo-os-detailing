@@ -118,14 +118,13 @@ a{color:var(--accent)}
   <main>
     <div>
       <h2 class="section-title">Usuarios y accesos</h2>
-      <p style="color:var(--muted);font-size:13px;margin-top:8px">Quién entra al sistema, con qué rol y a qué cliente ve. La gente se crea sola desde "Crear cuenta" en el login — acá se le asigna el cliente.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:8px">Quién entra al sistema: el equipo de Núcleo (ve todo) separado del equipo de cada cliente (Dueño ve todo lo suyo, Empleado queda sujeto a Permisos). La gente se crea sola desde "Crear cuenta" en el login — acá se la asigna.</p>
     </div>
 
     <div id="kpis" class="kpi-row"></div>
 
-    <div class="card">
-      <h3 style="font-size:14px;margin-bottom:4px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600">Usuarios</h3>
-      <div id="lista"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+    <div id="secciones" style="display:flex;flex-direction:column;gap:26px">
+      <div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div>
     </div>
   </main>
 </div>
@@ -175,7 +174,8 @@ async function sbWrite(path, method, body) {
 
 let clientesCache = [];
 let perfilesCache = [];
-let asignacionesCache = [];
+let asignacionesCache = []; // {user_id, client_id, rol_cliente}
+const miId = session.user && session.user.id;
 
 function renderKpis() {
   const admins = perfilesCache.filter((p) => p.role === 'admin').length;
@@ -184,57 +184,157 @@ function renderKpis() {
   $('kpis').innerHTML = `
     <div class="kpi"><div class="lbl">Usuarios</div><div class="val">${perfilesCache.length}</div></div>
     <div class="kpi"><div class="lbl">Admins</div><div class="val">${admins}</div></div>
-    <div class="kpi" style="border-color:rgba(190,18,60,.3)"><div class="lbl" style="color:var(--bad)">Clientes sin asignar</div><div class="val" style="color:var(--bad)">${sinAsignar}</div></div>
+    <div class="kpi" style="border-color:rgba(190,18,60,.3)"><div class="lbl" style="color:var(--bad)">Sin cliente asignado</div><div class="val" style="color:var(--bad)">${sinAsignar}</div></div>
   `;
+}
+
+function filaHeader() {
+  return `
+    <div class="row" style="border-top:none;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700">
+      <div style="flex:1;min-width:220px">Mail</div>
+      <div style="min-width:160px">Rol</div>
+      <div style="min-width:160px">Permisos</div>
+    </div>`;
+}
+
+function tarjetaUsuario(p) {
+  return `
+    <div style="flex:1;min-width:220px">
+      <div style="font-size:13px;font-weight:600">${p.full_name || '(sin nombre)'}</div>
+      <div style="font-size:12px;color:var(--muted)">${p.email}</div>
+    </div>`;
+}
+
+// ---- Sección Núcleo: el equipo que ve TODOS los clientes ----
+function bloqueNucleo() {
+  const admins = perfilesCache.filter((p) => p.role === 'admin');
+  const candidatos = perfilesCache.filter((p) => p.role !== 'admin');
+  return `
+    <div>
+      <div class="section-head">
+        <h3 style="font-size:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600">Núcleo · Sistema</h3>
+        <select data-agregar-admin style="min-width:220px;width:auto">
+          <option value="">+ Usuario…</option>
+          ${candidatos.map((p) => `<option value="${p.id}">${p.full_name || p.email}</option>`).join('')}
+        </select>
+      </div>
+      <div class="card">
+        ${filaHeader()}
+        ${admins.length ? admins.map((p) => `
+          <div class="row">
+            ${tarjetaUsuario(p)}
+            <div style="min-width:160px"><span class="pill good"><i></i>Admin</span></div>
+            <div style="min-width:160px">
+              ${p.id === miId ? `<span style="font-size:12px;color:var(--muted)">— sos vos</span>` : `<button type="button" class="btn-mini" style="color:var(--bad)" data-sacar-admin="${p.id}">Sacar de Admin</button>`}
+            </div>
+          </div>`).join('') : `<div style="font-size:13px;color:var(--muted);padding:8px 0">Nadie todavía.</div>`}
+      </div>
+    </div>`;
+}
+
+// ---- Una sección por cada cliente: su propio equipo ----
+function bloqueCliente(cliente) {
+  const asign = asignacionesCache.filter((a) => a.client_id === cliente.id);
+  const yaIds = new Set(asign.map((a) => a.user_id));
+  const candidatos = perfilesCache.filter((p) => p.role === 'client' && !yaIds.has(p.id));
+  return `
+    <div>
+      <div class="section-head">
+        <h3 style="font-size:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600">${cliente.nombre} · Cliente</h3>
+        <select data-agregar-cliente="${cliente.id}" style="min-width:220px;width:auto">
+          <option value="">+ Usuario…</option>
+          ${candidatos.map((p) => `<option value="${p.id}">${p.full_name || p.email}</option>`).join('')}
+        </select>
+      </div>
+      <div class="card">
+        ${filaHeader()}
+        ${asign.length ? asign.map((a) => {
+          const p = perfilesCache.find((pp) => pp.id === a.user_id);
+          if (!p) return '';
+          return `
+          <div class="row">
+            ${tarjetaUsuario(p)}
+            <div style="min-width:160px">
+              <select data-rol-cliente="${p.id}|${cliente.id}" style="width:auto;min-width:120px">
+                <option value="dueno" ${a.rol_cliente === 'dueno' ? 'selected' : ''}>Dueño</option>
+                <option value="empleado" ${a.rol_cliente === 'empleado' ? 'selected' : ''}>Empleado</option>
+              </select>
+            </div>
+            <div style="min-width:160px;display:flex;gap:12px;align-items:center">
+              <a class="btn-mini" href="/permisos.html?client=${cliente.id}&user=${p.id}">Permisos</a>
+              <button type="button" class="btn-mini" style="color:var(--bad)" data-quitar="${p.id}|${cliente.id}">Quitar</button>
+            </div>
+          </div>`;
+        }).join('') : `<div style="font-size:13px;color:var(--muted);padding:8px 0">Nadie asignado todavía.</div>`}
+      </div>
+    </div>`;
+}
+
+// ---- Usuarios tipo Cliente que todavía no cuelgan de ningún cliente ----
+function bloqueSinAsignar() {
+  const asignadosIds = new Set(asignacionesCache.map((a) => a.user_id));
+  const sinAsignar = perfilesCache.filter((p) => p.role === 'client' && !asignadosIds.has(p.id));
+  if (!sinAsignar.length) return '';
+  return `
+    <div>
+      <h3 style="font-size:14px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600;color:var(--bad)">Sin cliente asignado</h3>
+      <div class="card">
+        ${sinAsignar.map((p) => `
+          <div class="row">
+            ${tarjetaUsuario(p)}
+            <select data-asignar="${p.id}" style="min-width:180px;width:auto">
+              <option value="">+ Asignar a…</option>
+              ${clientesCache.map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('')}
+            </select>
+          </div>`).join('')}
+      </div>
+    </div>`;
 }
 
 function render() {
   renderKpis();
-  $('lista').innerHTML = perfilesCache.map((p) => {
-    const asignaciones = asignacionesCache.filter((a) => a.user_id === p.id);
-    const sinAsignar = p.role === 'client' && !asignaciones.length;
-    return `
-      <div class="row">
-        <div style="min-width:220px;flex:1">
-          <div style="font-size:13px;font-weight:600">${p.full_name || '(sin nombre)'}</div>
-          <div style="font-size:12px;color:var(--muted)">${p.email}</div>
-        </div>
-        <select data-role="${p.id}" style="min-width:90px">
-          <option value="client" ${p.role === 'client' ? 'selected' : ''}>Cliente</option>
-          <option value="admin" ${p.role === 'admin' ? 'selected' : ''}>Admin</option>
-        </select>
-        <div style="flex:2;min-width:220px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          ${asignaciones.map((a) => {
-            const cliente = clientesCache.find((c) => c.id === a.client_id);
-            return `<span style="display:inline-flex;align-items:center;gap:4px">
-              <span class="pill off x" data-quitar="${p.id}|${a.client_id}">${cliente ? cliente.nombre : '—'} ×</span>
-              ${p.role === 'client' ? `<a class="btn ghost small" style="text-decoration:none" href="/permisos.html?client=${a.client_id}&user=${p.id}">Permisos</a>` : ''}
-            </span>`;
-          }).join('')}
-          ${sinAsignar ? `<span class="pill bad"><i></i>Sin cliente asignado</span>` : ''}
-          <select data-asignar="${p.id}" style="min-width:140px">
-            <option value="">+ Asignar cliente…</option>
-            ${clientesCache.filter((c) => !asignaciones.some((a) => a.client_id === c.id)).map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('')}
-          </select>
-        </div>
-      </div>`;
-  }).join('');
+  $('secciones').innerHTML = [bloqueNucleo(), ...clientesCache.map(bloqueCliente), bloqueSinAsignar()].join('');
 
-  $('lista').querySelectorAll('[data-role]').forEach((sel) => {
+  $('secciones').querySelectorAll('[data-agregar-admin]').forEach((sel) => {
     sel.addEventListener('change', async () => {
-      const userId = sel.dataset.role;
-      const nuevoRole = sel.value;
+      if (!sel.value) return;
       try {
-        await sbWrite(`profiles?id=eq.${userId}`, 'PATCH', { role: nuevoRole });
+        await sbWrite(`profiles?id=eq.${sel.value}`, 'PATCH', { role: 'admin' });
         await cargarTodo();
       } catch (err) {
-        alert('No se pudo cambiar el rol: ' + err.message);
+        alert('No se pudo convertir en admin: ' + err.message);
         await cargarTodo();
       }
     });
   });
 
-  $('lista').querySelectorAll('[data-asignar]').forEach((sel) => {
+  $('secciones').querySelectorAll('[data-sacar-admin]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      if (!confirm('¿Sacarle el rol de Admin? Deja de ver todos los clientes.')) return;
+      try {
+        await sbWrite(`profiles?id=eq.${el.dataset.sacarAdmin}`, 'PATCH', { role: 'client' });
+        await cargarTodo();
+      } catch (err) {
+        alert('No se pudo sacar: ' + err.message);
+        await cargarTodo();
+      }
+    });
+  });
+
+  $('secciones').querySelectorAll('[data-agregar-cliente]').forEach((sel) => {
+    sel.addEventListener('change', async () => {
+      if (!sel.value) return;
+      try {
+        await sbWrite('user_clients', 'POST', { user_id: sel.value, client_id: sel.dataset.agregarCliente });
+        await cargarTodo();
+      } catch (err) {
+        alert('No se pudo asignar: ' + err.message);
+        await cargarTodo();
+      }
+    });
+  });
+
+  $('secciones').querySelectorAll('[data-asignar]').forEach((sel) => {
     sel.addEventListener('change', async () => {
       if (!sel.value) return;
       try {
@@ -247,7 +347,20 @@ function render() {
     });
   });
 
-  $('lista').querySelectorAll('[data-quitar]').forEach((el) => {
+  $('secciones').querySelectorAll('[data-rol-cliente]').forEach((sel) => {
+    sel.addEventListener('change', async () => {
+      const [userId, clientId] = sel.dataset.rolCliente.split('|');
+      try {
+        await sbWrite(`user_clients?user_id=eq.${userId}&client_id=eq.${clientId}`, 'PATCH', { rol_cliente: sel.value });
+        await cargarTodo();
+      } catch (err) {
+        alert('No se pudo cambiar el rol: ' + err.message);
+        await cargarTodo();
+      }
+    });
+  });
+
+  $('secciones').querySelectorAll('[data-quitar]').forEach((el) => {
     el.addEventListener('click', async () => {
       const [userId, clientId] = el.dataset.quitar.split('|');
       if (!confirm('¿Sacarle el acceso a este cliente?')) return;
@@ -266,14 +379,14 @@ async function cargarTodo() {
     const [clientes, perfiles, asignaciones] = await Promise.all([
       sb('clients?select=id,nombre&order=nombre.asc'),
       sb('profiles?select=*&order=created_at.asc'),
-      sb('user_clients?select=user_id,client_id'),
+      sb('user_clients?select=user_id,client_id,rol_cliente'),
     ]);
     clientesCache = clientes;
     perfilesCache = perfiles;
     asignacionesCache = asignaciones;
     render();
   } catch (err) {
-    $('lista').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
+    $('secciones').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
   }
 }
 

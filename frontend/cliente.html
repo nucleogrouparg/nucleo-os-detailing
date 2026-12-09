@@ -264,6 +264,7 @@ const fmtISO = (d) => d.toISOString().slice(0, 10);
 
 let clientId = null;
 let esAdmin = false;
+let rolCliente = 'dueno';
 let mesActual = new Date(); mesActual.setDate(1);
 
 // Matriz Ver/Acciones de ESTE usuario para este cliente (sql/017). Admin
@@ -272,7 +273,7 @@ let mesActual = new Date(); mesActual.setDate(1);
 // mostrar de mas que tirar el panel abajo por un permiso que no llego.
 let permisos = {};
 async function cargarPermisos() {
-  if (esAdmin) return;
+  if (esAdmin || rolCliente === 'dueno') return;
   try {
     const { matriz } = await api(`permisos?clientId=${clientId}`);
     permisos = Object.fromEntries(matriz.map((f) => [f.seccion, f]));
@@ -302,9 +303,10 @@ async function resolverCliente() {
     if (!clientId) throw new Error('Entrá desde System → Clientes → "Ver panel", acá falta el ?client= en la URL.');
     $('volverSystem').style.display = 'flex';
   } else {
-    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id,rol_cliente&limit=1`))[0];
     if (!uc) throw new Error('Tu usuario todavía no tiene un cliente asignado. Pedile a un admin que te lo asigne.');
     clientId = uc.client_id;
+    rolCliente = uc.rol_cliente;
   }
   $('navNumeros').href = `/numeros.html?client=${clientId}`;
   $('navMovimientos').href = `/caja.html?client=${clientId}`;

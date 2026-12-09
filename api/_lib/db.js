@@ -49,23 +49,27 @@ async function requireAdmin(req) {
 }
 
 // Confirma que el usuario (admin, o cliente con ese client_id asignado)
-// puede operar sobre este client_id.
+// puede operar sobre este client_id. rolCliente (sql/018) viaja en la
+// respuesta porque requireClientSectionAccess lo necesita: 'dueno' es
+// invisible para el resto de la función, solo le importa a ella.
 async function requireClientAccess(req, clientId) {
   const { user, perfil } = await requireUser(req);
   if (perfil.role === 'admin') return { user, perfil };
-  const asignado = (await db(`user_clients?user_id=eq.${user.id}&client_id=eq.${clientId}&select=client_id`))[0];
+  const asignado = (await db(`user_clients?user_id=eq.${user.id}&client_id=eq.${clientId}&select=rol_cliente`))[0];
   if (!asignado) { const e = new Error('No tenés acceso a este cliente'); e.status = 403; throw e; }
-  return { user, perfil };
+  return { user, perfil, rolCliente: asignado.rol_cliente };
 }
 
 // Lo mismo que requireClientAccess, pero además chequea la matriz de
-// user_client_permisos (sql/017) para UNA sección puntual. Admin siempre
-// pasa (no tiene filas en esa tabla, no las necesita). Un cliente sin fila
+// user_client_permisos (sql/017) para UNA sección puntual. Pasan siempre:
+// admin (no tiene fila ahí, no la necesita) y el "dueño" del cliente
+// (sql/018 — el acceso completo de siempre, la matriz nunca lo frena,
+// está pensada solo para restringir empleados). Un "empleado" sin fila
 // para esa sección mantiene el default de siempre: ver y acciones
 // permitidos — la tabla solo RESTRINGE, nunca amplía.
 async function requireClientSectionAccess(req, clientId, seccion, { acciones } = {}) {
-  const { user, perfil } = await requireClientAccess(req, clientId);
-  if (perfil.role === 'admin') return { user, perfil };
+  const { user, perfil, rolCliente } = await requireClientAccess(req, clientId);
+  if (perfil.role === 'admin' || rolCliente === 'dueno') return { user, perfil };
   const fila = (await db(
     `user_client_permisos?user_id=eq.${user.id}&client_id=eq.${clientId}&seccion=eq.${seccion}&select=ver,acciones`
   ))[0];

@@ -18,12 +18,14 @@ module.exports = async function handler(req, res) {
     if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
     await requireClientAccess(req, clientId);
 
-    const asignaciones = await db(`user_clients?client_id=eq.${clientId}&select=user_id`);
+    const asignaciones = await db(`user_clients?client_id=eq.${clientId}&select=user_id,rol_cliente`);
     if (!asignaciones.length) return res.status(200).json({ usuarios: [] });
 
+    const rolPorUser = Object.fromEntries(asignaciones.map((a) => [a.user_id, a.rol_cliente]));
     const ids = [...new Set(asignaciones.map((a) => a.user_id))];
     const perfiles = await db(`profiles?id=in.(${ids.join(',')})&select=id,full_name,email,role&order=full_name.asc`);
-    return res.status(200).json({ usuarios: perfiles });
+    const usuarios = perfiles.map((p) => ({ ...p, rol_cliente: rolPorUser[p.id] }));
+    return res.status(200).json({ usuarios });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.message });
   }
