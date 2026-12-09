@@ -150,6 +150,25 @@ table tbody tr:hover td{background:var(--surface-2)}
   .card,.kpi,.btn,.navlink,.row,.row-card,.avatar,.cal-day,.floating-alert{transition:none!important}
   .skeleton,.check-burst,.confetti-piece{animation:none!important}
 }
+
+/* ---- responsive: mobile ---- */
+.navToggle{display:none;background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--fg)}
+@media (max-width:860px){
+  .navToggle{display:flex;align-items:center;justify-content:center}
+  nav.tabs{flex-basis:100%;display:none;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:10px}
+  nav.tabs.open{display:flex}
+  .navlink{width:100%;text-align:left}
+}
+@media (max-width:600px){
+  main{padding:16px}
+  .topbar{padding:12px 16px}
+  input,select,textarea{font-size:16px}
+  .row,.row-card,.alerta{flex-direction:column;align-items:flex-start;gap:6px}
+  .row *,.row-card *,.alerta *{text-align:left!important}
+  .search-wrap{width:100%}
+  .search-input{width:100%}
+  .search-results{width:100%;max-width:calc(100vw - 32px)}
+}
 </style>
 </style>
 </head>
@@ -169,6 +188,7 @@ table tbody tr:hover td{background:var(--surface-2)}
       <input id="buscarGlobal" class="search-input" type="search" placeholder="Buscar cliente, turno, pago…" autocomplete="off">
       <div class="search-results" id="buscarResultados"></div>
     </div>
+    <button class="navToggle" id="navToggle" type="button" aria-label="Menú">☰</button>
     <nav class="tabs">
       <a href="#" class="navlink active">Resumen</a>
       <a href="#" class="navlink" id="navMovimientos">Movimientos</a>
@@ -911,6 +931,9 @@ $('btnDescargarCopia').addEventListener('click', async () => {
     document.documentElement.setAttribute('data-theme', on ? 'dark' : 'light');
   };
   window.nucleoAlternarSonido = function (on) { localStorage.setItem('sonido_activo', on ? '1' : '0'); };
+
+  var navToggle = document.getElementById('navToggle');
+  if (navToggle) navToggle.addEventListener('click', function () { document.querySelector('nav.tabs').classList.toggle('open'); });
 
   var chkOscuro = document.getElementById('chkOscuro');
   if (chkOscuro) {
