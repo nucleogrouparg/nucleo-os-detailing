@@ -242,6 +242,17 @@ if (!session || !session.access_token || (session.expires_at && session.expires_
   window.location.href = '/index.html';
 }
 
+// Mientras se confirma el cliente real, aplica el último tema conocido de
+// este navegador para no mostrar el violeta por defecto ni un segundo.
+try {
+  const temaPrevio = JSON.parse(localStorage.getItem('ultimo_tema') || 'null');
+  if (temaPrevio && temaPrevio.color_primario) {
+    document.documentElement.style.setProperty('--accent', temaPrevio.color_primario);
+    document.documentElement.style.setProperty('--accent-2', temaPrevio.color_secundario || temaPrevio.color_primario);
+    document.documentElement.style.setProperty('--accent-tint', temaPrevio.color_primario + '1a');
+  }
+} catch (e) {}
+
 $('logoutBtn').addEventListener('click', async () => {
   try { await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } }); } catch (e) {}
   localStorage.removeItem('sb_session');
@@ -310,6 +321,7 @@ function aplicarTemaCliente(cliente) {
   document.documentElement.style.setProperty('--accent', cliente.color_primario);
   document.documentElement.style.setProperty('--accent-2', cliente.color_secundario || cliente.color_primario);
   document.documentElement.style.setProperty('--accent-tint', cliente.color_primario + '1a');
+  try { localStorage.setItem('ultimo_tema', JSON.stringify({ color_primario: cliente.color_primario, color_secundario: cliente.color_secundario })); } catch (e) {}
 }
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
