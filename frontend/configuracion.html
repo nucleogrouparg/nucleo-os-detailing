@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Configuración</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#f4edfe;
+  --accent:#7c22e0; --accent-2:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.wrap{max-width:1440px;margin:0 auto;position:relative}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:16px}
+.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.navlink{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+.navlink.active{background:var(--accent);color:#fff}
+.navlink.disabled{opacity:.35;cursor:default}
+.navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
+
+.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:var(--surface-2)}
+.search-wrap{position:relative}
+.search-input{width:200px;border-radius:999px;padding:7px 14px;font-size:12px}
+.search-results{position:absolute;top:calc(100% + 6px);left:0;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:8px;z-index:30;display:none}
+.search-results.open{display:block}
+.search-results .grp{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:6px 8px 2px}
+.search-results a.item{display:block;padding:7px 8px;border-radius:7px;color:var(--fg);text-decoration:none}
+.search-results a.item:hover{background:var(--surface-2)}
+.search-results a.item b{display:block;font-size:12px;font-weight:600}
+.search-results a.item span{font-size:11px;color:var(--muted)}
+.search-results .empty{font-size:12px;color:var(--muted);padding:8px}
+
+main{padding:26px 28px;display:flex;flex-direction:column;gap:20px;position:relative;z-index:1}
+.section-title{font-size:13px;display:flex;align-items:center;gap:6px}
+.section-title::before{content:'—';color:var(--accent)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+.card h3{font-size:13px;margin-bottom:4px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600}
+
+.btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 18px;border:1px solid var(--line);cursor:pointer;background:var(--surface);color:var(--fg);text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.btn.small{padding:7px 14px;font-size:10px}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap;flex:none}
+.pill.off{color:var(--muted);background:var(--surface-2)}
+.pill.good{color:var(--good);background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.3)}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-of-type{border-top:none}
+
+.checkered-corner{position:fixed;top:0;right:0;width:260px;height:160px;overflow:hidden;pointer-events:none;opacity:.6;z-index:0;
+  background-image:
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent)),
+    linear-gradient(45deg, var(--accent) 25%, transparent 25%, transparent 75%, var(--accent) 75%, var(--accent));
+  background-size:26px 26px;background-position:0 0,13px 13px;
+  -webkit-mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+  mask-image:linear-gradient(135deg, black 30%, transparent 70%);
+}
+</style>
+</head>
+<body>
+<div class="checkered-corner"></div>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">N</div>
+      <div>
+        <div class="brand-name">Panel</div>
+        <div class="brand-sub" id="clienteNombre">Cargando…</div>
+      </div>
+    </div>
+    <nav class="tabs">
+      <a href="#" class="navlink" id="navNumeros">Números</a>
+      <a href="#" class="navlink" id="navCalendario">Calendario</a>
+      <span class="navlink disabled">CRM</span>
+      <a href="#" class="navlink" id="navClientes">Clientes</a>
+      <a href="#" class="navlink" id="navMetricas">Métricas</a>
+      <a href="#" class="navlink" id="navPrecios">Precios</a>
+      <a href="#" class="navlink" id="navPauta">Pauta</a>
+      <a href="#" class="navlink" id="navAlertas">Alertas</a>
+      <a href="#" class="navlink active">Configuración</a>
+    </nav>
+    <div class="statusbar">
+      <div class="search-wrap">
+        <input id="buscarGlobal" class="search-input" type="search" placeholder="Buscar cliente, turno, pago…" autocomplete="off">
+        <div class="search-results" id="buscarResultados"></div>
+      </div>
+      <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <h2 class="section-title">Configuración de la cuenta</h2>
+
+    <div class="card">
+      <h3>Usuarios</h3>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Quién tiene acceso a este panel y con qué rol. Para sumar o sacar un usuario, pedíselo a Núcleo.</p>
+      <div id="listaUsuarios"><div style="font-size:13px;color:var(--muted);padding:8px 0">Cargando…</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Integraciones</h3>
+      <div class="row" style="border-top:none;padding-top:0">
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:13px;font-weight:600">Meta (WhatsApp / Instagram / Ads)</div>
+          <div style="font-size:12px;color:var(--muted)" id="metaDetalle">Cargando…</div>
+        </div>
+        <span class="pill off" id="metaEstado">—</span>
+      </div>
+      <div class="row">
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:13px;font-weight:600">Metricool (redes sociales)</div>
+          <div style="font-size:12px;color:var(--muted)">Todavía no integrado</div>
+        </div>
+        <span class="pill off">Próximamente</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+async function api(path) {
+  const res = await fetch(`/api/${path}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+// ---- buscador global ----
+let buscarTimeout = null;
+function renderResultadosBusqueda(data) {
+  const grupos = [];
+  if (data.clientes && data.clientes.length) {
+    grupos.push(`<div class="grp">Clientes</div>` + data.clientes.map((c) =>
+      `<a class="item" href="/clientes.html?client=${clientId}"><b>${c.nombre || 'Sin nombre'}</b><span>${c.telefono || ''}</span></a>`).join(''));
+  }
+  if (data.turnos && data.turnos.length) {
+    grupos.push(`<div class="grp">Turnos</div>` + data.turnos.map((t) =>
+      `<a class="item" href="/turnos.html?client=${clientId}"><b>${t.servicio || 'Turno'}${t.monto ? ' · $' + Number(t.monto).toLocaleString('es-AR') : ''}</b><span>${[t.cliente, t.fecha ? new Date(t.fecha).toLocaleDateString('es-AR') : null].filter(Boolean).join(' · ')}</span></a>`).join(''));
+  }
+  if (data.movimientos && data.movimientos.length) {
+    grupos.push(`<div class="grp">Movimientos</div>` + data.movimientos.map((m) =>
+      `<a class="item" href="/caja.html?client=${clientId}"><b>${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'} · $${Number(m.monto).toLocaleString('es-AR')}</b><span>${[m.categoria, m.cliente].filter(Boolean).join(' · ')}</span></a>`).join(''));
+  }
+  const el = document.getElementById('buscarResultados');
+  el.innerHTML = grupos.length ? grupos.join('') : `<div class="empty">Sin resultados.</div>`;
+  el.classList.add('open');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('buscarGlobal');
+  if (!input) return;
+  input.addEventListener('input', () => {
+    clearTimeout(buscarTimeout);
+    const q = input.value.trim();
+    if (q.length < 2) { document.getElementById('buscarResultados').classList.remove('open'); return; }
+    buscarTimeout = setTimeout(async () => {
+      if (!clientId) return;
+      try {
+        const res = await fetch(`/api/buscar?clientId=${clientId}&q=${encodeURIComponent(q)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+        renderResultadosBusqueda(await res.json());
+      } catch (e) {}
+    }, 250);
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) document.getElementById('buscarResultados').classList.remove('open');
+  });
+});
+
+function aplicarTemaCliente(cliente) {
+  if (!cliente || !cliente.color_primario) return;
+  document.documentElement.style.setProperty('--accent', cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-2', cliente.color_secundario || cliente.color_primario);
+  document.documentElement.style.setProperty('--accent-tint', cliente.color_primario + '1a');
+}
+
+let clientId = null;
+let esAdmin = false;
+
+async function resolverCliente() {
+  const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
+  esAdmin = perfil.role === 'admin';
+  if (esAdmin) {
+    clientId = new URLSearchParams(location.search).get('client');
+    if (!clientId) throw new Error('Falta ?client= en la URL.');
+    $('volverSystem').style.display = 'flex';
+  } else {
+    const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&select=client_id&limit=1`))[0];
+    if (!uc) throw new Error('Tu usuario no tiene un cliente asignado.');
+    clientId = uc.client_id;
+  }
+  $('navNumeros').href = `/numeros.html?client=${clientId}`;
+  $('navCalendario').href = `/turnos.html?client=${clientId}`;
+  $('navClientes').href = `/clientes.html?client=${clientId}`;
+  $('navMetricas').href = `/cliente.html?client=${clientId}`;
+  $('navPrecios').href = `/servicios.html?client=${clientId}`;
+  $('navPauta').href = `/pauta.html?client=${clientId}`;
+  $('navAlertas').href = `/cliente-alertas.html?client=${clientId}`;
+
+  const cliente = (await sb(`clients?id=eq.${clientId}&select=nombre,color_primario,color_secundario`))[0];
+  aplicarTemaCliente(cliente);
+  $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
+}
+
+const ROL_LABEL = { admin: 'Admin · ve todos los clientes', client: 'Cliente · solo este panel' };
+
+async function cargarUsuarios() {
+  const { usuarios } = await api(`usuarios?clientId=${clientId}`);
+  $('listaUsuarios').innerHTML = usuarios.length ? usuarios.map((u) => `
+    <div class="row">
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:13px;font-weight:600">${u.full_name || '(sin nombre)'}</div>
+        <div style="font-size:12px;color:var(--muted)">${u.email}</div>
+      </div>
+      <span class="pill ${u.role === 'admin' ? 'good' : 'off'}">${ROL_LABEL[u.role] || u.role}</span>
+      ${esAdmin ? `<a class="btn ghost small" href="/permisos.html?client=${clientId}&user=${u.id}">Editar permisos</a>` : ''}
+    </div>`).join('') : `<div style="font-size:13px;color:var(--muted);padding:8px 0">Nadie tiene acceso asignado todavía.</div>`;
+}
+
+async function cargarIntegraciones() {
+  const config = (await sb(`pauta_config?client_id=eq.${clientId}&select=meta_ad_account_id,meta_page_id`))[0];
+  const conectado = config && config.meta_ad_account_id;
+  $('metaEstado').className = `pill ${conectado ? 'good' : 'off'}`;
+  $('metaEstado').textContent = conectado ? 'Conectado' : 'No conectado';
+  $('metaDetalle').textContent = conectado
+    ? `Ad Account ${config.meta_ad_account_id}${config.meta_page_id ? ' · Page ' + config.meta_page_id : ''}`
+    : 'Se conecta desde Pauta → Configuración (Ad Account ID y Page ID).';
+}
+
+(async () => {
+  try {
+    await resolverCliente();
+    await Promise.all([cargarUsuarios(), cargarIntegraciones()]);
+  } catch (err) {
+    $('listaUsuarios').innerHTML = `<div style="font-size:13px;color:var(--warn)">${err.message}</div>`;
+  }
+})();
+</script>
+</body>
+</html>

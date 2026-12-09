@@ -10,6 +10,7 @@
 //   - movimiento_sin_vincular: pago/gasto cargado sin poder vincularlo
 //   - saldo_turno_pasado:    el turno ya pasó y quedó plata sin cobrar
 //   - cliente_inactivo:      hace días que no entra un turno nuevo
+//   - cliente_incompleto:    el lead quedó cargado sin nombre
 // ============================================================
 
 const { db, cors, requireAdmin, requireClientAccess } = require('./_lib/db');
@@ -21,11 +22,12 @@ async function alertasDeCliente(clientId) {
   const ahora = new Date();
   const haceTreintaDias = new Date(ahora.getTime() - 30 * DIA_MS).toISOString();
 
-  const [sinVincularTurnos, sinVincularMovs, saldosPasados, ultimoTurno] = await Promise.all([
+  const [sinVincularTurnos, sinVincularMovs, saldosPasados, ultimoTurno, leadsIncompletos] = await Promise.all([
     db(`turnos?client_id=eq.${clientId}&match_tipo=eq.sin_vincular&fecha_hora=gte.${haceTreintaDias}&select=id,fecha_hora,vehiculo&order=fecha_hora.desc`),
     db(`movimientos_negocio?client_id=eq.${clientId}&match_tipo=eq.sin_vincular&fecha=gte.${haceTreintaDias.slice(0, 10)}&select=id,tipo,monto,categoria,fecha&order=fecha.desc`),
     db(`turnos_saldo?client_id=eq.${clientId}&saldo=gt.0&fecha_hora=gte.${haceTreintaDias}&fecha_hora=lt.${ahora.toISOString()}&select=turno_id,fecha_hora,saldo`),
     db(`turnos?client_id=eq.${clientId}&select=created_at&order=created_at.desc&limit=1`),
+    db(`crm_leads?client_id=eq.${clientId}&nombre=is.null&select=id,telefono,created_at&order=created_at.desc`),
   ]);
 
   sinVincularTurnos.forEach((t) => alertas.push({
@@ -62,6 +64,14 @@ async function alertasDeCliente(clientId) {
       });
     });
   }
+
+  leadsIncompletos.forEach((l) => alertas.push({
+    tipo: 'cliente_incompleto',
+    severidad: 'warn',
+    mensaje: `Falta el nombre del cliente (tel. ${l.telefono})`,
+    fecha: l.created_at,
+    href: `/clientes.html?client=${clientId}`,
+  }));
 
   const ultimaCarga = ultimoTurno[0] && ultimoTurno[0].created_at;
   if (ultimaCarga) {

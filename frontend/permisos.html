@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Editar permisos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76;
+  --accent:#7c22e0; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.wrap{max-width:900px;margin:0 auto;padding:28px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+.btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 18px;border:1px solid var(--line);cursor:pointer;background:var(--surface);color:var(--fg);text-decoration:none;display:inline-flex;align-items:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.btn.small{padding:7px 14px;font-size:10px}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:none}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.toggle button{border:none;background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.03em;padding:6px 12px;cursor:pointer}
+.toggle button.on{background:var(--good);color:#fff}
+.toggle button.off-active{background:var(--bad);color:#fff}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="btn ghost small" id="volver" href="#" style="margin-bottom:18px">← Volver a Configuración</a>
+
+  <h2 class="section-title" style="margin-bottom:4px">Editar permisos</h2>
+  <p id="subtitulo" style="font-size:13px;color:var(--muted);margin:0 0 18px">Cargando…</p>
+
+  <div class="card">
+    <div class="row" style="border-top:none;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700">
+      <div style="flex:1">Sección</div>
+      <div style="width:140px;text-align:center">Ver</div>
+      <div style="width:140px;text-align:center">Acciones</div>
+    </div>
+    <div id="matriz"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+  </div>
+
+  <p style="font-size:12px;color:var(--muted);margin:14px 0 0">Esto todavía no se aplica en ninguna pantalla — solo queda guardado para cuando se decida activarlo.</p>
+  <div class="err" id="err"></div>
+  <button class="btn primary" id="guardar" type="button" style="margin-top:10px">Guardar permisos</button>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+async function sb(path) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
+  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
+  return res.json();
+}
+async function api(path, opts = {}) {
+  const res = await fetch(`/api/${path}`, {
+    method: opts.method || 'GET',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+}
+
+const SECCION_LABEL = {
+  resumen: 'Resumen', movimientos: 'Movimientos', calendario: 'Calendario', clientes: 'Clientes',
+  metricas: 'Métricas', precios: 'Precios', pauta: 'Pauta', alertas: 'Alertas', configuracion: 'Configuración',
+};
+const SIN_ACCIONES = ['resumen', 'metricas'];
+
+const clientId = new URLSearchParams(location.search).get('client');
+const userId = new URLSearchParams(location.search).get('user');
+$('volver').href = `/configuracion.html?client=${clientId}`;
+
+let matrizActual = [];
+
+function render() {
+  $('matriz').innerHTML = matrizActual.map((f) => {
+    const sinAcciones = SIN_ACCIONES.includes(f.seccion);
+    return `
+      <div class="row">
+        <div style="flex:1;font-size:13px">${SECCION_LABEL[f.seccion] || f.seccion}</div>
+        <div style="width:140px;text-align:center">
+          <div class="toggle">
+            <button type="button" class="${f.ver ? 'on' : ''}" onclick="toggleCampo('${f.seccion}','ver')">Permitido</button>
+            <button type="button" class="${!f.ver ? 'off-active' : ''}" onclick="toggleCampo('${f.seccion}','ver')">Bloqueado</button>
+          </div>
+        </div>
+        <div style="width:140px;text-align:center">
+          ${sinAcciones ? '<span style="font-size:12px;color:var(--muted)">— no aplica</span>' : `
+          <div class="toggle">
+            <button type="button" class="${f.acciones ? 'on' : ''}" onclick="toggleCampo('${f.seccion}','acciones')">Permitido</button>
+            <button type="button" class="${!f.acciones ? 'off-active' : ''}" onclick="toggleCampo('${f.seccion}','acciones')">Bloqueado</button>
+          </div>`}
+        </div>
+      </div>`;
+  }).join('');
+}
+window.toggleCampo = (seccion, campo) => {
+  const fila = matrizActual.find((f) => f.seccion === seccion);
+  fila[campo] = !fila[campo];
+  render();
+};
+
+$('guardar').addEventListener('click', async () => {
+  $('err').textContent = '';
+  try {
+    await api('permisos', { method: 'POST', body: { clientId, userId, matriz: matrizActual } });
+    $('err').style.color = 'var(--good)';
+    $('err').textContent = 'Guardado.';
+  } catch (e) {
+    $('err').style.color = 'var(--warn)';
+    $('err').textContent = e.message;
+  }
+});
+
+(async () => {
+  try {
+    if (!clientId || !userId) throw new Error('Falta ?client= o ?user= en la URL.');
+    const [cliente, perfil, { matriz }] = await Promise.all([
+      sb(`clients?id=eq.${clientId}&select=nombre`),
+      sb(`profiles?id=eq.${userId}&select=full_name,email`),
+      api(`permisos?clientId=${clientId}&userId=${userId}`),
+    ]);
+    const nombreCliente = cliente[0] ? cliente[0].nombre : clientId;
+    const nombreUsuario = perfil[0] ? (perfil[0].full_name || perfil[0].email) : userId;
+    $('subtitulo').textContent = `${nombreUsuario} · ${nombreCliente}`;
+    matrizActual = matriz;
+    render();
+  } catch (err) {
+    $('matriz').innerHTML = `<div style="font-size:13px;color:var(--warn)">${err.message}</div>`;
+  }
+})();
+</script>
+</body>
+</html>
