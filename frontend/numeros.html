@@ -235,7 +235,7 @@ table tbody tr:hover td{background:var(--surface-2)}
       </div>
       <div class="bar-track"><div class="bar-fill" id="costosFijosBar" style="width:0%"></div></div>
       <p style="font-size:13px;color:var(--muted);margin:0" id="costosFijosTexto">Cargando…</p>
-      <button class="btn-mini" id="editarCostosFijos" type="button" style="margin-top:8px">Editar costos fijos mensuales</button>
+      <button class="btn-mini" id="editarCostosFijos" type="button" style="margin-top:8px">Gestionar gastos fijos</button>
     </div>
 
     <div class="card">
@@ -304,9 +304,20 @@ table tbody tr:hover td{background:var(--surface-2)}
       </select>
     </div>
     <div class="field" id="mCategoriaGastoField" style="display:none;position:relative">
-      <label>Categoría</label>
-      <input id="mCategoriaGasto" autocomplete="off" placeholder="Ej: Gastos fijos" onclick="event.stopPropagation()">
+      <label>Motivo</label>
+      <input id="mCategoriaGasto" autocomplete="off" placeholder="Ej: Alquiler de diciembre" onclick="event.stopPropagation()">
       <div class="menu" id="mCategoriaGastoMenu" style="left:0;right:0;min-width:0"></div>
+    </div>
+    <div class="field" id="mCategoriaGastoTipoField" style="display:none">
+      <label>Categoría</label>
+      <select id="mCategoriaGastoTipo">
+        <option value="">Elegí una categoría…</option>
+        <option value="Alquiler y Servicio">Alquiler y Servicio</option>
+        <option value="Sueldos">Sueldos</option>
+        <option value="Publicidad">Publicidad</option>
+        <option value="Insumos">Insumos</option>
+        <option value="Extras">Extras</option>
+      </select>
     </div>
     <div class="field"><label>Fecha</label><input id="mFecha" type="date"></div>
     <div class="err" id="mErr"></div>
@@ -317,17 +328,32 @@ table tbody tr:hover td{background:var(--surface-2)}
   </div>
 </div>
 
-<!-- modal: costos fijos -->
+<!-- modal: gastos fijos (plantillas recurrentes) -->
 <div class="overlay" id="overlayCostos">
   <div class="modal">
-    <h3>Costos fijos mensuales</h3>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Alquiler, sueldos y todo lo que pagás sí o sí cada mes, lo hayas facturado o no.</p>
-    <div class="field"><label>Categoría</label><input id="cfCategoria" placeholder="Ej: Alquiler y sueldos"></div>
-    <div class="field"><label>Monto mensual</label><input id="cfMonto" inputmode="numeric" placeholder="$0"></div>
-    <div class="err" id="cfErr"></div>
+    <h3>Gastos fijos mensuales</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Alquiler, sueldos y todo lo que pagás sí o sí cada mes: se generan solos en Caja todos los meses, no hace falta cargarlos a mano.</p>
+    <div id="listaGastosFijos" style="margin-bottom:16px"></div>
+    <div style="display:flex;gap:10px">
+      <div class="field" style="flex:2"><label>Motivo</label><input id="gfCategoria" placeholder="Ej: Alquiler"></div>
+      <div class="field" style="flex:1"><label>Monto</label><input id="gfMonto" inputmode="numeric" placeholder="$0"></div>
+      <div class="field" style="flex:1"><label>Día del mes</label><input id="gfDia" inputmode="numeric" placeholder="26" maxlength="2"></div>
+    </div>
+    <div class="field">
+      <label>Categoría</label>
+      <select id="gfCategoriaTipo">
+        <option value="">Elegí una categoría…</option>
+        <option value="Alquiler y Servicio">Alquiler y Servicio</option>
+        <option value="Sueldos">Sueldos</option>
+        <option value="Publicidad">Publicidad</option>
+        <option value="Insumos">Insumos</option>
+        <option value="Extras">Extras</option>
+      </select>
+    </div>
+    <div class="err" id="gfErr"></div>
     <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="btn primary" id="cfGuardar" type="button" style="flex:1">Guardar</button>
-      <button class="btn ghost" id="cfCancelar" type="button">Cancelar</button>
+      <button class="btn primary" id="gfAgregar" type="button" style="flex:1">+ Agregar gasto fijo</button>
+      <button class="btn ghost" id="cfCancelar" type="button">Cerrar</button>
     </div>
   </div>
 </div>
@@ -446,7 +472,7 @@ const capitalizar = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 function formatMonto(el) { const d = el.value.replace(/\D/g, ''); el.value = d ? Number(d).toLocaleString('es-AR') : ''; }
 function montoValor(el) { return Number(el.value.replace(/\D/g, '')) || 0; }
 $('mMonto').addEventListener('input', () => formatMonto($('mMonto')));
-$('cfMonto').addEventListener('input', () => formatMonto($('cfMonto')));
+$('gfMonto').addEventListener('input', () => formatMonto($('gfMonto')));
 
 function tipoIngresoLabel(categoria) {
   const c = (categoria || '').toLowerCase();
@@ -465,6 +491,8 @@ function datosCliente(telefono, nombre) {
 }
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+// Mismo set cerrado que api/movimientos.js y api/gastos-fijos.js (sql/024).
+const CATEGORIAS_GASTO = ['Alquiler y Servicio', 'Sueldos', 'Publicidad', 'Insumos', 'Extras'];
 
 let clientId = null;
 let esAdmin = false;
@@ -474,6 +502,7 @@ let clienteActual = null;
 let rangoActual = null;
 const detalleAbierto = { ingreso: false, gasto: false };
 let categoriasGastoConocidas = [];
+let gastosFijosActuales = [];
 
 // Matriz Ver/Acciones de ESTE usuario para este cliente (sql/017). Admin
 // nunca tiene fila ahi y siempre ve y hace todo -- esto solo RESTRINGE a un
@@ -632,11 +661,13 @@ async function cargarMes() {
   rangoActual = { primero, ultimo };
   $('mesLabel').textContent = `${MESES[mes]} ${anio}`;
 
-  const [actual, anterior, turnosMes] = await Promise.all([
+  const [actual, anterior, turnosMes, gastosFijos] = await Promise.all([
     sumasDelMes(primero, ultimo),
     sumasDelMes(primeroAnt, ultimoAnt),
     turnosDelMes(primero, ultimo),
+    api(`gastos-fijos?clientId=${clientId}`).catch(() => []),
   ]);
+  gastosFijosActuales = gastosFijos;
   renderAnalisisSemanal(actual.movimientos, turnosMes, primero, ultimo);
 
   const resultado = actual.ingresos - actual.gastos;
@@ -656,8 +687,17 @@ async function cargarMes() {
     if (elResultado) window.nucleoContar(elResultado, resultado);
   }
 
-  const costosFijos = Number(clienteActual && clienteActual.costos_fijos_mensuales) || 0;
-  const costosFijosCategoria = (clienteActual && clienteActual.costos_fijos_categoria) || 'costos fijos';
+  // Si ya hay plantillas de gasto fijo, su suma manda sobre el número manual
+  // viejo (clients.costos_fijos_mensuales, sql/012) — se deja ese campo como
+  // fallback para no romper a un cliente que lo haya cargado y todavía no
+  // migró a plantillas.
+  const gastosFijosActivos = gastosFijosActuales.filter((g) => g.activo);
+  const costosFijos = gastosFijosActivos.length
+    ? gastosFijosActivos.reduce((a, g) => a + Number(g.monto), 0)
+    : Number(clienteActual && clienteActual.costos_fijos_mensuales) || 0;
+  const costosFijosCategoria = gastosFijosActivos.length
+    ? gastosFijosActivos.map((g) => g.categoria).join(', ')
+    : (clienteActual && clienteActual.costos_fijos_categoria) || 'costos fijos';
   if (costosFijos > 0) {
     const pct = Math.min(100, Math.round((actual.ingresos / costosFijos) * 100));
     $('costosFijosPct').textContent = `${pct}%`;
@@ -685,13 +725,13 @@ async function renderDetalle(tipo) {
   const el = $(tipo === 'ingreso' ? 'detalleIngresos' : 'detalleGastos');
   el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:8px 0">Cargando…</div>';
   const movimientos = await sb(
-    `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(rangoActual.primero)}&fecha=lte.${fmtISO(rangoActual.ultimo)}&tipo=eq.${tipo}&select=fecha,monto,categoria,crm_leads(nombre,telefono)&order=fecha.desc`
+    `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(rangoActual.primero)}&fecha=lte.${fmtISO(rangoActual.ultimo)}&tipo=eq.${tipo}&select=fecha,monto,categoria,categoria_gasto,gasto_fijo_id,crm_leads(nombre,telefono)&order=fecha.desc`
   );
   if (!movimientos.length) {
     el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:8px 0">No hay movimientos cargados este mes.</div>';
     return;
   }
-  el.innerHTML = movimientos.map((m) => {
+  const fila = (m) => {
     const fecha = new Date(m.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
     const quien = m.crm_leads ? [m.crm_leads.nombre, m.crm_leads.telefono].filter(Boolean).join(' · ') : '';
     return `
@@ -703,7 +743,22 @@ async function renderDetalle(tipo) {
         </div>
         <div style="font-family:'Oswald',sans-serif;font-size:14px;min-width:90px;text-align:right">${money(m.monto)}</div>
       </div>`;
-  }).join('');
+  };
+
+  if (tipo !== 'gasto') {
+    el.innerHTML = movimientos.map(fila).join('');
+    return;
+  }
+
+  // Gastos: agrupados por categoria_gasto (el balde fijo, sql/024), en el
+  // orden fijo del set cerrado — no por fijos/variables, que ya no es la
+  // distinción relevante para el dueño del negocio.
+  const grupo = (titulo, filas) => !filas.length ? '' : `
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin:10px 0 2px">${titulo} · ${money(filas.reduce((a, m) => a + Number(m.monto), 0))}</div>
+    ${filas.map(fila).join('')}`;
+  let html = CATEGORIAS_GASTO.map((cat) => grupo(cat, movimientos.filter((m) => m.categoria_gasto === cat))).join('');
+  html += grupo('Sin categoría', movimientos.filter((m) => !m.categoria_gasto));
+  el.innerHTML = html;
 }
 
 function toggleDetalle(tipo) {
@@ -720,24 +775,74 @@ $('verDetalleGastos').addEventListener('click', () => toggleDetalle('gasto'));
 $('mesAnterior').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() - 1); cargarMes(); });
 $('mesSiguiente').addEventListener('click', () => { mesActual.setMonth(mesActual.getMonth() + 1); cargarMes(); });
 
-// ---- editar costos fijos ----
+// ---- gastos fijos (plantillas recurrentes, sql/023) ----
+function renderListaGastosFijos() {
+  const el = $('listaGastosFijos');
+  if (!gastosFijosActuales.length) {
+    el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0">Todavía no cargaste ningún gasto fijo.</div>';
+    return;
+  }
+  el.innerHTML = gastosFijosActuales.map((g) => `
+    <div class="row" style="padding:8px 0">
+      <div style="flex:1;min-width:140px">
+        <div style="font-size:13px${g.activo ? '' : ';text-decoration:line-through;color:var(--muted)'}">${capitalizar(g.categoria)}${g.categoria_gasto ? ` <span style="font-size:10px;color:var(--muted);font-weight:600">· ${g.categoria_gasto.toUpperCase()}</span>` : ''}</div>
+        <div style="font-size:11px;color:var(--muted)">Día ${g.dia_mes} de cada mes</div>
+      </div>
+      <div style="font-family:'Oswald',sans-serif;font-size:14px;min-width:90px;text-align:right">${money(g.monto)}</div>
+      <button class="btn-mini" type="button" onclick="toggleGastoFijo('${g.id}', ${!g.activo})">${g.activo ? 'Pausar' : 'Reactivar'}</button>
+      <button class="btn-mini" type="button" style="color:var(--warn)" onclick="borrarGastoFijo('${g.id}')">Borrar</button>
+    </div>`).join('');
+}
+async function recargarGastosFijos() {
+  gastosFijosActuales = await api(`gastos-fijos?clientId=${clientId}`);
+  renderListaGastosFijos();
+}
+window.toggleGastoFijo = async (id, activo) => {
+  $('gfErr').textContent = '';
+  try {
+    await api(`gastos-fijos?id=${id}`, { method: 'PATCH', body: { activo } });
+    await recargarGastosFijos();
+  } catch (err) { $('gfErr').textContent = err.message; }
+};
+window.borrarGastoFijo = async (id) => {
+  if (!confirm('¿Borrar este gasto fijo? Los que ya se generaron en Caja no se borran.')) return;
+  $('gfErr').textContent = '';
+  try {
+    await api(`gastos-fijos?id=${id}`, { method: 'DELETE' });
+    await recargarGastosFijos();
+  } catch (err) { $('gfErr').textContent = err.message; }
+};
+
 $('editarCostosFijos').addEventListener('click', () => {
-  $('cfErr').textContent = '';
-  $('cfCategoria').value = (clienteActual && clienteActual.costos_fijos_categoria) || '';
-  $('cfMonto').value = clienteActual && clienteActual.costos_fijos_mensuales ? Number(clienteActual.costos_fijos_mensuales).toLocaleString('es-AR') : '';
+  $('gfErr').textContent = '';
+  $('gfCategoria').value = ''; $('gfMonto').value = ''; $('gfDia').value = ''; $('gfCategoriaTipo').value = '';
+  renderListaGastosFijos();
   $('overlayCostos').classList.add('open');
 });
-$('cfCancelar').addEventListener('click', () => $('overlayCostos').classList.remove('open'));
-$('cfGuardar').addEventListener('click', async () => {
+$('cfCancelar').addEventListener('click', async () => {
+  $('overlayCostos').classList.remove('open');
+  await cargarMes();
+});
+$('gfAgregar').addEventListener('click', async () => {
+  $('gfErr').textContent = '';
+  const categoria = $('gfCategoria').value.trim();
+  const monto = montoValor($('gfMonto'));
+  const dia = Math.min(Math.max(Number($('gfDia').value) || 1, 1), 28);
+  const categoriaGasto = $('gfCategoriaTipo').value;
+  if (!categoria || !monto) {
+    $('gfErr').textContent = 'Completá motivo y monto.';
+    return;
+  }
+  if (!categoriaGasto) {
+    $('gfErr').textContent = 'Elegí una categoría para el gasto.';
+    return;
+  }
   try {
-    await sbWrite(`clients?id=eq.${clientId}`, 'PATCH', {
-      costos_fijos_mensuales: montoValor($('cfMonto')) || null,
-      costos_fijos_categoria: $('cfCategoria').value.trim() || null,
-    });
-    $('overlayCostos').classList.remove('open');
-    await cargarMes();
+    await api('gastos-fijos', { method: 'POST', body: { clientId, categoria, monto, diaMes: dia, categoriaGasto } });
+    $('gfCategoria').value = ''; $('gfMonto').value = ''; $('gfDia').value = ''; $('gfCategoriaTipo').value = '';
+    await recargarGastosFijos();
   } catch (err) {
-    $('cfErr').textContent = err.message;
+    $('gfErr').textContent = err.message;
   }
 });
 
@@ -749,9 +854,11 @@ function abrirMov(tipo) {
   $('mClienteField').style.display = tipo === 'ingreso' ? 'flex' : 'none';
   $('mCategoriaIngresoField').style.display = tipo === 'ingreso' ? 'block' : 'none';
   $('mCategoriaGastoField').style.display = tipo === 'gasto' ? 'block' : 'none';
+  $('mCategoriaGastoTipoField').style.display = tipo === 'gasto' ? 'block' : 'none';
   $('mMonto').value = ''; $('mTelefono').value = ''; $('mNombre').value = ''; $('mErr').textContent = '';
   $('mCategoriaIngreso').value = 'Seña';
   $('mCategoriaGasto').value = '';
+  $('mCategoriaGastoTipo').value = '';
   $('mFecha').value = fmtISO(new Date());
   $('overlayMov').classList.add('open');
 }
@@ -790,6 +897,10 @@ $('mConfirmar').addEventListener('click', async () => {
       return;
     }
   }
+  if (movTipo === 'gasto' && !$('mCategoriaGastoTipo').value) {
+    $('mErr').textContent = 'Elegí una categoría para el gasto.';
+    return;
+  }
   try {
     await api('movimientos', {
       method: 'POST',
@@ -798,6 +909,7 @@ $('mConfirmar').addEventListener('click', async () => {
         tipo: movTipo,
         monto: montoValor($('mMonto')),
         categoria: movTipo === 'ingreso' ? $('mCategoriaIngreso').value : ($('mCategoriaGasto').value || null),
+        categoriaGasto: movTipo === 'gasto' ? $('mCategoriaGastoTipo').value : undefined,
         fecha: $('mFecha').value || undefined,
         cliente: movTipo === 'ingreso' ? datosCliente($('mTelefono').value, $('mNombre').value) : undefined,
       },

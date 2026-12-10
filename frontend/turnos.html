@@ -100,10 +100,11 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 .diasem{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:8px}
 .diasem div{font-size:11px;color:var(--muted);text-transform:uppercase;text-align:center;letter-spacing:.5px}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
-.dia{min-height:110px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);padding:8px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.dia{min-height:78px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);padding:6px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
 .dia.vacio{background:transparent;border-color:transparent;cursor:default}
 .dia.warn{border-color:rgba(180,83,9,.45);background:rgba(180,83,9,.07)}
 .dia.full{border-color:rgba(190,18,60,.45);background:rgba(190,18,60,.08)}
+.dia.sel{box-shadow:0 0 0 2px var(--accent) inset}
 .dia .num{font-family:'Oswald',sans-serif;font-size:13px;font-weight:600}
 .dia .num.hoy{color:var(--accent-2)}
 .turno-mini{font-size:11px;line-height:1.3;background:var(--surface);border-radius:6px;padding:3px 6px;cursor:pointer}
@@ -115,6 +116,12 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 .leyenda{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:4px}
 .leyenda span{display:inline-flex;align-items:center;gap:6px}
 .leyenda i{width:9px;height:9px;border-radius:3px;display:inline-block}
+
+/* ---- calendario: grilla del mes a la izquierda, detalle del día elegido a
+   la derecha, mitad y mitad -- un solo formato, sin toggle Mes/Agenda. ---- */
+.cal-split{display:flex;gap:16px;align-items:flex-start}
+.cal-split-mes{flex:1;min-width:0}
+.cal-split-dia{flex:1;min-width:0;max-height:640px;overflow-y:auto}
 
 <style>
 /* ---- rediseño "plataforma viva": redondeado, sombras, hover, modo oscuro ---- */
@@ -195,6 +202,8 @@ table tbody tr:hover td{background:var(--surface-2)}
   .fab-mobile{display:flex;align-items:center;justify-content:center;position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;font-size:28px;line-height:1;border:none;box-shadow:0 8px 20px rgba(0,0,0,.25);cursor:pointer;z-index:40}
   .turno-mini,.mas,.total-dia{display:none}
   .dia-badge{display:flex}
+  .cal-split{flex-direction:column}
+  .cal-split-dia{max-height:none}
 }
 </style>
 </style>
@@ -247,22 +256,24 @@ table tbody tr:hover td{background:var(--surface-2)}
       <button class="btn primary" id="btnTurno" type="button">+ Turno</button>
     </div>
 
-    <div class="card">
-      <div class="diasem"><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div></div>
-      <div class="grid" id="grid"></div>
-      <div class="leyenda">
-        <span><i style="background:var(--good)"></i>Pagado</span>
-        <span><i style="background:var(--warn)"></i>Falta seña</span>
-        <span><i style="background:var(--accent-2)"></i>3 o más turnos</span>
+    <div class="cal-split">
+      <div class="card cal-split-mes" id="vistaMes">
+        <div class="diasem"><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div></div>
+        <div class="grid" id="grid"></div>
+        <div class="leyenda">
+          <span><i style="background:var(--good)"></i>Pagado</span>
+          <span><i style="background:var(--warn)"></i>Falta seña</span>
+          <span><i style="background:var(--accent-2)"></i>3 o más turnos</span>
+        </div>
       </div>
-    </div>
 
-    <div class="card" id="diaPanel" style="display:none">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:10px;flex-wrap:wrap">
-        <h3 style="font-size:13px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600" id="diaPanelTitulo">Día</h3>
-        <button class="btn ghost small" id="diaPanelNuevo" type="button">+ Turno este día</button>
+      <div class="card cal-split-dia" id="diaPanel">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:10px;flex-wrap:wrap">
+          <h3 style="font-size:13px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600;margin:0" id="diaPanelTitulo">Día</h3>
+          <button class="btn ghost small" id="diaPanelNuevo" type="button">+ Turno este día</button>
+        </div>
+        <div id="diaPanelLista"></div>
       </div>
-      <div id="diaPanelLista"></div>
     </div>
   </main>
 </div>
@@ -567,6 +578,17 @@ async function cargarMes() {
   const offsetInicio = (primero.getDay() + 6) % 7; // lunes = 0
   const totalDias = ultimo.getDate();
 
+  // El detalle a la derecha siempre muestra algún día -- si todavía no hay
+  // ninguno elegido, o el elegido quedó en un mes que ya no es este, arranca
+  // en hoy (si hoy cae en este mes) o si no en el día 1.
+  const seleccionadoFueraDeMes = !diaSeleccionado
+    || new Date(diaSeleccionado + 'T12:00:00').getFullYear() !== anio
+    || new Date(diaSeleccionado + 'T12:00:00').getMonth() !== mes;
+  if (seleccionadoFueraDeMes) {
+    diaSeleccionado = (new Date(hoyKey + 'T12:00:00').getFullYear() === anio && new Date(hoyKey + 'T12:00:00').getMonth() === mes)
+      ? hoyKey : fmtISO(new Date(anio, mes, 1));
+  }
+
   let html = '';
   for (let i = 0; i < offsetInicio; i++) html += `<div class="dia vacio"></div>`;
 
@@ -575,9 +597,9 @@ async function cargarMes() {
     const key = fmtISO(fecha);
     const deEseDia = porDia[key] || [];
     const sinSena = deEseDia.some((t) => t.saldo && t.saldo.estado_pago === 'sin_sena');
-    const clase = sinSena ? 'warn' : (deEseDia.length >= 3 ? 'full' : '');
+    const clase = [sinSena ? 'warn' : (deEseDia.length >= 3 ? 'full' : ''), key === diaSeleccionado ? 'sel' : ''].filter(Boolean).join(' ');
     const totalDia = deEseDia.reduce((a, t) => a + Number(t.precio_acordado || 0), 0);
-    const visibles = deEseDia.slice(0, 2);
+    const visibles = deEseDia.slice(0, 1);
     const restantes = deEseDia.length - visibles.length;
 
     const lineas = visibles.map((t) => {
@@ -592,52 +614,62 @@ async function cargarMes() {
     const badge = deEseDia.length ? `<div class="dia-badge">${deEseDia.length}</div>` : '';
 
     html += `
-      <div class="dia ${clase}" onclick="seleccionarDia('${key}')">
+      <div class="dia ${clase}" data-key="${key}" onclick="seleccionarDia('${key}')">
         <div class="num${key === hoyKey ? ' hoy' : ''}">${d}</div>
         ${lineas}${mas}${total}${badge}
       </div>`;
   }
   $('grid').innerHTML = html;
 
-  if (diaSeleccionado) renderDiaPanel();
+  renderDiaPanel();
 }
 
-window.seleccionarDia = (key) => { diaSeleccionado = key; renderDiaPanel(); };
+const PAGO_LABEL = { sin_sena: 'Sin seña', senado: 'Señado', pagado: 'Pagado' };
+const PAGO_CLASS = { sin_sena: 'off', senado: 'warn', pagado: 'good' };
+function columnaTurno(lbl, val) {
+  return `<div style="text-align:right;min-width:74px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Oswald',sans-serif;font-size:13px">${val}</div></div>`;
+}
+// Una fila de turno, la usa el panel de detalle del día.
+function filaTurnoHTML(t, serviceById) {
+  const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  const serv = serviceById[t.servicio_id];
+  const estado = t.saldo ? t.saldo.estado_pago : 'sin_sena';
+  const acordado = t.saldo ? t.saldo.precio_acordado : t.precio_acordado;
+  const pagado = t.saldo ? t.saldo.pagado : 0;
+  const restante = t.saldo ? t.saldo.saldo : t.precio_acordado;
+  const quien = t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : (t.notas || 'Sin datos');
+  return `
+    <div class="row" onclick="editarTurno('${t.id}')">
+      <div style="font-family:'Oswald',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
+      <div style="flex:1;min-width:160px">
+        <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
+        <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''} · ${quien}</div>
+      </div>
+      ${t.crm_leads ? waLink(t.crm_leads.telefono) : ''}
+      <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
+      ${columnaTurno('Acordado', money(acordado))}
+      ${columnaTurno('Señado', money(pagado))}
+      ${columnaTurno('Restante', money(restante))}
+    </div>`;
+}
+
+// Panel de detalle del día, siempre visible a la derecha de la grilla
+// (mitad y mitad) -- arranca en hoy y se actualiza al clickear cualquier
+// día del mes, sin truncar con "+N más" como la grilla.
+window.seleccionarDia = (key) => {
+  diaSeleccionado = key;
+  document.querySelectorAll('#grid .dia').forEach((el) => el.classList.toggle('sel', el.dataset.key === key));
+  renderDiaPanel();
+};
 function renderDiaPanel() {
   const serviceById = Object.fromEntries(servicios.map((s) => [s.id, s]));
   const turnos = porDiaCache[diaSeleccionado] || [];
   const fechaFmt = new Date(diaSeleccionado + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('diaPanelTitulo').textContent = `${fechaFmt} · ${turnos.length} turno(s)`;
   $('diaPanelNuevo').onclick = () => abrirTurno(null, diaSeleccionado);
-
-  const PAGO_LABEL = { sin_sena: 'Sin seña', senado: 'Señado', pagado: 'Pagado' };
-  const PAGO_CLASS = { sin_sena: 'off', senado: 'warn', pagado: 'good' };
-  const columna = (lbl, val) => `<div style="text-align:right;min-width:74px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">${lbl}</div><div style="font-family:'Oswald',sans-serif;font-size:13px">${val}</div></div>`;
-
-  $('diaPanelLista').innerHTML = turnos.length ? turnos.map((t) => {
-    const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-    const serv = serviceById[t.servicio_id];
-    const estado = t.saldo ? t.saldo.estado_pago : 'sin_sena';
-    const acordado = t.saldo ? t.saldo.precio_acordado : t.precio_acordado;
-    const pagado = t.saldo ? t.saldo.pagado : 0;
-    const restante = t.saldo ? t.saldo.saldo : t.precio_acordado;
-    const quien = t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : (t.notas || 'Sin datos');
-    return `
-      <div class="row" onclick="editarTurno('${t.id}')">
-        <div style="font-family:'Oswald',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
-        <div style="flex:1;min-width:160px">
-          <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
-          <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''} · ${quien}</div>
-        </div>
-        ${t.crm_leads ? waLink(t.crm_leads.telefono) : ''}
-        <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
-        ${columna('Acordado', money(acordado))}
-        ${columna('Señado', money(pagado))}
-        ${columna('Restante', money(restante))}
-      </div>`;
-  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay turnos cargados para este día.</div>`;
-
-  $('diaPanel').style.display = 'block';
+  $('diaPanelLista').innerHTML = turnos.length
+    ? turnos.map((t) => filaTurnoHTML(t, serviceById)).join('')
+    : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay turnos cargados para este día.</div>`;
 }
 
 window.editarTurno = (id) => abrirTurno(turnosActuales.find((t) => t.id === id));
@@ -813,7 +845,6 @@ $('tEliminar').addEventListener('click', async () => {
 function cambiarMes(delta) {
   mesActual = new Date(mesActual.getFullYear(), mesActual.getMonth() + delta, 1);
   diaSeleccionado = null;
-  $('diaPanel').style.display = 'none';
   cargarMes();
 }
 $('mesAnterior').addEventListener('click', () => cambiarMes(-1));
@@ -837,7 +868,11 @@ $('mesSiguiente').addEventListener('click', () => cambiarMes(1));
   }, { passive: true });
 })();
 
-$('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.setDate(1); diaSeleccionado = null; $('diaPanel').style.display = 'none'; cargarMes(); });
+$('irHoy').addEventListener('click', () => {
+  mesActual = new Date(); mesActual.setDate(1);
+  diaSeleccionado = fmtISO(new Date());
+  cargarMes();
+});
 
 (async () => {
   try {

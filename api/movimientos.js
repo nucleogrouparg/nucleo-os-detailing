@@ -17,13 +17,18 @@ const { db, cors, requireClientSectionAccess } = require('./_lib/db');
 const { matchLead } = require('./_lib/telefono');
 const { registrarIngreso } = require('./_lib/pagos');
 
+// Set cerrado de categorías de gasto (sql/024) — todo gasto nuevo, venga del
+// panel o del bot, tiene que traer una de estas; `categoria` sigue siendo el
+// motivo en texto libre ("por qué"), esto es el balde fijo ("en qué").
+const CATEGORIAS_GASTO = ['Alquiler y Servicio', 'Sueldos', 'Publicidad', 'Insumos', 'Extras'];
+
 module.exports = async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
 
   try {
     if (req.method === 'POST') {
-      const { clientId, tipo, monto, categoria, fecha, cliente, turnoId } = req.body || {};
+      const { clientId, tipo, monto, categoria, categoriaGasto, fecha, cliente, turnoId } = req.body || {};
       if (!clientId || !tipo || !monto) {
         return res.status(400).json({ error: 'Faltan datos: clientId, tipo, monto' });
       }
@@ -33,10 +38,13 @@ module.exports = async function handler(req, res) {
       await requireClientSectionAccess(req, clientId, 'movimientos', { acciones: true });
 
       if (tipo === 'gasto') {
+        if (!CATEGORIAS_GASTO.includes(categoriaGasto)) {
+          return res.status(400).json({ error: `categoriaGasto debe ser una de: ${CATEGORIAS_GASTO.join(', ')}` });
+        }
         const [mov] = await db('movimientos_negocio', {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
-          body: { client_id: clientId, tipo: 'gasto', monto, categoria: categoria || null, fecha: fecha || undefined },
+          body: { client_id: clientId, tipo: 'gasto', monto, categoria: categoria || null, categoria_gasto: categoriaGasto, fecha: fecha || undefined },
         });
         return res.status(201).json({ movimiento: mov });
       }
@@ -72,11 +80,22 @@ module.exports = async function handler(req, res) {
       if (!actual) return res.status(404).json({ error: 'No existe ese movimiento' });
       await requireClientSectionAccess(req, actual.client_id, 'movimientos', { acciones: true });
 
-      const { monto, categoria, fecha, turnoId } = req.body || {};
+      const { monto, categoria, categoriaGasto, fecha, turnoId, gastoFijoId } = req.body || {};
       const patch = {};
       if (monto !== undefined) patch.monto = monto;
       if (categoria !== undefined) patch.categoria = categoria || null;
       if (fecha !== undefined) patch.fecha = fecha;
+      // Vincular a mano un gasto ya cargado con la plantilla recurrente que
+      // lo generaría (sql/023) — p. ej. para que un gasto migrado de un
+      // panel viejo, con el mismo texto que una plantilla nueva, pase a
+      // contar como "fijo" sin tener que borrarlo y recrearlo.
+      if (gastoFijoId !== undefined && actual.tipo === 'gasto') patch.gasto_fijo_id = gastoFijoId || null;
+      if (categoriaGasto !== undefined && actual.tipo === 'gasto') {
+        if (categoriaGasto && !CATEGORIAS_GASTO.includes(categoriaGasto)) {
+          return res.status(400).json({ error: `categoriaGasto debe ser una de: ${CATEGORIAS_GASTO.join(', ')}` });
+        }
+        patch.categoria_gasto = categoriaGasto || null;
+      }
 
       // Vincular/desvincular un ingreso "sin vincular" a un turno a mano.
       if (turnoId !== undefined && actual.tipo === 'ingreso') {
