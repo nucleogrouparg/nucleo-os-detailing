@@ -418,6 +418,9 @@ function aplicarTemaCliente(cliente) {
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
 const capitalizar = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const fmtISO = (d) => d.toISOString().slice(0, 10);
+// Igual que fmtISO pero en horario local: evita que un turno de 21:00-23:59
+// (Argentina) caiga, en UTC, en el casillero del día siguiente del calendario.
+const fmtISOLocal = (d) => { const dt = new Date(d); return new Date(dt - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 // Inputs de plata: se tipea/muestra con separador de miles, pero el valor
 // real que viaja al back es siempre el número limpio (montoValor).
@@ -554,7 +557,7 @@ async function cargarMes() {
   const serviceById = Object.fromEntries(servicios.map((s) => [s.id, s]));
   const porDia = {};
   turnos.forEach((t) => {
-    const key = fmtISO(new Date(t.fecha_hora));
+    const key = fmtISOLocal(t.fecha_hora);
     (porDia[key] = porDia[key] || []).push(t);
   });
   Object.values(porDia).forEach((arr) => arr.sort((a, b) => new Date(a.fecha_hora) - new Date(b.fecha_hora)));
