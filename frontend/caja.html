@@ -278,9 +278,20 @@ table tbody tr:hover td{background:var(--surface-2)}
       </select>
     </div>
     <div class="field" id="mCategoriaGastoField" style="display:none;position:relative">
-      <label>Categoría</label>
-      <input id="mCategoriaGasto" autocomplete="off" placeholder="Ej: Gastos fijos" onclick="event.stopPropagation()">
+      <label>Motivo</label>
+      <input id="mCategoriaGasto" autocomplete="off" placeholder="Ej: Alquiler de diciembre" onclick="event.stopPropagation()">
       <div class="menu" id="mCategoriaGastoMenu" style="left:0;right:0;min-width:0"></div>
+    </div>
+    <div class="field" id="mCategoriaGastoTipoField" style="display:none">
+      <label>Categoría</label>
+      <select id="mCategoriaGastoTipo">
+        <option value="">Elegí una categoría…</option>
+        <option value="Alquiler y Servicio">Alquiler y Servicio</option>
+        <option value="Sueldos">Sueldos</option>
+        <option value="Publicidad">Publicidad</option>
+        <option value="Insumos">Insumos</option>
+        <option value="Extras">Extras</option>
+      </select>
     </div>
     <div class="field">
       <label>Fecha</label>
@@ -516,6 +527,11 @@ async function cargarMes() {
   const ultimo = new Date(anio, mes + 1, 0);
   $('mesLabel').textContent = primero.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
 
+  // Dispara (si hace falta) la generación del gasto fijo de este mes —
+  // aunque acá no se gestionen las plantillas (eso vive en Números), esto
+  // asegura que un cliente que solo abre Caja igual las vea aparecer solas.
+  api(`gastos-fijos?clientId=${clientId}`).catch(() => {});
+
   const movimientos = await sb(
     `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=*,crm_leads(nombre,telefono)&order=fecha.desc,created_at.desc`
   );
@@ -546,13 +562,18 @@ async function cargarMes() {
   renderLista();
 }
 
+// Categorías fijas de gasto (sql/024) — las mismas en todos lados (panel y
+// bot), para que el filtro no dependa de qué texto haya escrito cada quien.
+const CATEGORIAS_GASTO = ['Alquiler y Servicio', 'Sueldos', 'Publicidad', 'Insumos', 'Extras'];
 let categoriasGastoConocidas = [];
 function actualizarFiltroGastoOpciones() {
-  const categorias = [...new Set(movimientosActuales.filter((m) => m.tipo === 'gasto' && m.categoria).map((m) => m.categoria))].sort();
+  // El "motivo" (categoria, texto libre) sigue alimentando el autocomplete
+  // del campo Motivo; el filtro de arriba usa el balde fijo (categoria_gasto).
+  categoriasGastoConocidas = [...new Set(movimientosActuales.filter((m) => m.tipo === 'gasto' && m.categoria).map((m) => m.categoria))].sort();
   const actual = $('filtroGasto').value;
-  $('filtroGasto').innerHTML = `<option value="todas">Todas</option>` + categorias.map((c) => `<option value="${c}">${c}</option>`).join('');
-  if (categorias.includes(actual)) $('filtroGasto').value = actual;
-  categoriasGastoConocidas = categorias;
+  $('filtroGasto').innerHTML = `<option value="todas">Todas</option>`
+    + CATEGORIAS_GASTO.map((c) => `<option value="${c}">${c}</option>`).join('');
+  if (CATEGORIAS_GASTO.includes(actual)) $('filtroGasto').value = actual;
 }
 
 function renderLista() {
@@ -561,7 +582,7 @@ function renderLista() {
   const turnoPorId = turnoPorIdActual;
   const movimientos = movimientosActuales.filter((m) => {
     if (m.tipo === 'ingreso') return fIngreso === 'todos' || tipoIngresoLabel(m.categoria) === fIngreso;
-    return fGasto === 'todas' || m.categoria === fGasto;
+    return fGasto === 'todas' || m.categoria_gasto === fGasto;
   });
 
   $('lista').innerHTML = movimientos.length ? movimientos.map((m) => {
@@ -600,7 +621,7 @@ function renderLista() {
         <div style="font-family:'Oswald',sans-serif;font-variant-numeric:tabular-nums;width:48px">${fecha}</div>
         <span class="pill ${m.tipo === 'ingreso' ? 'good' : 'warn'}"><i></i>${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'}</span>
         <div style="flex:1;min-width:160px">
-          <div style="font-size:13px">${capitalizar(m.categoria) || (m.tipo === 'ingreso' ? 'Cobro' : 'Gasto')}</div>
+          <div style="font-size:13px">${capitalizar(m.categoria) || (m.tipo === 'ingreso' ? 'Cobro' : 'Gasto')}${m.categoria_gasto ? ` <span style="font-size:10px;color:var(--muted);font-weight:600">· ${m.categoria_gasto.toUpperCase()}</span>` : ''}${m.gasto_fijo_id ? ' <span style="font-size:10px;color:var(--muted);font-weight:600">· FIJO</span>' : ''}</div>
           ${quien ? `<div style="font-size:12px;color:var(--muted)">${quien}</div>` : ''}
         </div>
         ${vinculoPill}
@@ -664,11 +685,13 @@ function abrirMov(tipo) {
   $('mClienteField').style.display = tipo === 'ingreso' ? 'flex' : 'none';
   $('mCategoriaIngresoField').style.display = tipo === 'ingreso' ? 'block' : 'none';
   $('mCategoriaGastoField').style.display = tipo === 'gasto' ? 'block' : 'none';
+  $('mCategoriaGastoTipoField').style.display = tipo === 'gasto' ? 'block' : 'none';
   $('mVinculoField').style.display = 'none';
   $('mEliminar').style.display = 'none';
   $('mMonto').value = ''; $('mTelefono').value = ''; $('mNombre').value = ''; $('mErr').textContent = '';
   $('mCategoriaIngreso').value = 'Seña';
   $('mCategoriaGasto').value = '';
+  $('mCategoriaGastoTipo').value = '';
   $('mFecha').value = new Date().toISOString().slice(0, 10);
   $('overlayMov').classList.add('open');
 }
@@ -682,9 +705,11 @@ async function abrirEditarMov(id) {
   $('mClienteField').style.display = 'none';
   $('mCategoriaIngresoField').style.display = m.tipo === 'ingreso' ? 'block' : 'none';
   $('mCategoriaGastoField').style.display = m.tipo === 'gasto' ? 'block' : 'none';
+  $('mCategoriaGastoTipoField').style.display = m.tipo === 'gasto' ? 'block' : 'none';
   setMonto($('mMonto'), m.monto);
   $('mCategoriaIngreso').value = tipoIngresoLabel(m.categoria);
   $('mCategoriaGasto').value = m.categoria || '';
+  $('mCategoriaGastoTipo').value = m.categoria_gasto || '';
   $('mFecha').value = m.fecha;
   $('mErr').textContent = '';
   $('mEliminar').style.display = 'block';
@@ -741,6 +766,10 @@ $('mConfirmar').addEventListener('click', async () => {
       return;
     }
   }
+  if (movTipo === 'gasto' && !$('mCategoriaGastoTipo').value) {
+    $('mErr').textContent = 'Elegí una categoría para el gasto.';
+    return;
+  }
   const intentoVincular = movTipo === 'ingreso' && !editandoMovId && ($('mTelefono').value.trim() || $('mNombre').value.trim());
   try {
     let resultado;
@@ -750,6 +779,7 @@ $('mConfirmar').addEventListener('click', async () => {
         body: {
           monto: montoValor($('mMonto')),
           categoria: movTipo === 'ingreso' ? $('mCategoriaIngreso').value : ($('mCategoriaGasto').value || null),
+          categoriaGasto: movTipo === 'gasto' ? $('mCategoriaGastoTipo').value : undefined,
           fecha: $('mFecha').value || undefined,
           turnoId: movTipo === 'ingreso' ? ($('mTurno').value || null) : undefined,
         },
@@ -762,6 +792,7 @@ $('mConfirmar').addEventListener('click', async () => {
           tipo: movTipo,
           monto: montoValor($('mMonto')),
           categoria: movTipo === 'ingreso' ? $('mCategoriaIngreso').value : ($('mCategoriaGasto').value || null),
+          categoriaGasto: movTipo === 'gasto' ? $('mCategoriaGastoTipo').value : undefined,
           fecha: $('mFecha').value || undefined,
           cliente: movTipo === 'ingreso' ? datosCliente($('mTelefono').value, $('mNombre').value) : undefined,
         },
