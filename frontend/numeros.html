@@ -503,6 +503,7 @@ let rangoActual = null;
 const detalleAbierto = { ingreso: false, gasto: false };
 let categoriasGastoConocidas = [];
 let gastosFijosActuales = [];
+let movGastoFijoDelMes = {};
 
 // Matriz Ver/Acciones de ESTE usuario para este cliente (sql/017). Admin
 // nunca tiene fila ahi y siempre ve y hace todo -- esto solo RESTRINGE a un
@@ -573,7 +574,7 @@ async function resolverCliente() {
 
 async function sumasDelMes(primero, ultimo) {
   const movimientos = await sb(
-    `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=tipo,monto,categoria,fecha`
+    `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${fmtISO(primero)}&fecha=lte.${fmtISO(ultimo)}&select=id,tipo,monto,categoria,fecha,gasto_fijo_id`
   );
   const ingresos = movimientos.filter((m) => m.tipo === 'ingreso').reduce((a, m) => a + Number(m.monto), 0);
   const gastos = movimientos.filter((m) => m.tipo === 'gasto').reduce((a, m) => a + Number(m.monto), 0);
@@ -668,6 +669,9 @@ async function cargarMes() {
     api(`gastos-fijos?clientId=${clientId}`).catch(() => []),
   ]);
   gastosFijosActuales = gastosFijos;
+  movGastoFijoDelMes = Object.fromEntries(
+    actual.movimientos.filter((m) => m.gasto_fijo_id).map((m) => [m.gasto_fijo_id, m])
+  );
   renderAnalisisSemanal(actual.movimientos, turnosMes, primero, ultimo);
 
   const resultado = actual.ingresos - actual.gastos;
@@ -782,16 +786,23 @@ function renderListaGastosFijos() {
     el.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0">Todavía no cargaste ningún gasto fijo.</div>';
     return;
   }
-  el.innerHTML = gastosFijosActuales.map((g) => `
+  el.innerHTML = gastosFijosActuales.map((g) => {
+    const movMes = movGastoFijoDelMes[g.id];
+    const fechaGenerada = movMes
+      ? new Date(movMes.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
+      : null;
+    return `
     <div class="row" style="padding:8px 0">
       <div style="flex:1;min-width:140px">
         <div style="font-size:13px${g.activo ? '' : ';text-decoration:line-through;color:var(--muted)'}">${capitalizar(g.categoria)}${g.categoria_gasto ? ` <span style="font-size:10px;color:var(--muted);font-weight:600">· ${g.categoria_gasto.toUpperCase()}</span>` : ''}</div>
-        <div style="font-size:11px;color:var(--muted)">Día ${g.dia_mes} de cada mes</div>
+        <div style="font-size:11px;color:var(--muted)">Día ${g.dia_mes} de cada mes${fechaGenerada ? ` · este mes cayó el ${fechaGenerada}` : ''}</div>
       </div>
       <div style="font-family:'Oswald',sans-serif;font-size:14px;min-width:90px;text-align:right">${money(g.monto)}</div>
+      ${movMes ? `<a class="btn-mini" href="/caja.html?client=${clientId}&editarMov=${movMes.id}">Editar fecha</a>` : ''}
       <button class="btn-mini" type="button" onclick="toggleGastoFijo('${g.id}', ${!g.activo})">${g.activo ? 'Pausar' : 'Reactivar'}</button>
       <button class="btn-mini" type="button" style="color:var(--warn)" onclick="borrarGastoFijo('${g.id}')">Borrar</button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 async function recargarGastosFijos() {
   gastosFijosActuales = await api(`gastos-fijos?clientId=${clientId}`);
