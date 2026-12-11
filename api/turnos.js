@@ -20,9 +20,17 @@ module.exports = async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const { clientId, desde, hasta, id, pendientes, ids } = req.query;
+      const { clientId, desde, hasta, id, pendientes, ids, waMsgId } = req.query;
       if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
       await requireClientSectionAccess(req, clientId, 'calendario');
+
+      // Lookup exacto por el mensaje de WhatsApp que lo creó -lo usa
+      // rdetail-bot para no duplicar un turno si Evolution reentrega el
+      // mismo webhook (ver turno_nuevo en anotar-admin.js).
+      if (waMsgId) {
+        const turnos = await db(`turnos?client_id=eq.${clientId}&wa_msg_id=eq.${encodeURIComponent(waMsgId)}&select=id`);
+        return res.status(200).json(turnos);
+      }
 
       // Un turno puntual (p. ej. para abrirlo desde un pago vinculado en Caja),
       // sin importar el mes en que esté.

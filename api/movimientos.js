@@ -35,9 +35,17 @@ module.exports = async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const { clientId, desde, hasta, id } = req.query;
+      const { clientId, desde, hasta, id, waMsgId } = req.query;
       if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
       await requireClientSectionAccess(req, clientId, 'movimientos');
+
+      // Lookup exacto por el mensaje de WhatsApp que lo creó -lo usa
+      // rdetail-bot para no duplicar un ingreso/gasto si Evolution reentrega
+      // el mismo webhook.
+      if (waMsgId) {
+        const movimientos = await db(`movimientos_negocio?client_id=eq.${clientId}&wa_msg_id=eq.${encodeURIComponent(waMsgId)}&select=id`);
+        return res.status(200).json(movimientos);
+      }
 
       if (id) {
         const movimientos = await db(
