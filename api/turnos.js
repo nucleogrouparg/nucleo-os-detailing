@@ -20,9 +20,19 @@ module.exports = async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const { clientId, desde, hasta, id, pendientes, ids } = req.query;
+      const { clientId, desde, hasta, id, pendientes, ids, waMsgId } = req.query;
       if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
       await requireClientSectionAccess(req, clientId, 'calendario');
+
+      // Lookup exacto por un mensaje de WhatsApp: el que lo creó (dedup de un
+      // webhook reentregado) o el eco con el que el bot confirmó (encontrar
+      // el turno al citarlo para corregir/borrar) — rdetail-bot no siempre
+      // sabe cuál de los dos es, así que matchea cualquiera de las dos columnas.
+      if (waMsgId) {
+        const q = encodeURIComponent(waMsgId);
+        const turnos = await db(`turnos?client_id=eq.${clientId}&or=(wa_msg_id.eq.${q},wa_eco_msg_id.eq.${q})&select=id`);
+        return res.status(200).json(turnos);
+      }
 
       // Un turno puntual (p. ej. para abrirlo desde un pago vinculado en Caja),
       // sin importar el mes en que esté.
@@ -92,7 +102,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { clientId, servicioId, fechaHora, vehiculo, precioAcordado, sena, origen, notas, cliente } = req.body || {};
+      const { clientId, servicioId, fechaHora, vehiculo, precioAcordado, sena, origen, notas, cliente, waMsgId, waEcoMsgId } = req.body || {};
       if (!clientId || !fechaHora || !precioAcordado) {
         return res.status(400).json({ error: 'Faltan datos: clientId, fechaHora, precioAcordado' });
       }
@@ -113,6 +123,8 @@ module.exports = async function handler(req, res) {
           match_tipo: tipo,
           precio_acordado: precioAcordado,
           notas: notas || null,
+          wa_msg_id: waMsgId || null,
+          wa_eco_msg_id: waEcoMsgId || null,
         },
       });
 
@@ -142,7 +154,7 @@ module.exports = async function handler(req, res) {
       if (!actual) return res.status(404).json({ error: 'No existe ese turno' });
       await requireClientSectionAccess(req, actual.client_id, 'calendario', { acciones: true });
 
-      const { servicioId, fechaHora, vehiculo, precioAcordado, estado, notas, cliente } = req.body || {};
+      const { servicioId, fechaHora, vehiculo, precioAcordado, estado, notas, cliente, waEcoMsgId } = req.body || {};
       const patch = {};
       if (servicioId !== undefined) patch.servicio_id = servicioId;
       if (fechaHora !== undefined) patch.fecha_hora = fechaHora;
@@ -150,6 +162,7 @@ module.exports = async function handler(req, res) {
       if (precioAcordado !== undefined) patch.precio_acordado = precioAcordado;
       if (estado !== undefined) patch.estado = estado;
       if (notas !== undefined) patch.notas = notas;
+      if (waEcoMsgId !== undefined) patch.wa_eco_msg_id = waEcoMsgId || null;
 
       // Si en el modal se tocó teléfono/nombre, re-matchea para no dejar el
       // turno vinculado a un lead viejo o sin nombre corregido.

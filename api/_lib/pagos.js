@@ -25,7 +25,7 @@ async function turnoPendienteMasAntiguo(clientId, leadId) {
 // Registra un ingreso. Si no se pasa turnoId explícito pero sí un leadId,
 // lo aplica al turno pendiente más antiguo de ese lead; si ninguno tiene
 // saldo, el ingreso queda sin turno asociado (p. ej. un pago adelantado).
-async function registrarIngreso({ clientId, leadId, turnoId, monto, categoria, matchTipo, fecha }) {
+async function registrarIngreso({ clientId, leadId, turnoId, monto, categoria, matchTipo, fecha, waMsgId, waEcoMsgId }) {
   let destino = turnoId || null;
   if (!destino && leadId) {
     const turno = await turnoPendienteMasAntiguo(clientId, leadId);
@@ -43,6 +43,8 @@ async function registrarIngreso({ clientId, leadId, turnoId, monto, categoria, m
       categoria: categoria || null,
       match_tipo: matchTipo || 'sin_vincular',
       fecha: fecha || undefined,
+      wa_msg_id: waMsgId || null,
+      wa_eco_msg_id: waEcoMsgId || null,
     },
   });
   const saldo = destino ? await saldoTurno(destino) : null;

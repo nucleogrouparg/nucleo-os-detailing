@@ -35,9 +35,19 @@ module.exports = async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const { clientId, desde, hasta, id } = req.query;
+      const { clientId, desde, hasta, id, waMsgId } = req.query;
       if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
       await requireClientSectionAccess(req, clientId, 'movimientos');
+
+      // Lookup exacto por un mensaje de WhatsApp: el que lo creó (dedup de un
+      // webhook reentregado) o el eco con el que el bot confirmó (encontrar
+      // el movimiento al citarlo para corregir/borrar) — matchea cualquiera
+      // de las dos columnas, rdetail-bot no siempre sabe cuál de las dos es.
+      if (waMsgId) {
+        const q = encodeURIComponent(waMsgId);
+        const movimientos = await db(`movimientos_negocio?client_id=eq.${clientId}&or=(wa_msg_id.eq.${q},wa_eco_msg_id.eq.${q})&select=id`);
+        return res.status(200).json(movimientos);
+      }
 
       if (id) {
         const movimientos = await db(
@@ -54,7 +64,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { clientId, tipo, monto, categoria, categoriaGasto, fecha, cliente, turnoId, leadId } = req.body || {};
+      const { clientId, tipo, monto, categoria, categoriaGasto, fecha, cliente, turnoId, leadId, waMsgId, waEcoMsgId } = req.body || {};
       if (!clientId || !tipo || !monto) {
         return res.status(400).json({ error: 'Faltan datos: clientId, tipo, monto' });
       }
@@ -70,7 +80,7 @@ module.exports = async function handler(req, res) {
         const [mov] = await db('movimientos_negocio', {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
-          body: { client_id: clientId, tipo: 'gasto', monto, categoria: categoria || null, categoria_gasto: categoriaGasto, fecha: fecha || undefined },
+          body: { client_id: clientId, tipo: 'gasto', monto, categoria: categoria || null, categoria_gasto: categoriaGasto, fecha: fecha || undefined, wa_msg_id: waMsgId || null, wa_eco_msg_id: waEcoMsgId || null },
         });
         return res.status(201).json({ movimiento: mov });
       }
@@ -81,7 +91,7 @@ module.exports = async function handler(req, res) {
         const turno = (await db(`turnos?id=eq.${turnoId}&client_id=eq.${clientId}&select=crm_lead_id`))[0];
         if (!turno) return res.status(400).json({ error: 'Ese turno no existe para este cliente' });
         const resultado = await registrarIngreso({
-          clientId, leadId: turno.crm_lead_id, turnoId, monto, categoria, matchTipo: 'exacto', fecha,
+          clientId, leadId: turno.crm_lead_id, turnoId, monto, categoria, matchTipo: 'exacto', fecha, waMsgId, waEcoMsgId,
         });
         return res.status(201).json({ ...resultado, lead: null, match_tipo: 'exacto' });
       }
@@ -94,7 +104,7 @@ module.exports = async function handler(req, res) {
       if (leadId) {
         const lead = (await db(`crm_leads?id=eq.${leadId}&client_id=eq.${clientId}&select=id,nombre,telefono`))[0];
         if (!lead) return res.status(400).json({ error: 'Ese cliente no existe para este cliente' });
-        const resultado = await registrarIngreso({ clientId, leadId, monto, categoria, matchTipo: 'exacto', fecha });
+        const resultado = await registrarIngreso({ clientId, leadId, monto, categoria, matchTipo: 'exacto', fecha, waMsgId, waEcoMsgId });
         return res.status(201).json({ ...resultado, lead, match_tipo: 'exacto' });
       }
 
@@ -107,6 +117,8 @@ module.exports = async function handler(req, res) {
         categoria,
         matchTipo,
         fecha,
+        waMsgId,
+        waEcoMsgId,
       });
       return res.status(201).json({ ...resultado, lead, match_tipo: matchTipo });
     }
@@ -118,11 +130,12 @@ module.exports = async function handler(req, res) {
       if (!actual) return res.status(404).json({ error: 'No existe ese movimiento' });
       await requireClientSectionAccess(req, actual.client_id, 'movimientos', { acciones: true });
 
-      const { monto, categoria, categoriaGasto, fecha, turnoId, gastoFijoId } = req.body || {};
+      const { monto, categoria, categoriaGasto, fecha, turnoId, gastoFijoId, waEcoMsgId } = req.body || {};
       const patch = {};
       if (monto !== undefined) patch.monto = monto;
       if (categoria !== undefined) patch.categoria = categoria || null;
       if (fecha !== undefined) patch.fecha = fecha;
+      if (waEcoMsgId !== undefined) patch.wa_eco_msg_id = waEcoMsgId || null;
       // Vincular a mano un gasto ya cargado con la plantilla recurrente que
       // lo generaría (sql/023) — p. ej. para que un gasto migrado de un
       // panel viejo, con el mismo texto que una plantilla nueva, pase a
