@@ -94,8 +94,9 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 .pill.off{color:var(--muted);background:var(--surface-2)}
 .tel-link{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--surface-2);text-decoration:none;font-size:14px;flex:none}
 .tel-link:hover{background:var(--good);filter:brightness(1.1)}
-.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap;cursor:pointer}
-.row:first-of-type{border-top:none}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;flex-wrap:wrap;cursor:pointer}
+.fila-turno{border-top:1px solid var(--line)}
+.fila-turno:first-of-type{border-top:none}
 
 .diasem{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:8px}
 .diasem div{font-size:11px;color:var(--muted);text-transform:uppercase;text-align:center;letter-spacing:.5px}
@@ -640,11 +641,11 @@ function filaTurnoHTML(t, serviceById) {
   const restante = t.saldo ? t.saldo.saldo : t.precio_acordado;
   const quien = t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : (t.notas || 'Sin datos');
   const botonRestante = Number(restante) > 0 ? `
-    <div style="text-align:center;padding:8px 0;border-top:1px solid var(--line);font-family:'Oswald',sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;color:var(--good);cursor:pointer" onclick="event.stopPropagation();pagarRestante('${t.id}', ${Number(restante)})">
+    <div style="text-align:center;padding:0 0 10px;font-family:'Oswald',sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;color:var(--good);cursor:pointer" onclick="event.stopPropagation();pagarRestante('${t.id}', ${Number(restante)})">
       Registrar pago del restante (${money(restante)})
     </div>` : '';
   return `
-    <div>
+    <div class="fila-turno">
       <div class="row" onclick="editarTurno('${t.id}')">
         <div style="font-family:'Oswald',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
         <div style="flex:1;min-width:160px">
