@@ -1,5 +1,7 @@
 // ============================================================
-// POST /api/movimientos
+// GET    /api/movimientos?clientId=&desde=&hasta=   → lista por rango de fechas
+// GET    /api/movimientos?clientId=&id=              → uno puntual
+// POST   /api/movimientos
 //
 // Carga un ingreso o un gasto del negocio del cliente.
 //
@@ -11,6 +13,11 @@
 // es responsable de pedirlo antes de guardar.
 //
 // Un gasto no necesita cliente: no se intenta matchear.
+//
+// El GET devuelve las filas tal cual las lee hoy frontend/caja.html por
+// Supabase directo (mismo select) — es para que un llamador sin sesión de
+// usuario (el bot de WhatsApp de rdetail-bot, vía X-Bot-Key) pueda sumar
+// lo ya cargado por fecha; el cálculo de totales lo hace quien llama.
 // ============================================================
 
 const { db, cors, requireClientSectionAccess } = require('./_lib/db');
@@ -27,6 +34,25 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
 
   try {
+    if (req.method === 'GET') {
+      const { clientId, desde, hasta, id } = req.query;
+      if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
+      await requireClientSectionAccess(req, clientId, 'movimientos');
+
+      if (id) {
+        const movimientos = await db(
+          `movimientos_negocio?id=eq.${id}&client_id=eq.${clientId}&select=*,crm_leads(nombre,telefono)`
+        );
+        return res.status(200).json(movimientos);
+      }
+
+      if (!desde || !hasta) return res.status(400).json({ error: 'Faltan datos: desde, hasta (o id)' });
+      const movimientos = await db(
+        `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${desde}&fecha=lte.${hasta}&select=*,crm_leads(nombre,telefono)&order=fecha.desc,created_at.desc`
+      );
+      return res.status(200).json(movimientos);
+    }
+
     if (req.method === 'POST') {
       const { clientId, tipo, monto, categoria, categoriaGasto, fecha, cliente, turnoId } = req.body || {};
       if (!clientId || !tipo || !monto) {
