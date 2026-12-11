@@ -11,23 +11,36 @@
 //   - saldo_turno_pasado:    el turno ya pasó y quedó plata sin cobrar
 //   - cliente_inactivo:      hace días que no entra un turno nuevo
 //   - cliente_incompleto:    el lead quedó cargado sin nombre
+//
+// POST /api/alertas            → reporta un evento (bot-key, ej. rdetail-bot)
+//   Reemplaza "alertas_sistema" del panel viejo: hoy el único caso de uso es
+//   sin_credito_ia (el bot se quedó sin crédito de Anthropic). Se persiste
+//   en alertas_eventos (con debounce de 15 min server-side, el bot ya no
+//   necesita llevar la cuenta él mismo) y se mezcla con lo calculado en
+//   caliente de arriba.
 // ============================================================
 
-const { db, cors, requireAdmin, requireClientSectionAccess } = require('./_lib/db');
+const { db, cors, requireAdmin, requireClientAccess, requireClientSectionAccess } = require('./_lib/db');
 
 const DIA_MS = 24 * 60 * 60 * 1000;
+const DEBOUNCE_MS = 15 * 60 * 1000;
+
+const MENSAJE_POR_TIPO = {
+  sin_credito_ia: (e) => `El bot se quedó sin crédito de IA${e.detalle ? ` (${e.detalle})` : ''}`,
+};
 
 async function alertasDeCliente(clientId) {
   const alertas = [];
   const ahora = new Date();
   const haceTreintaDias = new Date(ahora.getTime() - 30 * DIA_MS).toISOString();
 
-  const [sinVincularTurnos, sinVincularMovs, saldosPasados, ultimoTurno, leadsIncompletos] = await Promise.all([
+  const [sinVincularTurnos, sinVincularMovs, saldosPasados, ultimoTurno, leadsIncompletos, eventos] = await Promise.all([
     db(`turnos?client_id=eq.${clientId}&match_tipo=eq.sin_vincular&fecha_hora=gte.${haceTreintaDias}&select=id,fecha_hora,vehiculo&order=fecha_hora.desc`),
     db(`movimientos_negocio?client_id=eq.${clientId}&match_tipo=eq.sin_vincular&fecha=gte.${haceTreintaDias.slice(0, 10)}&select=id,tipo,monto,categoria,fecha&order=fecha.desc`),
     db(`turnos_saldo?client_id=eq.${clientId}&saldo=gt.0&fecha_hora=gte.${haceTreintaDias}&fecha_hora=lt.${ahora.toISOString()}&select=turno_id,fecha_hora,saldo`),
     db(`turnos?client_id=eq.${clientId}&select=created_at&order=created_at.desc&limit=1`),
     db(`crm_leads?client_id=eq.${clientId}&nombre=is.null&select=id,telefono,created_at&order=created_at.desc`),
+    db(`alertas_eventos?client_id=eq.${clientId}&ts=gte.${haceTreintaDias}&select=id,tipo,detalle,ts&order=ts.desc`),
   ]);
 
   sinVincularTurnos.forEach((t) => alertas.push({
@@ -75,6 +88,14 @@ async function alertasDeCliente(clientId) {
     telefono: l.telefono,
   }));
 
+  eventos.forEach((e) => alertas.push({
+    tipo: e.tipo,
+    severidad: 'bad',
+    mensaje: (MENSAJE_POR_TIPO[e.tipo] || ((ev) => ev.detalle || ev.tipo))(e),
+    fecha: e.ts,
+    href: null,
+  }));
+
   const ultimaCarga = ultimoTurno[0] && ultimoTurno[0].created_at;
   if (ultimaCarga) {
     const diasSinTurnos = Math.floor((ahora.getTime() - new Date(ultimaCarga).getTime()) / DIA_MS);
@@ -103,9 +124,32 @@ function ordenar(alertas) {
 module.exports = async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
+    if (req.method === 'POST') {
+      const { clientId, tipo, detalle } = req.body || {};
+      if (!clientId || !tipo) return res.status(400).json({ error: 'Faltan datos: clientId, tipo' });
+      await requireClientAccess(req, clientId);
+
+      const desde = new Date(Date.now() - DEBOUNCE_MS).toISOString();
+      const reciente = await db(`alertas_eventos?client_id=eq.${clientId}&tipo=eq.${tipo}&ts=gte.${desde}&select=id&limit=1`);
+      if (reciente.length) return res.status(200).json({ ok: true, debounced: true });
+
+      const ahora = new Date();
+      await db('alertas_eventos', {
+        method: 'POST',
+        body: {
+          client_id: clientId, tipo, detalle: detalle || null,
+          fecha: ahora.toISOString().slice(0, 10),
+          hora: ahora.toTimeString().slice(0, 5),
+          ts: ahora.toISOString(),
+        },
+      });
+      return res.status(201).json({ ok: true, debounced: false });
+    }
+
+    if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+
     const { clientId } = req.query;
 
     if (clientId) {
