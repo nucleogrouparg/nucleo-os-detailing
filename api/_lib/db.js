@@ -48,11 +48,29 @@ async function requireAdmin(req) {
   return { user, perfil };
 }
 
+// Acceso server-to-server (bots, ej. rdetail-bot) para UN client_id puntual,
+// sin sesión de usuario humana -- compara un header fijo contra
+// clients.bot_api_key (sql/025). Camino aparte de requireUser: nunca lo
+// reemplaza ni lo debilita, solo se prueba antes si viene el header.
+// Devuelve null (no lanza) cuando no hay header, para que el llamador caiga
+// al chequeo de sesión de siempre.
+async function requireBotAccess(req, clientId) {
+  const key = req.headers['x-bot-key'];
+  if (!key) return null;
+  const cliente = (await db(`clients?id=eq.${clientId}&select=bot_api_key`))[0];
+  if (!cliente || !cliente.bot_api_key || cliente.bot_api_key !== key) {
+    const e = new Error('Bot key inválida'); e.status = 401; throw e;
+  }
+  return { bot: true };
+}
+
 // Confirma que el usuario (admin, o cliente con ese client_id asignado)
 // puede operar sobre este client_id. rolCliente (sql/018) viaja en la
 // respuesta porque requireClientSectionAccess lo necesita: 'dueno' es
 // invisible para el resto de la función, solo le importa a ella.
 async function requireClientAccess(req, clientId) {
+  const bot = await requireBotAccess(req, clientId);
+  if (bot) return bot;
   const { user, perfil } = await requireUser(req);
   if (perfil.role === 'admin') return { user, perfil };
   const asignado = (await db(`user_clients?user_id=eq.${user.id}&client_id=eq.${clientId}&select=rol_cliente`))[0];
@@ -62,13 +80,16 @@ async function requireClientAccess(req, clientId) {
 
 // Lo mismo que requireClientAccess, pero además chequea la matriz de
 // user_client_permisos (sql/017) para UNA sección puntual. Pasan siempre:
-// admin (no tiene fila ahí, no la necesita) y el "dueño" del cliente
+// admin (no tiene fila ahí, no la necesita), el "dueño" del cliente
 // (sql/018 — el acceso completo de siempre, la matriz nunca lo frena,
-// está pensada solo para restringir empleados). Un "empleado" sin fila
-// para esa sección mantiene el default de siempre: ver y acciones
-// permitidos — la tabla solo RESTRINGE, nunca amplía.
+// está pensada solo para restringir empleados) y un bot autenticado (mismo
+// acceso total que un dueño, nunca pasa por la matriz de empleados). Un
+// "empleado" sin fila para esa sección mantiene el default de siempre: ver
+// y acciones permitidos — la tabla solo RESTRINGE, nunca amplía.
 async function requireClientSectionAccess(req, clientId, seccion, { acciones } = {}) {
-  const { user, perfil, rolCliente } = await requireClientAccess(req, clientId);
+  const acceso = await requireClientAccess(req, clientId);
+  if (acceso.bot) return acceso;
+  const { user, perfil, rolCliente } = acceso;
   if (perfil.role === 'admin' || rolCliente === 'dueno') return { user, perfil };
   const fila = (await db(
     `user_client_permisos?user_id=eq.${user.id}&client_id=eq.${clientId}&seccion=eq.${seccion}&select=ver,acciones`
@@ -86,4 +107,4 @@ function cors(res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
 }
 
-module.exports = { db, svc, requireUser, requireAdmin, requireClientAccess, requireClientSectionAccess, cors };
+module.exports = { db, svc, requireUser, requireAdmin, requireBotAccess, requireClientAccess, requireClientSectionAccess, cors };
