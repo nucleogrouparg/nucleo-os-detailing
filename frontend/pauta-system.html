@@ -283,6 +283,10 @@ async function api(path) {
 const fmtISO = (d) => d.toISOString().slice(0, 10);
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+// Mismo motivo que en pauta.html: Meta factura en la moneda de cada cuenta
+// publicitaria (USD en las nuestras), separado de money() para no mostrarlo
+// como si fueran pesos.
+const moneyUSD = (n) => 'U$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function lineaTendencia(serie, color, alturaPx = 40) {
   const max = Math.max(1, ...serie);
@@ -347,7 +351,7 @@ function renderKpis(tarjetas, sinConfigurarCount, totalClientes) {
   const gastoHoyTotal = tarjetas.reduce((a, m) => a + m.gastoHoy, 0);
 
   $('kpis').innerHTML = `
-    <div class="kpi"><div class="lbl">Gasto por día (promedio del período)</div><div class="val">${money(gastoHoyTotal)}</div></div>
+    <div class="kpi"><div class="lbl">Gasto por día (promedio del período)</div><div class="val">${moneyUSD(gastoHoyTotal)}</div></div>
     <div class="kpi"><div class="lbl">Clientes con Meta conectado</div><div class="val">${tarjetas.length} / ${totalClientes}</div></div>
     <div class="kpi" style="border-color:rgba(190,18,60,.3)"><div class="lbl" style="color:var(--bad)">Con algo para revisar</div><div class="val" style="color:var(--bad)">${conAlerta}</div></div>
   `;
@@ -393,9 +397,9 @@ function tablaCampanias(clientId, campanias) {
           ${visibles.map((c) => `
             <tr class="${c.oculto ? 'oculto-row' : ''}">
               <td>${c.nombre}</td>
-              <td>${money(c.gasto)}</td>
+              <td>${moneyUSD(c.gasto)}</td>
               <td>${c.mensajes}</td>
-              <td>${c.mensajes ? money(c.costoPorMensaje) : '—'}</td>
+              <td>${c.mensajes ? moneyUSD(c.costoPorMensaje) : '—'}</td>
               <td><span class="pill ${ETIQUETA_CLASS[c.etiqueta]}"><i></i>${c.etiqueta}</span></td>
               <td>${filaConToggle('campanias', clientId, c)}</td>
             </tr>`).join('')}
@@ -419,9 +423,9 @@ function tablaConjuntos(clientId, conjuntos) {
           ${visibles.map((c) => `
             <tr class="${c.oculto ? 'oculto-row' : ''}">
               <td>${c.nombre}${c.campania ? `<div style="font-size:11px;color:var(--muted)">${c.campania}</div>` : ''}</td>
-              <td>${money(c.gasto)}</td>
+              <td>${moneyUSD(c.gasto)}</td>
               <td>${c.mensajes}</td>
-              <td>${c.mensajes ? money(c.costoPorMensaje) : '—'}</td>
+              <td>${c.mensajes ? moneyUSD(c.costoPorMensaje) : '—'}</td>
               <td><span class="pill ${ETIQUETA_CLASS[c.etiqueta]}"><i></i>${c.etiqueta}</span></td>
               <td>${filaConToggle('conjuntos', clientId, c)}</td>
             </tr>`).join('')}
@@ -441,9 +445,9 @@ function bloqueCliente(c, m, data) {
           <span class="pill ${ESTADO_CLASS[m.estado]}" style="margin-top:6px"><i></i>${ESTADO_LABEL[m.estado]}</span>
           ${m.esMock ? `<span class="pill off" style="margin-top:6px;margin-left:4px">Ejemplo</span>` : ''}
         </div>
-        <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Gasto (período)</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data ? money(data.gastoTotal) : '—'}</div></div>
+        <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Gasto (período)</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data ? moneyUSD(data.gastoTotal) : '—'}</div></div>
         <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Mensajes</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data ? data.mensajesTotal : '—'}</div></div>
-        <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Costo/msj</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data ? money(data.costoPorMensajePromedio) : '—'}</div></div>
+        <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Costo/msj</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data ? moneyUSD(data.costoPorMensajePromedio) : '—'}</div></div>
         <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">Turnos (aprox.)</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data ? data.turnosGenerados : '—'}</div></div>
         <div style="min-width:100px"><div style="font-size:10px;color:var(--muted);text-transform:uppercase">ROAS</div><div style="font-family:'Oswald',sans-serif;font-size:14px">${data && data.roas != null ? data.roas + 'x' : '—'}</div></div>
         <a href="/pauta.html?client=${c.id}" class="pill off" style="text-decoration:none;margin-left:auto">Config del cliente →</a>
