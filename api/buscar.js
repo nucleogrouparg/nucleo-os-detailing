@@ -24,9 +24,18 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const { clientId, q } = req.query;
+    const { clientId, q, idSuffix } = req.query;
     if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
     await requireClientAccess(req, clientId);
+
+    // Re-resolver un lead por los ultimos caracteres de su id (ej. rdetail-bot,
+    // al confirmar una propuesta de "con quien machear este pago" que ya
+    // mostro una lista de clientes -ver /api/buscar?q= mas abajo-: el bot solo
+    // guardo ese sufijo en el texto que mando, nunca el uuid entero).
+    if (idSuffix) {
+      const candidatos = await db(`crm_leads?client_id=eq.${clientId}&id=like.*${idSuffix}&select=id,nombre,telefono`);
+      return res.status(200).json({ clientes: candidatos.map((l) => ({ id: l.id, nombre: l.nombre || l.telefono, telefono: l.telefono })), turnos: [], movimientos: [] });
+    }
 
     const texto = normalizar(q).trim();
     if (texto.length < 2) return res.status(200).json({ clientes: [], turnos: [], movimientos: [] });
