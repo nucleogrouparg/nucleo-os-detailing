@@ -54,7 +54,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { clientId, tipo, monto, categoria, categoriaGasto, fecha, cliente, turnoId } = req.body || {};
+      const { clientId, tipo, monto, categoria, categoriaGasto, fecha, cliente, turnoId, leadId } = req.body || {};
       if (!clientId || !tipo || !monto) {
         return res.status(400).json({ error: 'Faltan datos: clientId, tipo, monto' });
       }
@@ -84,6 +84,18 @@ module.exports = async function handler(req, res) {
           clientId, leadId: turno.crm_lead_id, turnoId, monto, categoria, matchTipo: 'exacto', fecha,
         });
         return res.status(201).json({ ...resultado, lead: null, match_tipo: 'exacto' });
+      }
+
+      // tipo === 'ingreso', con lead explícito pero SIN turno (p. ej. rdetail-bot:
+      // un pago que no matcheó ningún turno con saldo pendiente, pero sí a un
+      // cliente ya cargado — recién después de que una persona lo confirmó de
+      // una lista, nunca una adivinanza del bot). matchTipo 'exacto': lo eligió
+      // un humano, no un heurístico de teléfono.
+      if (leadId) {
+        const lead = (await db(`crm_leads?id=eq.${leadId}&client_id=eq.${clientId}&select=id,nombre,telefono`))[0];
+        if (!lead) return res.status(400).json({ error: 'Ese cliente no existe para este cliente' });
+        const resultado = await registrarIngreso({ clientId, leadId, monto, categoria, matchTipo: 'exacto', fecha });
+        return res.status(201).json({ ...resultado, lead, match_tipo: 'exacto' });
       }
 
       // tipo === 'ingreso', sin turno — matchea por teléfono/nombre como siempre.
