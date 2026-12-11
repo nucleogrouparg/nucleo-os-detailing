@@ -24,11 +24,13 @@ module.exports = async function handler(req, res) {
       if (!clientId) return res.status(400).json({ error: 'Falta clientId' });
       await requireClientSectionAccess(req, clientId, 'calendario');
 
-      // Lookup exacto por el mensaje de WhatsApp que lo creó -lo usa
-      // rdetail-bot para no duplicar un turno si Evolution reentrega el
-      // mismo webhook (ver turno_nuevo en anotar-admin.js).
+      // Lookup exacto por un mensaje de WhatsApp: el que lo creó (dedup de un
+      // webhook reentregado) o el eco con el que el bot confirmó (encontrar
+      // el turno al citarlo para corregir/borrar) — rdetail-bot no siempre
+      // sabe cuál de los dos es, así que matchea cualquiera de las dos columnas.
       if (waMsgId) {
-        const turnos = await db(`turnos?client_id=eq.${clientId}&wa_msg_id=eq.${encodeURIComponent(waMsgId)}&select=id`);
+        const q = encodeURIComponent(waMsgId);
+        const turnos = await db(`turnos?client_id=eq.${clientId}&or=(wa_msg_id.eq.${q},wa_eco_msg_id.eq.${q})&select=id`);
         return res.status(200).json(turnos);
       }
 
