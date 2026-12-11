@@ -656,7 +656,11 @@ function seleccionarCategoriaGasto(categoria) {
 $('mCategoriaGasto').addEventListener('focus', renderCategoriaGastoMenu);
 $('mCategoriaGasto').addEventListener('input', renderCategoriaGastoMenu);
 
-async function pagarRestanteCaja(turnoId, monto) {
+async function pagarRestanteCaja(turnoId, montoSugerido) {
+  const tecleado = prompt('¿Cuánto abonó? (podés cambiar el monto si no pagó todo el restante)', String(montoSugerido));
+  if (tecleado === null) return;
+  const monto = Number(tecleado.replace(/\D/g, '')) || 0;
+  if (monto <= 0) { alert('El monto tiene que ser mayor a cero.'); return; }
   try {
     await api('movimientos', { method: 'POST', body: { clientId, tipo: 'ingreso', monto, categoria: 'Pago restante', turnoId } });
     await cargarMes();
@@ -858,6 +862,12 @@ $('irHoy').addEventListener('click', () => { mesActual = new Date(); mesActual.s
     await aplicarPermisosNav();
     if (!esAdmin && !puedeAccionar('movimientos')) { $('btnIngreso').style.display = 'none'; $('btnGasto').style.display = 'none'; }
     await cargarMes();
+    // Llegada desde "Editar fecha" en Números (un gasto fijo cuya instancia
+    // de este mes nació con una fecha vieja/equivocada) -- abre directo el
+    // modal de edición de ESE movimiento, sin que el usuario tenga que
+    // buscarlo en la lista.
+    const editarMovId = new URLSearchParams(location.search).get('editarMov');
+    if (editarMovId) abrirEditarMov(editarMovId);
   } catch (err) {
     $('subtitulo').textContent = err.message;
     $('lista').innerHTML = '';

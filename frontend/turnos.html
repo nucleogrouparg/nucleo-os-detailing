@@ -592,6 +592,7 @@ async function cargarMes() {
   let html = '';
   for (let i = 0; i < offsetInicio; i++) html += `<div class="dia vacio"></div>`;
 
+  const DIAS_ABR = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
   for (let d = 1; d <= totalDias; d++) {
     const fecha = new Date(anio, mes, d);
     const key = fmtISO(fecha);
@@ -615,7 +616,7 @@ async function cargarMes() {
 
     html += `
       <div class="dia ${clase}" data-key="${key}" onclick="seleccionarDia('${key}')">
-        <div class="num${key === hoyKey ? ' hoy' : ''}">${d}</div>
+        <div class="num${key === hoyKey ? ' hoy' : ''}">${d} - ${DIAS_ABR[fecha.getDay()]}</div>
         ${lineas}${mas}${total}${badge}
       </div>`;
   }
@@ -723,8 +724,12 @@ function mostrarBotonRestante(turnoId, restante) {
     $('tPagarRestante').style.display = 'none';
   }
 }
-async function pagarRestante(turnoId, monto) {
+async function pagarRestante(turnoId, montoSugerido) {
   $('tErr').textContent = '';
+  const tecleado = prompt('¿Cuánto abonó? (podés cambiar el monto si no pagó todo el restante)', String(montoSugerido));
+  if (tecleado === null) return;
+  const monto = Number(tecleado.replace(/\D/g, '')) || 0;
+  if (monto <= 0) { $('tErr').textContent = 'El monto tiene que ser mayor a cero.'; return; }
   try {
     await api('movimientos', { method: 'POST', body: { clientId, tipo: 'ingreso', monto, categoria: 'Pago restante', turnoId } });
     const [turno] = await api(`turnos?clientId=${clientId}&id=${turnoId}`);
