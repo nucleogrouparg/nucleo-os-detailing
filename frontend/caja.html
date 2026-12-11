@@ -597,6 +597,7 @@ function renderLista() {
 
     let vinculoPill = '';
     let menu = '';
+    let botonRestante = '';
     if (m.tipo === 'ingreso') {
       if (m.turno_id) {
         const restante = infoTurno ? infoTurno.saldo : null;
@@ -606,27 +607,35 @@ function renderLista() {
           <div style="position:relative" onclick="event.stopPropagation()">
             <button class="btn ghost icon" type="button" onclick="toggleMenu('menu-${m.id}')">⋮</button>
             <div class="menu" id="menu-${m.id}">
-              ${!pagado ? `<div onclick="pagarRestanteCaja('${m.turno_id}', ${Number(restante)})">Registrar pago restante</div>` : ''}
               <div onclick="verTurno('${m.turno_id}')">Modificar turno</div>
               <div onclick="eliminarTurnoCaja('${m.turno_id}')" style="color:var(--warn)">Eliminar turno</div>
             </div>
           </div>`;
+        if (!pagado) {
+          botonRestante = `
+            <div style="text-align:center;padding:8px 0;border-top:1px solid var(--line);font-family:'Oswald',sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;color:var(--good);cursor:pointer" onclick="event.stopPropagation();pagarRestanteCaja('${m.turno_id}', ${Number(restante)})">
+              Registrar pago del restante (${money(restante)})
+            </div>`;
+        }
       } else {
         vinculoPill = `<span class="pill warn" onclick="event.stopPropagation();abrirEditarMov('${m.id}')"><i></i>Sin vincular</span>`;
       }
     }
 
     return `
-      <div class="row" onclick="abrirEditarMov('${m.id}')">
-        <div style="font-family:'Oswald',sans-serif;font-variant-numeric:tabular-nums;width:48px">${fecha}</div>
-        <span class="pill ${m.tipo === 'ingreso' ? 'good' : 'warn'}"><i></i>${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'}</span>
-        <div style="flex:1;min-width:160px">
-          <div style="font-size:13px">${capitalizar(m.categoria) || (m.tipo === 'ingreso' ? 'Cobro' : 'Gasto')}${m.categoria_gasto ? ` <span style="font-size:10px;color:var(--muted);font-weight:600">· ${m.categoria_gasto.toUpperCase()}</span>` : ''}${m.gasto_fijo_id ? ' <span style="font-size:10px;color:var(--muted);font-weight:600">· FIJO</span>' : ''}</div>
-          ${quien ? `<div style="font-size:12px;color:var(--muted)">${quien}</div>` : ''}
+      <div>
+        <div class="row" onclick="abrirEditarMov('${m.id}')">
+          <div style="font-family:'Oswald',sans-serif;font-variant-numeric:tabular-nums;width:48px">${fecha}</div>
+          <span class="pill ${m.tipo === 'ingreso' ? 'good' : 'warn'}"><i></i>${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'}</span>
+          <div style="flex:1;min-width:160px">
+            <div style="font-size:13px">${capitalizar(m.categoria) || (m.tipo === 'ingreso' ? 'Cobro' : 'Gasto')}${m.categoria_gasto ? ` <span style="font-size:10px;color:var(--muted);font-weight:600">· ${m.categoria_gasto.toUpperCase()}</span>` : ''}${m.gasto_fijo_id ? ' <span style="font-size:10px;color:var(--muted);font-weight:600">· FIJO</span>' : ''}</div>
+            ${quien ? `<div style="font-size:12px;color:var(--muted)">${quien}</div>` : ''}
+          </div>
+          ${vinculoPill}
+          <div style="font-family:'Oswald',sans-serif;font-size:14px;min-width:90px;text-align:right">${money(m.monto)}</div>
+          ${menu}
         </div>
-        ${vinculoPill}
-        <div style="font-family:'Oswald',sans-serif;font-size:14px;min-width:90px;text-align:right">${money(m.monto)}</div>
-        ${menu}
+        ${botonRestante}
       </div>`;
   }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay movimientos cargados este mes.</div>`;
 }

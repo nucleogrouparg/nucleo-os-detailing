@@ -426,6 +426,10 @@ function aplicarTemaCliente(cliente) {
 }
 
 const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+// Meta factura la pauta en la moneda de la cuenta publicitaria (USD en las
+// nuestras) -- separado de money() a proposito, para no mostrar "$" pelado
+// en un numero que en realidad son dolares (facil de confundir con pesos).
+const moneyUSD = (n) => 'U$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function formatMonto(el) {
   const digits = el.value.replace(/\D/g, '');
   el.value = digits ? Number(digits).toLocaleString('es-AR') : '';
@@ -695,34 +699,34 @@ function renderMetricasReales(d) {
   const costoPorMensajeDia = d.diaria.map((x) => x.costoPorMensaje);
 
   $('metKpis').innerHTML = `
-    <div class="kpi"><div class="lbl">Gasto total</div><div class="val">${money(d.gastoTotal)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${d.desde} a ${d.hasta}</div></div>
-    <div class="kpi"><div class="lbl">Mensajes iniciados</div><div class="val">${d.mensajesTotal}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${money(d.costoPorMensajePromedio)} por mensaje</div></div>
+    <div class="kpi"><div class="lbl">Gasto total</div><div class="val">${moneyUSD(d.gastoTotal)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${d.desde} a ${d.hasta}</div></div>
+    <div class="kpi"><div class="lbl">Mensajes iniciados</div><div class="val">${d.mensajesTotal}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${moneyUSD(d.costoPorMensajePromedio)} por mensaje</div></div>
     <div class="kpi"><div class="lbl">Turnos generados</div><div class="val">${d.turnosGenerados}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">turnos de origen bot en el período (aproximado)</div></div>
     <div class="kpi"><div class="lbl">Ingreso atribuible</div><div class="val">${money(d.ingresoAtribuible)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${d.roas != null ? `ROAS ${d.roas}x` : 'Sin gasto en el período'}</div></div>
   `;
 
-  $('metSerieDiaria').innerHTML = leyenda([{ label: 'Gasto', color: 'var(--accent-2)' }, { label: 'Mensajes', color: 'var(--good)' }])
+  $('metSerieDiaria').innerHTML = leyenda([{ label: 'Gasto (U$)', color: 'var(--accent-2)' }, { label: 'Mensajes', color: 'var(--good)' }])
     + barrasVerticales(dias, [gastoDia, mensajesDia.map((m) => m * (d.costoPorMensajePromedio || 1500))], ['var(--accent-2)', 'var(--good)'], 150);
 
   $('metCostoTendencia').innerHTML = costoPorMensajeDia.some((v) => v > 0)
     ? lineaTendencia(dias, costoPorMensajeDia, 'var(--accent)')
-      + `<div style="font-size:12px;color:var(--muted);margin-top:8px">De ${money(costoPorMensajeDia[0])} a ${money(costoPorMensajeDia[costoPorMensajeDia.length - 1])} en el período.</div>`
+      + `<div style="font-size:12px;color:var(--muted);margin-top:8px">De ${moneyUSD(costoPorMensajeDia[0])} a ${moneyUSD(costoPorMensajeDia[costoPorMensajeDia.length - 1])} en el período.</div>`
     : `<div style="font-size:13px;color:var(--muted);padding:8px 0">Sin mensajes en el período.</div>`;
 
   const conjuntosVisibles = d.conjuntos.filter((c) => !c.oculto);
   $('metCampanias').innerHTML = conjuntosVisibles.length ? conjuntosVisibles.map((c) => `
     <tr>
       <td>${c.nombre}${c.campania ? `<div style="font-size:11px;color:var(--muted)">${c.campania}</div>` : ''}</td>
-      <td>${money(c.gasto)}</td>
+      <td>${moneyUSD(c.gasto)}</td>
       <td>${c.mensajes}</td>
-      <td>${c.mensajes ? money(c.costoPorMensaje) : '—'}</td>
+      <td>${c.mensajes ? moneyUSD(c.costoPorMensaje) : '—'}</td>
       <td><span class="pill ${ETIQUETA_CLASS[c.etiqueta]}"><i></i>${c.etiqueta}</span></td>
     </tr>`).join('') : `<tr><td colspan="5" style="color:var(--muted)">Sin conjuntos de anuncios en el período.</td></tr>`;
 
   $('metResumen').innerHTML = `
     <p style="font-size:13px;line-height:1.6">
-      En este período se gastaron <b>${money(d.gastoTotal)}</b> y se registraron <b>${d.mensajesTotal} mensajes</b> en Meta
-      (${money(d.costoPorMensajePromedio)} por mensaje), con <b>${d.turnosGenerados} turnos</b> de origen bot cargados en el sistema
+      En este período se gastaron <b>${moneyUSD(d.gastoTotal)}</b> y se registraron <b>${d.mensajesTotal} mensajes</b> en Meta
+      (${moneyUSD(d.costoPorMensajePromedio)} por mensaje), con <b>${d.turnosGenerados} turnos</b> de origen bot cargados en el sistema
       en ese mismo rango${d.roas != null ? ` — ROAS aproximado de <b>${d.roas}x</b>` : ''}.
     </p>`;
 }
