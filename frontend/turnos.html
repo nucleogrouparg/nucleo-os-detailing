@@ -639,18 +639,25 @@ function filaTurnoHTML(t, serviceById) {
   const pagado = t.saldo ? t.saldo.pagado : 0;
   const restante = t.saldo ? t.saldo.saldo : t.precio_acordado;
   const quien = t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : (t.notas || 'Sin datos');
+  const botonRestante = Number(restante) > 0 ? `
+    <div style="text-align:center;padding:8px 0;border-top:1px solid var(--line);font-family:'Oswald',sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;color:var(--good);cursor:pointer" onclick="event.stopPropagation();pagarRestante('${t.id}', ${Number(restante)})">
+      Registrar pago del restante (${money(restante)})
+    </div>` : '';
   return `
-    <div class="row" onclick="editarTurno('${t.id}')">
-      <div style="font-family:'Oswald',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
-      <div style="flex:1;min-width:160px">
-        <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
-        <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''} · ${quien}</div>
+    <div>
+      <div class="row" onclick="editarTurno('${t.id}')">
+        <div style="font-family:'Oswald',sans-serif;font-variant-numeric:tabular-nums;width:52px">${hora}</div>
+        <div style="flex:1;min-width:160px">
+          <div style="font-size:13px">${serv ? serv.nombre : 'Servicio'}</div>
+          <div style="font-size:12px;color:var(--muted)">${(t.vehiculo && t.vehiculo.tipo) || ''} · ${quien}</div>
+        </div>
+        ${t.crm_leads ? waLink(t.crm_leads.telefono) : ''}
+        <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
+        ${columnaTurno('Acordado', money(acordado))}
+        ${columnaTurno('Señado', money(pagado))}
+        ${columnaTurno('Restante', money(restante))}
       </div>
-      ${t.crm_leads ? waLink(t.crm_leads.telefono) : ''}
-      <span class="pill ${PAGO_CLASS[estado]}"><i></i>${PAGO_LABEL[estado]}</span>
-      ${columnaTurno('Acordado', money(acordado))}
-      ${columnaTurno('Señado', money(pagado))}
-      ${columnaTurno('Restante', money(restante))}
+      ${botonRestante}
     </div>`;
 }
 
