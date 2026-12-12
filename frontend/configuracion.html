@@ -205,6 +205,14 @@ table tbody tr:hover td{background:var(--surface-2)}
         </div>
         <span class="pill off">Próximamente</span>
       </div>
+      <div class="row">
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:13px;font-weight:600">Google Calendar (turnos)</div>
+          <div style="font-size:12px;color:var(--muted)" id="googleDetalle">Cargando…</div>
+        </div>
+        <span class="pill off" id="googleEstado">—</span>
+        <button class="btn ghost small" id="googleBtn" style="margin-left:8px">Conectar</button>
+      </div>
     </div>
   </main>
 </div>
@@ -401,11 +409,46 @@ async function cargarIntegraciones() {
     : 'Se conecta desde Pauta → Configuración (Ad Account ID y Page ID).';
 }
 
+async function cargarGoogleCalendar() {
+  try {
+    const estado = await api(`google-calendar?clientId=${clientId}`);
+    $('googleEstado').className = `pill ${estado.conectado ? 'good' : 'off'}`;
+    $('googleEstado').textContent = estado.conectado ? 'Conectado' : 'No conectado';
+    $('googleDetalle').textContent = estado.conectado
+      ? `Los turnos se reflejan en el Google Calendar de ${estado.email || 'la cuenta conectada'}.`
+      : 'Conectá un Google Calendar para que los turnos se vean reflejados ahí automáticamente.';
+    $('googleBtn').textContent = estado.conectado ? 'Desconectar' : 'Conectar';
+    $('googleBtn').onclick = estado.conectado ? desconectarGoogle : conectarGoogle;
+  } catch (e) {
+    $('googleDetalle').textContent = 'No se pudo cargar el estado.';
+  }
+}
+async function conectarGoogle() {
+  try {
+    const { url } = await api(`google-calendar-connect?clientId=${clientId}`);
+    window.location.href = url;
+  } catch (e) { alert(e.message); }
+}
+async function desconectarGoogle() {
+  if (!confirm('¿Desconectar Google Calendar? Los turnos van a dejar de reflejarse ahí.')) return;
+  try {
+    const res = await fetch(`/api/google-calendar?clientId=${clientId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    if (!res.ok) throw new Error((await res.json()).error || `Error ${res.status}`);
+    await cargarGoogleCalendar();
+  } catch (e) { alert(e.message); }
+}
+
 (async () => {
   try {
     await resolverCliente();
     await aplicarPermisosNav();
-    await Promise.all([cargarUsuarios(), cargarIntegraciones()]);
+    await Promise.all([cargarUsuarios(), cargarIntegraciones(), cargarGoogleCalendar()]);
+    const qp = new URLSearchParams(location.search);
+    if (qp.get('google') === 'error') alert('No se pudo conectar Google Calendar. Probá de nuevo.');
+    if (qp.get('google')) history.replaceState(null, '', location.pathname + '?client=' + clientId);
   } catch (err) {
     $('listaUsuarios').innerHTML = `<div style="font-size:13px;color:var(--warn)">${err.message}</div>`;
   }

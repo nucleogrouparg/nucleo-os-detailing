@@ -50,6 +50,11 @@ function enriquecerRes(res) {
     if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify(obj));
   };
+  res.redirect = (code, url) => {
+    if (typeof code === 'string') { url = code; code = 302; }
+    res.writeHead(code, { Location: url });
+    res.end();
+  };
   return res;
 }
 
