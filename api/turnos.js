@@ -13,7 +13,7 @@
 const { db, cors, requireClientSectionAccess } = require('./_lib/db');
 const { matchLead } = require('./_lib/telefono');
 const { saldoTurno, registrarIngreso } = require('./_lib/pagos');
-const { sincronizarTurno, borrarEventoTurno } = require('./_lib/google-calendar');
+const { sincronizarTurno, borrarEventoTurno, nombreDeNotas } = require('./_lib/google-calendar');
 
 module.exports = async function handler(req, res) {
   cors(res);
@@ -152,8 +152,9 @@ module.exports = async function handler(req, res) {
         const [s] = await db(`client_services?id=eq.${servicioId}&select=nombre,duracion_min`);
         if (s) { servicioNombre = s.nombre; duracionMin = s.duracion_min; }
       }
-      const clienteNombre = (cliente && cliente.nombre) || (lead && lead.nombre) || notas || null;
-      const googleEventId = await sincronizarTurno(clientId, turno, { clienteNombre, servicioNombre, duracionMin });
+      const clienteNombre = (lead && lead.nombre) || nombreDeNotas(notas);
+      const telefono = (cliente && cliente.telefonoCompleto) || (lead && lead.telefono) || null;
+      const googleEventId = await sincronizarTurno(clientId, turno, { clienteNombre, telefono, servicioNombre, duracionMin, saldoInfo: saldo });
       if (googleEventId) await db(`turnos?id=eq.${turno.id}`, { method: 'PATCH', body: { google_event_id: googleEventId } });
 
       return res.status(201).json({ turno, lead, match_tipo: tipo, saldo });
@@ -203,6 +204,8 @@ module.exports = async function handler(req, res) {
         });
       }
 
+      const saldo = await saldoTurno(id);
+
       // Espejo en Google Calendar: si lo cancelaron, se borra el evento en
       // vez de actualizarlo. El resto de los cambios (horario, servicio,
       // etc.) actualiza el evento que ya existía.
@@ -217,18 +220,18 @@ module.exports = async function handler(req, res) {
           const [s] = await db(`client_services?id=eq.${turno.servicio_id}&select=nombre,duracion_min`);
           if (s) { servicioNombre = s.nombre; duracionMin = s.duracion_min; }
         }
-        let clienteNombre = turno.notas || null;
+        let clienteNombre = nombreDeNotas(turno.notas);
+        let telefono = null;
         if (turno.crm_lead_id) {
-          const [l] = await db(`crm_leads?id=eq.${turno.crm_lead_id}&select=nombre`);
-          if (l && l.nombre) clienteNombre = l.nombre;
+          const [l] = await db(`crm_leads?id=eq.${turno.crm_lead_id}&select=nombre,telefono`);
+          if (l) { if (l.nombre) clienteNombre = l.nombre; telefono = l.telefono || null; }
         }
-        const googleEventId = await sincronizarTurno(actual.client_id, turno, { clienteNombre, servicioNombre, duracionMin });
+        const googleEventId = await sincronizarTurno(actual.client_id, turno, { clienteNombre, telefono, servicioNombre, duracionMin, saldoInfo: saldo });
         if (googleEventId && !turno.google_event_id) {
           await db(`turnos?id=eq.${id}`, { method: 'PATCH', body: { google_event_id: googleEventId } });
         }
       }
 
-      const saldo = await saldoTurno(id);
       return res.status(200).json({ turno, saldo });
     }
 

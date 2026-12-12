@@ -148,12 +148,54 @@ async function conexionActiva(clientId) {
 
 // ---------- evento espejo de un turno ----------
 
-function armarEvento(turno, { clienteNombre, servicioNombre, duracionMin }) {
+// rdetail-bot guarda el nombre en notas como "Fulano · Cargado por WhatsApp
+// (Att RDetail)" cuando el turno no matcheó un lead (ver resumen.js, mismo
+// patrón). Separado acá para no mostrar ese agregado como si fuera el
+// nombre del cliente en el evento.
+function nombreDeNotas(notas) {
+  const m = /^(.*?) · Cargado por WhatsApp \([^)]*\)/.exec(String(notas || ''));
+  return m ? m[1] : (notas || null);
+}
+
+const DIA_NOMBRE = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const plata = (n) => '$' + new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0));
+
+// Mismo formato que el mensaje de confirmación que manda el bot por
+// WhatsApp (rdetail-bot/src/anotar-admin.js) -- para que el evento diga lo
+// mismo que ya leyó el cliente en el grupo, con los datos que nucleo tiene
+// guardados (no hay forma de reconstruir detalles efímeros tipo "precio de
+// catálogo, no lo dijeron" que el bot nunca persiste).
+function armarDescripcion(turno, { clienteNombre, telefono, saldoInfo }) {
+  const inicio = new Date(turno.fecha_hora);
+  const fechaLocal = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(inicio);
+  const horaLocal = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hour12: false }).format(inicio);
+  const dia = DIA_NOMBRE[new Date(`${fechaLocal}T12:00:00Z`).getUTCDay()];
+  const fechaCorta = `${fechaLocal.slice(8, 10)}/${fechaLocal.slice(5, 7)}`;
+  const veh = turno.vehiculo || {};
+  const vehiculoTxt = veh.modelo ? `${veh.modelo} (${veh.tipo || 'auto'})` : `no especificado (${veh.tipo || 'auto'})`;
+  const pagado = (saldoInfo && Number(saldoInfo.pagado)) || 0;
+  const restante = (saldoInfo && Number(saldoInfo.saldo)) || 0;
+  const senaTxt = pagado > 0
+    ? `${plata(pagado)} ya cobrada` + (restante > 0 ? ` · falta ${plata(restante)}` : ' · queda saldado')
+    : 'no especificada';
+  return [
+    '🚗 Turno reservado:',
+    `Cliente: ${clienteNombre || 'sin nombre'} · teléfono: ${telefono || 'no especificado'}`,
+    `Vehículo: ${vehiculoTxt}`,
+    `Servicio: ${turno.servicioNombre || 'Servicio'}`,
+    `Fecha: ${dia} ${fechaCorta} ${horaLocal} hs`,
+    `Precio: ${plata(turno.precio_acordado)}`,
+    `Seña: ${senaTxt}`,
+  ].join('\n');
+}
+
+function armarEvento(turno, datos) {
+  const { clienteNombre, servicioNombre, duracionMin } = datos;
   const inicio = new Date(turno.fecha_hora);
   const fin = new Date(inicio.getTime() + (duracionMin || 60) * 60000);
   return {
     summary: [clienteNombre, servicioNombre].filter(Boolean).join(' · ') || 'Turno',
-    description: turno.notas || undefined,
+    description: armarDescripcion({ ...turno, servicioNombre }, datos),
     start: { dateTime: inicio.toISOString(), timeZone: ZONA },
     end: { dateTime: fin.toISOString(), timeZone: ZONA },
   };
@@ -221,4 +263,5 @@ module.exports = {
   desconectar,
   sincronizarTurno,
   borrarEventoTurno,
+  nombreDeNotas,
 };
