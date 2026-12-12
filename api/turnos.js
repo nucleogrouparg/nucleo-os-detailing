@@ -13,6 +13,7 @@
 const { db, cors, requireClientSectionAccess } = require('./_lib/db');
 const { matchLead } = require('./_lib/telefono');
 const { saldoTurno, registrarIngreso } = require('./_lib/pagos');
+const { sincronizarTurno, borrarEventoTurno } = require('./_lib/google-calendar');
 
 module.exports = async function handler(req, res) {
   cors(res);
@@ -144,6 +145,17 @@ module.exports = async function handler(req, res) {
         saldo = await saldoTurno(turno.id);
       }
 
+      // Espejo en Google Calendar (si el cliente lo conectó) -- nunca tira,
+      // un problema de Google no puede frenar la creación del turno.
+      let servicioNombre = null, duracionMin = 60;
+      if (servicioId) {
+        const [s] = await db(`client_services?id=eq.${servicioId}&select=nombre,duracion_min`);
+        if (s) { servicioNombre = s.nombre; duracionMin = s.duracion_min; }
+      }
+      const clienteNombre = (cliente && cliente.nombre) || (lead && lead.nombre) || notas || null;
+      const googleEventId = await sincronizarTurno(clientId, turno, { clienteNombre, servicioNombre, duracionMin });
+      if (googleEventId) await db(`turnos?id=eq.${turno.id}`, { method: 'PATCH', body: { google_event_id: googleEventId } });
+
       return res.status(201).json({ turno, lead, match_tipo: tipo, saldo });
     }
 
@@ -191,6 +203,31 @@ module.exports = async function handler(req, res) {
         });
       }
 
+      // Espejo en Google Calendar: si lo cancelaron, se borra el evento en
+      // vez de actualizarlo. El resto de los cambios (horario, servicio,
+      // etc.) actualiza el evento que ya existía.
+      if (patch.estado === 'cancelado') {
+        if (turno.google_event_id) {
+          await borrarEventoTurno(actual.client_id, turno);
+          await db(`turnos?id=eq.${id}`, { method: 'PATCH', body: { google_event_id: null } });
+        }
+      } else {
+        let servicioNombre = null, duracionMin = 60;
+        if (turno.servicio_id) {
+          const [s] = await db(`client_services?id=eq.${turno.servicio_id}&select=nombre,duracion_min`);
+          if (s) { servicioNombre = s.nombre; duracionMin = s.duracion_min; }
+        }
+        let clienteNombre = turno.notas || null;
+        if (turno.crm_lead_id) {
+          const [l] = await db(`crm_leads?id=eq.${turno.crm_lead_id}&select=nombre`);
+          if (l && l.nombre) clienteNombre = l.nombre;
+        }
+        const googleEventId = await sincronizarTurno(actual.client_id, turno, { clienteNombre, servicioNombre, duracionMin });
+        if (googleEventId && !turno.google_event_id) {
+          await db(`turnos?id=eq.${id}`, { method: 'PATCH', body: { google_event_id: googleEventId } });
+        }
+      }
+
       const saldo = await saldoTurno(id);
       return res.status(200).json({ turno, saldo });
     }
@@ -198,9 +235,11 @@ module.exports = async function handler(req, res) {
     if (req.method === 'DELETE') {
       const { id } = req.query;
       if (!id) return res.status(400).json({ error: 'Falta id' });
-      const actual = (await db(`turnos?id=eq.${id}&select=client_id`))[0];
+      const actual = (await db(`turnos?id=eq.${id}&select=client_id,google_event_id`))[0];
       if (!actual) return res.status(404).json({ error: 'No existe ese turno' });
       await requireClientSectionAccess(req, actual.client_id, 'calendario', { acciones: true });
+
+      await borrarEventoTurno(actual.client_id, actual);
 
       // Los ingresos ya cobrados no se borran, solo quedan sin turno asociado.
       await db(`turnos?id=eq.${id}`, { method: 'DELETE' });
