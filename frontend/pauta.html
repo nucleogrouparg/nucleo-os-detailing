@@ -288,6 +288,8 @@ table tbody tr:hover td{background:var(--surface-2)}
         <button class="btn chip active" id="rango7" type="button">Últ. 7 días</button>
         <button class="btn chip" id="rango15" type="button">Últ. 15 días</button>
         <button class="btn chip" id="rango30" type="button">Últ. 30 días</button>
+        <button class="btn chip" id="rangoMesActual" type="button">Mes actual</button>
+        <button class="btn chip" id="rangoMesPasado" type="button">Mes pasado</button>
         <input type="date" id="rangoDesde">
         <span style="color:var(--muted);font-size:12px">a</span>
         <input type="date" id="rangoHasta">
@@ -746,11 +748,31 @@ let rangoDesde = fmtISO(new Date(Date.now() - 6 * 86400000));
 let rangoHasta = fmtISO(new Date());
 
 function setRangoChips(activo) {
-  ['rango7', 'rango15', 'rango30'].forEach((id) => $(id).classList.toggle('active', id === activo));
+  ['rango7', 'rango15', 'rango30', 'rangoMesActual', 'rangoMesPasado'].forEach((id) => $(id).classList.toggle('active', id === activo));
 }
 $('rango7').addEventListener('click', () => { rangoDesde = fmtISO(new Date(Date.now() - 6 * 86400000)); rangoHasta = fmtISO(new Date()); setRangoChips('rango7'); cargarMetricas(); });
 $('rango15').addEventListener('click', () => { rangoDesde = fmtISO(new Date(Date.now() - 14 * 86400000)); rangoHasta = fmtISO(new Date()); setRangoChips('rango15'); cargarMetricas(); });
 $('rango30').addEventListener('click', () => { rangoDesde = fmtISO(new Date(Date.now() - 29 * 86400000)); rangoHasta = fmtISO(new Date()); setRangoChips('rango30'); cargarMetricas(); });
+// Dia a dia con componentes locales (año/mes/dia), nunca Date→toISOString:
+// un 1ro de mes a medianoche local, pasado por toISOString, cae en el UTC
+// del dia anterior (Argentina es UTC-3) y rompe el limite del mes.
+const ymd = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+$('rangoMesActual').addEventListener('click', () => {
+  const n = new Date();
+  rangoDesde = ymd(n.getFullYear(), n.getMonth() + 1, 1);
+  rangoHasta = fmtISO(n);
+  setRangoChips('rangoMesActual');
+  cargarMetricas();
+});
+$('rangoMesPasado').addEventListener('click', () => {
+  const n = new Date();
+  const prev = new Date(n.getFullYear(), n.getMonth() - 1, 1);
+  const ultimoDia = new Date(n.getFullYear(), n.getMonth(), 0).getDate();
+  rangoDesde = ymd(prev.getFullYear(), prev.getMonth() + 1, 1);
+  rangoHasta = ymd(prev.getFullYear(), prev.getMonth() + 1, ultimoDia);
+  setRangoChips('rangoMesPasado');
+  cargarMetricas();
+});
 $('rangoCustomBtn').addEventListener('click', () => {
   if (!$('rangoDesde').value || !$('rangoHasta').value) return;
   rangoDesde = $('rangoDesde').value; rangoHasta = $('rangoHasta').value;
