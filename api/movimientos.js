@@ -58,7 +58,7 @@ module.exports = async function handler(req, res) {
 
       if (!desde || !hasta) return res.status(400).json({ error: 'Faltan datos: desde, hasta (o id)' });
       const movimientos = await db(
-        `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${desde}&fecha=lte.${hasta}&select=*,crm_leads(nombre,telefono)&order=fecha.desc,created_at.desc`
+        `movimientos_negocio?client_id=eq.${clientId}&fecha=gte.${desde}&fecha=lte.${hasta}&select=*,crm_leads(nombre,telefono,created_at)&order=fecha.desc,created_at.desc`
       );
       return res.status(200).json(movimientos);
     }
