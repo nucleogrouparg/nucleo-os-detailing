@@ -94,7 +94,7 @@ module.exports = async function handler(req, res) {
       const d0 = desde || new Date().toISOString().slice(0, 10);
       const d1 = hasta || d0;
       const turnos = await db(
-        `turnos?client_id=eq.${clientId}&fecha_hora=gte.${d0}&fecha_hora=lte.${d1}T23:59:59&order=fecha_hora.asc&select=*,client_services(nombre),crm_leads(nombre,telefono)`
+        `turnos?client_id=eq.${clientId}&fecha_hora=gte.${d0}&fecha_hora=lte.${d1}T23:59:59&order=fecha_hora.asc&select=*,client_services(nombre),crm_leads(nombre,telefono,created_at)`
       );
       const conSaldo = await Promise.all(
         turnos.map(async (t) => ({ ...t, saldo: await saldoTurno(t.id) }))
