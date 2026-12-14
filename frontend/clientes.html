@@ -89,19 +89,6 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
   mask-image:linear-gradient(135deg, black 30%, transparent 70%);
 }
 
-/* ---- propias de Clientes: sub-tabs internas, pills de etapa y filas de lista ---- */
-.tabs{display:flex;gap:8px;flex-wrap:wrap}
-.tab-btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
-.tab-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
-.tab-btn .badge{font-family:'Oswald',sans-serif;font-size:10px;margin-left:4px;color:var(--muted)}
-.tab-btn.active .badge{color:#fff}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap;flex:none}
-.pill.off{color:var(--muted);background:var(--surface-2)}
-.pill.good{color:var(--good);background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.3)}
-.pill.warn{color:var(--warn);background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.3)}
-.row-card{border-top:1px solid var(--line);padding:14px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.row-card:first-of-type{border-top:none}
-
 /* ---- tablero de Clientes: turno agendado / ya pasaron / hacer seg. / seg. hecho ---- */
 .board{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:start}
 .col-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 10px;border-bottom:3px solid var(--col-c,var(--line))}
@@ -240,22 +227,9 @@ table tbody tr:hover td{background:var(--surface-2)}
   </header>
 
   <main>
-    <p style="font-size:13px;color:var(--muted);margin:0">Seguimiento post venta y tablero de clientes: agendados, recién atendidos, a reactivar y ya contactados.</p>
+    <p style="font-size:13px;color:var(--muted);margin:0">Tablero de clientes: agendados, recién atendidos, a reactivar y ya contactados.</p>
 
-    <div class="tabs">
-      <button class="tab-btn active" id="tabSeguimientos" type="button">Seguimientos <span class="badge" id="badgeSeguimientos"></span></button>
-      <button class="tab-btn" id="tabClientes" type="button">Clientes <span class="badge" id="badgeClientes"></span></button>
-    </div>
-
-    <div id="panelSeguimientos">
-      <div class="card">
-        <h3 style="font-size:13px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600;margin-bottom:4px">Seguimiento post venta</h3>
-        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Se generan solos cuando un turno queda completado y pagado (últimos 14 días). Tocá WhatsApp y el mensaje ya sale escrito.</p>
-        <div id="listaSeguimientos"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
-      </div>
-    </div>
-
-    <div id="panelClientes" style="display:none">
+    <div id="panelClientes">
       <input id="buscarClientesBoard" placeholder="Buscar por nombre o teléfono… (filtra las 4 columnas)" style="margin-bottom:14px">
       <div class="board">
         <div style="--col-c:var(--info)">
@@ -466,77 +440,13 @@ async function resolverCliente() {
   $('clienteNombre').textContent = cliente ? cliente.nombre : 'Panel';
 }
 
-// ---- tabs ----
-const TABS = ['Seguimientos', 'Clientes'];
-function mostrarTab(nombre) {
-  TABS.forEach((t) => {
-    $(`tab${t}`).classList.toggle('active', t === nombre);
-    $(`panel${t}`).style.display = t === nombre ? 'block' : 'none';
-  });
-}
-TABS.forEach((t) => $(`tab${t}`).addEventListener('click', () => mostrarTab(t)));
-
-// ---- Seguimientos ----
-window.marcarHecho = async (turnoId) => {
-  try {
-    await sbWrite('turno_seguimiento?on_conflict=turno_id', 'POST', { turno_id: turnoId, client_id: clientId, estado: 'hecho' }, { Prefer: 'resolution=merge-duplicates,return=representation' });
-    await cargarSeguimientos();
-  } catch (err) { alert(err.message); }
-};
-window.posponer = async (turnoId) => {
-  const hasta = new Date(Date.now() + 7 * DIA_MS).toISOString().slice(0, 10);
-  try {
-    await sbWrite('turno_seguimiento?on_conflict=turno_id', 'POST', { turno_id: turnoId, client_id: clientId, estado: 'pospuesto', posponer_hasta: hasta }, { Prefer: 'resolution=merge-duplicates,return=representation' });
-    await cargarSeguimientos();
-  } catch (err) { alert(err.message); }
-};
-
-async function cargarSeguimientos() {
-  const desde = new Date(Date.now() - 14 * DIA_MS).toISOString();
-  const [turnos, estados] = await Promise.all([
-    sb(`turnos?client_id=eq.${clientId}&estado=eq.completado&fecha_hora=gte.${desde}&select=id,fecha_hora,client_services(nombre),crm_leads(id,nombre,telefono)&order=fecha_hora.desc`),
-    sb(`turno_seguimiento?client_id=eq.${clientId}&select=turno_id,estado,posponer_hasta`),
-  ]);
-  const estadoPorTurno = Object.fromEntries(estados.map((e) => [e.turno_id, e]));
-  const hoy = new Date().toISOString().slice(0, 10);
-
-  const candidatos = turnos.filter((t) => {
-    if (!t.crm_leads) return false;
-    const est = estadoPorTurno[t.id];
-    if (!est) return true;
-    if (est.estado === 'hecho') return false;
-    if (est.estado === 'pospuesto' && est.posponer_hasta > hoy) return false;
-    return true;
-  });
-
-  $('badgeSeguimientos').textContent = candidatos.length || '';
-  $('listaSeguimientos').innerHTML = candidatos.length ? candidatos.map((t) => {
-    const dias = Math.floor((Date.now() - new Date(t.fecha_hora).getTime()) / DIA_MS);
-    const servicio = t.client_services ? t.client_services.nombre : 'el trabajo';
-    const mensaje = `¡Hola ${t.crm_leads.nombre || ''}! ¿Cómo quedó ${servicio.toLowerCase()}? Si te gustó, nos ayudaría muchísimo que nos dejes una reseña 🙌`;
-    return `
-      <div class="row-card">
-        <div style="flex:1;min-width:200px">
-          <div style="font-size:13px;font-weight:600"><a href="/cliente-ficha.html?client=${clientId}&lead=${t.crm_leads.id}" style="color:inherit">${t.crm_leads.nombre || t.crm_leads.telefono || 'Sin nombre'}</a></div>
-          <div style="font-size:12px;color:var(--muted)">¿Cómo quedó? Pedir reseña · ${servicio} · ${fmtDia(t.fecha_hora)} · ${t.crm_leads.telefono || 'Sin numero'}</div>
-        </div>
-        <span class="pill off">Hace ${dias} d</span>
-        ${t.crm_leads.telefono
-          ? `<a class="btn whatsapp" href="${linkWhatsapp(t.crm_leads.telefono, mensaje)}" target="_blank" rel="noopener">WhatsApp</a>`
-          : ''}
-        <button class="btn ghost small" type="button" data-festejo onclick="marcarHecho('${t.id}')">Hecho</button>
-        <button class="btn ghost small" type="button" onclick="posponer('${t.id}')">Posponer 7 días</button>
-      </div>`;
-  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin seguimientos pendientes.</div>`;
-}
-
 // ---- Clientes (tablero) ----
-// Reemplaza las antiguas pestañas Turnos/Clientes/Para reactivar por un
-// solo tablero: cada cliente que reservó al menos un turno cae en una sola
-// columna segun fechas. "Hacer seg." reusa la misma turno_seguimiento que
-// ya usa el seguimiento post-venta (marcarHecho/posponer de arriba), pero
-// atada al ultimo turno PASADO de cada lead en vez de uno recien completado
-// -asi si vuelve a sacar un turno nuevo, la proxima vez que venza vuelve a
+// Reemplaza las antiguas pestañas Seguimientos/Turnos/Clientes/Para
+// reactivar por un solo tablero: cada cliente que reservó al menos un
+// turno cae en una sola columna segun fechas. "Hacer seg." usa la tabla
+// turno_seguimiento (la misma que usaba el seguimiento post-venta, hoy
+// sacado del panel), atada al ultimo turno PASADO de cada lead -asi si
+// vuelve a sacar un turno nuevo, la proxima vez que venza vuelve a
 // calcularse sobre ese turno nuevo, sin arrastrar el "hecho" de antes.
 const DOS_MESES_MS = 60 * DIA_MS;
 let columnasCache = { agendado: [], pasaron: [], hacerSeg: [], segHecho: [] };
@@ -666,9 +576,9 @@ $('buscarClientesBoard').addEventListener('input', renderTablero);
     await resolverCliente();
     document.getElementById('navConfiguracion').href = `/configuracion.html?client=${clientId}`;
     await aplicarPermisosNav();
-    await Promise.all([cargarSeguimientos(), cargarClientes()]);
+    await cargarClientes();
   } catch (err) {
-    $('listaSeguimientos').innerHTML = `<div style="font-size:13px;color:var(--warn)">${err.message}</div>`;
+    $('panelClientes').innerHTML = `<div class="card" style="color:var(--warn)">${err.message}</div>`;
   }
 })();
 </script>
