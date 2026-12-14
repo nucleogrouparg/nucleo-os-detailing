@@ -1,7 +1,8 @@
 // ============================================================
-// GET  /api/clientes                 → lista con KPIs (System → Clientes)
-// POST /api/clientes                 → alta completa de un cliente nuevo
-// PATCH /api/clientes?id=<clientId>  → editar un cliente existente
+// GET    /api/clientes                 → lista con KPIs (System → Clientes)
+// POST   /api/clientes                 → alta completa de un cliente nuevo
+// PATCH  /api/clientes?id=<clientId>   → editar un cliente existente
+// DELETE /api/clientes?id=<clientId>   → borrar un cliente y todo lo asociado
 //
 // Solo admin: es la pantalla que ve y da de alta todos los clientes.
 // El alta cubre `clients` + (opcional) el primer `client_services` +
@@ -108,6 +109,17 @@ module.exports = async function handler(req, res) {
       }
       await upsertPautaConfig(clientId, body.meta);
 
+      return res.status(200).json({ ok: true });
+    }
+
+    if (req.method === 'DELETE') {
+      const clientId = req.query.id;
+      if (!clientId) return res.status(400).json({ error: 'Falta ?id=' });
+      // Todas las tablas que cuelgan de clients.id tienen `on delete cascade`
+      // (ver sql/*), así que este solo delete se lleva turnos, movimientos,
+      // crm_leads, accesos, etc. No borra las cuentas de usuario (profiles),
+      // solo el vínculo user_clients — un usuario puede tener otros clientes.
+      await db(`clients?id=eq.${clientId}`, { method: 'DELETE' });
       return res.status(200).json({ ok: true });
     }
 

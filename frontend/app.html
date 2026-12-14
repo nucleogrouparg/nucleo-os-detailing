@@ -257,7 +257,20 @@ table tbody tr:hover td{background:var(--surface-2)}
 <!-- modal: alta / edición de cliente -->
 <div class="overlay" id="overlayCliente">
   <div class="modal" style="max-width:560px">
-    <h3 id="tituloModalCliente">Agregar cliente</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 id="tituloModalCliente" style="margin:0">Agregar cliente</h3>
+      <button class="btn ghost small" type="button" id="cBorrarCliente" style="display:none;color:var(--bad);border-color:var(--bad)">Borrar cliente</button>
+    </div>
+    <div id="cBorrarBloque" style="display:none;margin-top:10px;padding:10px;border:1px solid var(--bad);border-radius:8px;background:var(--accent-tint)">
+      <p style="font-size:12px;margin:0 0 8px">Esto borra el cliente y TODO lo asociado (turnos, movimientos, clientes del CRM, accesos) de forma permanente. No se puede deshacer.</p>
+      <p style="font-size:12px;margin:0 0 6px">Para confirmar, escribí el nombre exacto: <strong id="cBorrarNombreEsperado"></strong></p>
+      <div style="display:flex;gap:8px">
+        <input id="cBorrarConfirmInput" style="flex:1" placeholder="Nombre del cliente">
+        <button class="btn small" type="button" id="cBorrarConfirmar" style="background:var(--bad);color:#fff;border-color:var(--bad)">Borrar definitivamente</button>
+        <button class="btn ghost small" type="button" id="cBorrarCancelar">Cancelar</button>
+      </div>
+      <div class="err" id="cBorrarErr"></div>
+    </div>
 
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:14px 0 8px">Negocio</div>
     <div class="field"><label>Nombre *</label><input id="cNombre" placeholder="Ej: RDETAIL"></div>
@@ -574,6 +587,11 @@ window.abrirModalCliente = async (clientId) => {
   modoDueno = 'mail';
   pintarModoDueno();
 
+  $('cBorrarCliente').style.display = clientId ? 'inline-block' : 'none';
+  $('cBorrarBloque').style.display = 'none';
+  $('cBorrarConfirmInput').value = '';
+  $('cBorrarErr').textContent = '';
+
   let existentesCredenciales = [];
   if (clientId) {
     const c = clientesCache.find((x) => x.id === clientId);
@@ -590,12 +608,38 @@ window.abrirModalCliente = async (clientId) => {
       $('cColorSecundario').value = c.color_secundario || '#A8141F';
       $('cAnthropic').checked = !!c.perfil_anthropic_creado;
       $('cAnthropicPerfilNombre').value = c.anthropic_perfil_nombre || '';
+      $('cBorrarNombreEsperado').textContent = c.nombre || '';
     }
     try { existentesCredenciales = await api(`client-credenciales?clientId=${clientId}`); } catch (e) {}
   }
   renderBloqueCredenciales(existentesCredenciales);
   $('overlayCliente').classList.add('open');
 };
+
+$('cBorrarCliente').addEventListener('click', () => {
+  $('cBorrarBloque').style.display = $('cBorrarBloque').style.display === 'none' ? 'block' : 'none';
+});
+$('cBorrarCancelar').addEventListener('click', () => {
+  $('cBorrarBloque').style.display = 'none';
+  $('cBorrarConfirmInput').value = '';
+  $('cBorrarErr').textContent = '';
+});
+$('cBorrarConfirmar').addEventListener('click', async () => {
+  $('cBorrarErr').textContent = '';
+  const esperado = $('cBorrarNombreEsperado').textContent;
+  if ($('cBorrarConfirmInput').value.trim() !== esperado) {
+    $('cBorrarErr').textContent = 'El nombre no coincide.';
+    return;
+  }
+  try {
+    await api(`clientes?id=${clienteEditando}`, { method: 'DELETE' });
+    $('overlayCliente').classList.remove('open');
+    const clientes = await api('clientes');
+    if (clientes) { clientesCache = clientes; renderKpis(clientes); renderClientes(clientes); }
+  } catch (err) {
+    $('cBorrarErr').textContent = err.message;
+  }
+});
 
 $('btnNuevoCliente').addEventListener('click', () => abrirModalCliente(null));
 $('cCancelar').addEventListener('click', () => $('overlayCliente').classList.remove('open'));
