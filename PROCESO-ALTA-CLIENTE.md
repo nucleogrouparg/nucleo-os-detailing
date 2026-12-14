@@ -31,6 +31,22 @@ orden entre las dos columnas importa en los puntos marcados.
 
 ## Interno (solo Núcleo)
 
+Antes de copiar y pegar los comandos de abajo, esto es lo que hay que
+reemplazar en cada uno:
+
+- **`<client_id>`**: el UUID del cliente (el que quedó del paso 1 de "Con
+  el cliente"). Si no lo tenés a mano, buscalo en Supabase:
+  `select id from clients where nombre = '<nombre del cliente>';`
+- **`<slug>`**: NO es el `client_id` ni el nombre del negocio — es un
+  código corto que vos elegís para este cliente, solo minúsculas, números
+  y guiones, sin espacios ni tildes (ej. `rdetail`, no "RDetail" ni "caca
+  detailing"). Tiene que ser siempre el mismo en todos los pasos de acá
+  abajo: es el nombre de la carpeta `clientes/<slug>/` dentro de
+  `rdetail-bot` y también separa a este cliente de los demás dentro del
+  mismo n8n.
+- **`LA-KEY-DE-NUCLEO`**: no lleva `<` `>` — ahí va pegada, tal cual, la
+  API key real de Anthropic de la cuenta de Núcleo.
+
 1. **Generar el `bot_api_key`** del cliente, por SQL en Supabase:
    ```sql
    update clients
@@ -43,7 +59,7 @@ orden entre las dos columnas importa en los puntos marcados.
      -H "x-api-key: LA-KEY-DE-NUCLEO" \
      -H "anthropic-version: 2023-06-01" \
      -H "content-type: application/json" \
-     -d '{"access_type":"application","external_user_details":{"reference_id":"<slug-del-cliente>"}}'
+     -d '{"access_type":"application","external_user_details":{"reference_id":"<slug>"}}'
    ```
 3. **Crear la instancia de Evolution** (en `rdetail-bot`):
    ```bash
@@ -54,9 +70,20 @@ orden entre las dos columnas importa en los puntos marcados.
    ```bash
    CLIENTE=<slug> NOMBRE="Nombre exacto del grupo" ./infra/buscar-grupo.sh
    ```
-5. **Completar `clientes/<slug>/config.json`** a mano: `duenoJid`,
-   `personas`, `anthropicUserProfileId` (paso 2), `nucleo.apiKey`
-   (paso 1) y `nucleo.clientId` (Con el cliente, paso 1).
+5. **Completar la config**: copiar `config.ejemplo.json` a
+   `clientes/<slug>/config.json` y llenar a mano:
+   - `duenoJid`: el número de WhatsApp del dueño, solo dígitos, sin "+" y
+     sin espacios (ej. `5491122334455` = 54 + 9 + código de área + número).
+   - `personas`: un objeto `{ "<número>": "<Nombre>" }` con esa misma
+     numeración, uno por cada persona que le va a escribir al bot en el
+     grupo (incluyendo al dueño).
+   - `anthropicUserProfileId`: el `id` (`uprof_...`) que devolvió el
+     paso 2.
+   - `nucleo.apiKey`: el `bot_api_key` que generaste en el paso 1.
+   - `nucleo.clientId`: el `client_id` ("Con el cliente", paso 1).
+   - `nucleo.baseUrl`: el dominio de `nucleo-os-detailing` en producción.
+   - `grupoJid` ya lo completa solo el paso 4 (`buscar-grupo.sh`), no hace
+     falta tocarlo.
 6. **Deploy**:
    ```bash
    CLIENTE=<slug> ./infra/deploy.sh
