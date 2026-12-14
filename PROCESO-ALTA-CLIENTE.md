@@ -64,16 +64,49 @@ reemplazar en cada uno (siguiendo el mismo ejemplo, BB Detail):
   API key real de Anthropic de la cuenta de Núcleo (es la misma para
   todos los clientes, no cambia con el ejemplo).
 
-1. **Generar el `bot_api_key`** del cliente, por SQL en Supabase:
+Cada paso de acá abajo tiene tres partes: la plantilla **vacía**, **qué
+dato** hay que conseguir y de dónde sale, y el **ejemplo completo** ya con
+los datos de BB Detail puestos.
+
+1. **Generar el `bot_api_key`** del cliente, por SQL en Supabase.
+
+   **Vacío:**
    ```sql
    update clients
    set bot_api_key = encode(gen_random_bytes(24), 'hex')
-   where id = '7f3c1a90-44d2-4b61-9e02-7a9b6ec0d821';  -- client_id de BB Detail
+   where id = '<client_id>'
+   returning bot_api_key;
+   ```
+   **Qué dato va ahí:** el `client_id` del cliente (el que generaste en
+   "Con el cliente", paso 1). El `returning` de al final es necesario para
+   que Supabase te muestre el valor generado — sin eso no lo ves.
+
+   **Ejemplo completo (BB Detail):**
+   ```sql
+   update clients
+   set bot_api_key = encode(gen_random_bytes(24), 'hex')
+   where id = '7f3c1a90-44d2-4b61-9e02-7a9b6ec0d821'
+   returning bot_api_key;
    ```
    Esto devuelve algo como
    `a3f1c9e2b7d4f6a8c0e1b3d5f7a9c2e4b6d8f0a2c4e6b8d1` — guardalo, es el
    `nucleo.apiKey` del paso 5.
-2. **Crear el perfil de usuario de Anthropic** del cliente:
+
+2. **Crear el perfil de usuario de Anthropic** del cliente.
+
+   **Vacío:**
+   ```bash
+   curl https://api.anthropic.com/v1/user_profiles \
+     -H "x-api-key: LA-KEY-DE-NUCLEO" \
+     -H "anthropic-version: 2023-06-01" \
+     -H "content-type: application/json" \
+     -d '{"access_type":"application","external_user_details":{"reference_id":"<slug>"}}'
+   ```
+   **Qué dato va ahí:** `LA-KEY-DE-NUCLEO` es la API key real de Anthropic
+   de Núcleo (siempre la misma). `<slug>` es el código corto que elegiste
+   para este cliente.
+
+   **Ejemplo completo (BB Detail):**
    ```bash
    curl https://api.anthropic.com/v1/user_profiles \
      -H "x-api-key: LA-KEY-DE-NUCLEO" \
@@ -83,18 +116,76 @@ reemplazar en cada uno (siguiendo el mismo ejemplo, BB Detail):
    ```
    Esto devuelve un `id` como `uprof_01BBDetailXYZ987654321` — guardalo,
    es el `anthropicUserProfileId` del paso 5.
-3. **Crear la instancia de Evolution** (en `rdetail-bot`):
+
+3. **Crear la instancia de Evolution** (en `rdetail-bot`).
+
+   **Vacío:**
+   ```bash
+   CLIENTE=<slug> ./infra/crear-instancia.sh
+   ```
+   **Qué dato va ahí:** el `<slug>` de este cliente.
+
+   **Ejemplo completo (BB Detail):**
    ```bash
    CLIENTE=bb-detail ./infra/crear-instancia.sh
    ```
    Después de esto, el cliente escanea el QR (ver Con el cliente, paso 7).
-4. **Vincular el grupo**:
+
+4. **Vincular el grupo**.
+
+   **Vacío:**
+   ```bash
+   CLIENTE=<slug> NOMBRE="Nombre exacto del grupo" ./infra/buscar-grupo.sh
+   ```
+   **Qué dato va ahí:** el `<slug>` de este cliente, y el nombre del grupo
+   de WhatsApp tal cual aparece escrito en WhatsApp (mayúsculas, espacios
+   y todo).
+
+   **Ejemplo completo (BB Detail):**
    ```bash
    CLIENTE=bb-detail NOMBRE="BB Detail - Turnos" ./infra/buscar-grupo.sh
    ```
+
 5. **Completar la config**: copiar `config.ejemplo.json` a
-   `clientes/bb-detail/config.json` y llenarla. Para BB Detail quedaría
-   así:
+   `clientes/<slug>/config.json` y llenarla a mano.
+
+   **Vacío** (`config.ejemplo.json`, tal como está en el repo):
+   ```json
+   {
+     "instancia": "rdetail",
+     "grupoJid": "",
+     "duenoJid": "",
+     "personas": {
+       "5491100000000": "Nombre del dueño"
+     },
+     "alias": {},
+     "zona": "America/Argentina/Buenos_Aires",
+     "anthropicApiKey": "",
+     "anthropicUserProfileId": "PONER-EL-uprof_-DE-ESTE-CLIENTE",
+     "nucleo": {
+       "baseUrl": "PONER-EL-DOMINIO-DE-nucleo-os-detailing",
+       "apiKey": "PONER-EL-bot_api_key-DE-ESTE-CLIENTE",
+       "clientId": "PONER-EL-client_id-DE-ESTE-CLIENTE"
+     }
+   }
+   ```
+   **Qué dato va en cada campo:**
+   - `instancia`: el `<slug>` de este cliente.
+   - `duenoJid` y las claves de `personas`: el número de WhatsApp, solo
+     dígitos, sin "+" y sin espacios (`5491122334455` = 54 + 9 + código de
+     área + número). `personas` lleva uno por cada persona que le va a
+     escribir al bot en el grupo, incluyendo al dueño.
+   - `anthropicApiKey`: se deja vacío (""); así usa la key global del
+     servidor. Solo se completa si ese cliente necesita una key distinta.
+   - `anthropicUserProfileId`: el `uprof_...` que devolvió el paso 2.
+   - `nucleo.baseUrl`: el dominio de `nucleo-os-detailing` en producción
+     (es siempre el mismo, no cambia por cliente).
+   - `nucleo.apiKey`: el `bot_api_key` que generaste en el paso 1.
+   - `nucleo.clientId`: el `client_id` ("Con el cliente", paso 1).
+   - `grupoJid`: se deja vacío en el archivo — lo completa solo el paso 4
+     (`buscar-grupo.sh`), no hace falta tocarlo a mano.
+
+   **Ejemplo completo (BB Detail):**
    ```json
    {
      "instancia": "bb-detail",
@@ -115,15 +206,16 @@ reemplazar en cada uno (siguiendo el mismo ejemplo, BB Detail):
      }
    }
    ```
-   - `duenoJid` y las claves de `personas` son el número de WhatsApp, solo
-     dígitos, sin "+" y sin espacios (`5491122334455` = 54 + 9 + código de
-     área + número). `personas` lleva uno por cada persona que le va a
-     escribir al bot en el grupo, incluyendo al dueño.
-   - `anthropicApiKey` se deja vacío (""): así usa la key global del
-     servidor. Solo se completa si ese cliente necesita una key distinta.
-   - `grupoJid` se deja vacío en el archivo: lo completa solo el paso 4
-     (`buscar-grupo.sh`), no hace falta tocarlo a mano.
-6. **Deploy**:
+
+6. **Deploy**.
+
+   **Vacío:**
+   ```bash
+   CLIENTE=<slug> ./infra/deploy.sh
+   ```
+   **Qué dato va ahí:** el `<slug>` de este cliente.
+
+   **Ejemplo completo (BB Detail):**
    ```bash
    CLIENTE=bb-detail ./infra/deploy.sh
    ```
