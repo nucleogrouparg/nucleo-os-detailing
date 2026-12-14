@@ -502,7 +502,6 @@ async function cargarClientes() {
     })),
     pasaron, hacerSeg, segHecho,
   };
-  $('badgeClientes').textContent = (columnasCache.agendado.length + pasaron.length + hacerSeg.length + segHecho.length) || '';
   renderTablero();
 }
 
