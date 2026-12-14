@@ -156,6 +156,37 @@ table tbody tr:hover td{background:var(--surface-2)}
 }
 </style>
 </style>
+<style>
+/* ---- checklist de alta de cliente (dentro de Clientes) ---- */
+.chk-row{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:13px;align-items:flex-start}
+.chk-row.done{opacity:.62}
+.chk-row.done .chk-title{text-decoration:line-through}
+.chk-check{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;margin-top:2px}
+.chk-row.done .chk-check{background:var(--good);border-color:var(--good)}
+.chk-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:3px}
+.chk-num{font-family:'Oswald',sans-serif;font-weight:700;color:var(--muted);font-size:12px}
+.chk-title{font-weight:600;font-size:14px}
+.chk-badge{font-size:9.5px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:3px 8px;border-radius:999px}
+.chk-badge.cliente{background:rgba(21,128,61,.12);color:var(--good)}
+.chk-badge.interno{background:rgba(91,77,230,.12);color:#5b4de6}
+.chk-desc{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:2px}
+.chk-how{margin-top:7px;background:none;border:none;padding:0;cursor:pointer;font-size:11.5px;font-weight:700;color:#5b4de6}
+.chk-how:hover{text-decoration:underline}
+.chk-howbox{margin-top:8px;font-size:12.5px;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-left:3px solid #5b4de6;border-radius:8px;padding:10px 12px;line-height:1.55}
+.chk-dep{font-size:11px;color:var(--warn);background:rgba(180,83,9,.12);display:inline-block;padding:2px 8px;border-radius:7px;margin-top:6px;font-weight:600}
+.chk-fields{display:flex;gap:10px;flex-wrap:wrap;margin-top:9px}
+.chk-field label{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em;font-family:'Oswald',sans-serif;display:block;margin-bottom:3px}
+.chk-field input{font-size:12.5px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);min-width:190px;font-family:'Inter',sans-serif}
+.chk-code{margin-top:9px;background:#1a1b22;border-radius:9px;overflow:hidden}
+.chk-code .bar2{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#232430}
+.chk-code .bar2 span{font-size:10px;color:#9a9ab0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.chk-code pre{margin:0;padding:11px 13px;color:#d8d8ea;font-family:ui-monospace,'SF Mono',Consolas,monospace;font-size:11.5px;line-height:1.6;overflow-x:auto;white-space:pre}
+.chk-code .ph{color:#f2b84a}
+.chk-code .missing{color:#ff8a6a;font-style:italic}
+.chk-copy{font-size:10.5px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;background:#33344a;color:#fff;border:none;border-radius:6px;padding:4px 10px;cursor:pointer}
+.chk-progress-mini{margin-top:11px}
+.chk-progress-mini .lbl{font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:4px}
+</style>
 </head>
 <body>
 <div class="checkered-corner"></div>
@@ -189,18 +220,36 @@ table tbody tr:hover td{background:var(--surface-2)}
   </header>
 
   <main>
-    <div class="section-head">
-      <div>
-        <h2 class="section-title">Clientes</h2>
-        <p style="color:var(--muted);font-size:13px;margin:0">Cada cliente ve solo su panel. Vos los ves todos.</p>
+    <div id="vistaClientes">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Clientes</h2>
+          <p style="color:var(--muted);font-size:13px;margin:0">Cada cliente ve solo su panel. Vos los ves todos.</p>
+        </div>
+        <button class="btn primary small" id="btnNuevoCliente" type="button">+ Agregar cliente</button>
       </div>
-      <button class="btn primary small" id="btnNuevoCliente" type="button">+ Agregar cliente</button>
+
+      <div id="kpis" class="kpi-row"></div>
+
+      <div id="clientesList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+        <div class="card skeleton"><div style="font-size:13px;color:var(--muted)">Cargando clientes…</div></div>
+      </div>
     </div>
 
-    <div id="kpis" class="kpi-row"></div>
-
-    <div id="clientesList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
-      <div class="card skeleton"><div style="font-size:13px;color:var(--muted)">Cargando clientes…</div></div>
+    <div id="vistaChecklist" style="display:none">
+      <button class="btn-mini" id="chkVolver" type="button" style="margin-bottom:14px">← Volver a Clientes</button>
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="chkTitulo">Alta de cliente</h2>
+          <p style="color:var(--muted);font-size:13px;margin:0" id="chkSub"></p>
+        </div>
+        <div class="card" style="padding:12px 18px;min-width:180px">
+          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-family:'Oswald',sans-serif">Progreso</div>
+          <div style="font-family:'Oswald',sans-serif;font-size:22px;margin-top:4px;font-weight:700" id="chkProgresoVal">0 / 15</div>
+          <div class="bar-track"><div class="bar-fill" id="chkProgresoBar" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div id="chkLista" style="display:flex;flex-direction:column;gap:10px;margin-top:16px"></div>
     </div>
   </main>
 </div>
@@ -241,6 +290,25 @@ table tbody tr:hover td{background:var(--surface-2)}
     <div id="bloqueAltaDueno">
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:14px 0 8px">Dueño</div>
       <div class="field"><label>Email *</label><input id="cDuenoEmail" placeholder="dueño@ejemplo.com"></div>
+      <div class="field">
+        <label>Cómo le damos el acceso</label>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn small" id="cDuenoModoMail" style="flex:1">Mandar mail de invitación</button>
+          <button type="button" class="btn small" id="cDuenoModoPassword" style="flex:1">Crear con contraseña</button>
+        </div>
+      </div>
+      <p id="cDuenoHintMail" style="font-size:12px;color:var(--muted);margin:0 0 10px">Le llega un mail de Supabase para confirmar la cuenta y crear su propia contraseña.</p>
+      <div id="cDuenoBloquePassword" style="display:none">
+        <p style="font-size:12px;color:var(--muted);margin:0 0 10px">La cuenta queda creada ya mismo, sin mandar mail — la contraseña se la pasás vos.</p>
+        <div class="field">
+          <label>Contraseña</label>
+          <div style="display:flex;gap:8px">
+            <input id="cDuenoPassword" readonly style="flex:1;font-family:ui-monospace,'SF Mono',Consolas,monospace">
+            <button class="btn ghost small" type="button" id="cDuenoPasswordRegenerar">Generar otra</button>
+            <button class="btn ghost small" type="button" id="cDuenoPasswordCopiar">Copiar</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:14px 0 8px">Meta Ads</div>
@@ -281,6 +349,39 @@ table tbody tr:hover td{background:var(--surface-2)}
     <div style="display:flex;gap:8px;margin-top:10px">
       <button class="btn primary" id="cGuardar" type="button" style="flex:1">Guardar</button>
       <button class="btn ghost" id="cCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- modal: sumar personal (checklist de alta, paso "Sumar al resto del personal") -->
+<div class="overlay" id="overlayPersonal">
+  <div class="modal" style="max-width:440px">
+    <h3>Invitar usuario</h3>
+    <div class="field"><label>Nombre</label><input id="pNombre" placeholder="Brian"></div>
+    <div class="field"><label>Email</label><input id="pEmail" type="email" placeholder="brian@ejemplo.com"></div>
+    <div class="field">
+      <label>Cómo le damos el acceso</label>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn small" id="pModoMail" style="flex:1">Mandar mail de invitación</button>
+        <button type="button" class="btn small" id="pModoPassword" style="flex:1">Crear con contraseña</button>
+      </div>
+    </div>
+    <p id="pHintMail" style="font-size:12px;color:var(--muted);margin:0 0 10px">Le llega un mail de Supabase para confirmar la cuenta y crear su propia contraseña.</p>
+    <div id="pBloquePassword" style="display:none">
+      <p style="font-size:12px;color:var(--muted);margin:0 0 10px">La cuenta queda creada ya mismo, sin mandar mail — la contraseña se la pasás vos.</p>
+      <div class="field">
+        <label>Contraseña</label>
+        <div style="display:flex;gap:8px">
+          <input id="pPassword" readonly style="flex:1;font-family:ui-monospace,'SF Mono',Consolas,monospace">
+          <button class="btn ghost small" type="button" id="pPasswordRegenerar">Generar otra</button>
+          <button class="btn ghost small" type="button" id="pPasswordCopiar">Copiar</button>
+        </div>
+      </div>
+    </div>
+    <div class="err" id="pErr"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn primary" id="pGuardar" type="button" style="flex:1">Invitar</button>
+      <button class="btn ghost" id="pCancelar" type="button">Cancelar</button>
     </div>
   </div>
 </div>
@@ -359,7 +460,11 @@ function renderClientes(clientes) {
     $('clientesList').innerHTML = `<div class="card"><div style="font-size:13px;color:var(--muted)">Todavía no hay clientes cargados. Usá "+ Agregar cliente" para el primero.</div></div>`;
     return;
   }
-  $('clientesList').innerHTML = clientes.map((c) => `
+  $('clientesList').innerHTML = clientes.map((c) => {
+    const hechos = (altaChecklistResumen.hechos || {})[c.id];
+    const total = altaChecklistResumen.total || 15;
+    const completo = hechos === undefined || hechos >= total;
+    return `
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
         <div style="font-family:'Oswald',sans-serif;font-weight:600;font-size:16px;text-transform:uppercase;letter-spacing:.02em">${c.nombre}</div>
@@ -370,21 +475,32 @@ function renderClientes(clientes) {
         <div><span style="color:var(--fg);font-family:'Oswald',sans-serif;font-weight:600">${c.turnos_hoy}</span> turnos hoy</div>
         <div><span style="color:var(--fg);font-family:'Oswald',sans-serif;font-weight:600">${money(c.saldo_pendiente)}</span> pendiente</div>
       </div>
+      ${!completo ? `
+      <div class="chk-progress-mini">
+        <div class="lbl"><span>Checklist de alta</span><span>${hechos} / ${total}</span></div>
+        <div class="bar-track" style="margin:0"><div class="bar-fill" style="width:${Math.round((hechos / total) * 100)}%"></div></div>
+      </div>` : ''}
       <div style="display:flex;gap:8px;margin-top:10px">
         <a href="/numeros.html?client=${c.id}" class="btn ghost small" style="text-decoration:none;flex:1;display:flex;justify-content:center">Ver panel →</a>
         <button class="btn ghost small" type="button" onclick="abrirModalCliente('${c.id}')">Editar</button>
       </div>
+      <div style="margin-top:8px">
+        <button class="btn ${completo ? 'ghost' : 'primary'} small" type="button" style="width:100%" onclick="abrirChecklist('${c.id}')">${completo ? 'Ver checklist de alta' : 'Completar alta →'}</button>
+      </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 let clientesCache = [];
+let altaChecklistResumen = { total: 15, hechos: {} };
 
 (async () => {
   try {
-    const clientes = await api('clientes');
+    const [clientes, resumen] = await Promise.all([api('clientes'), api('alta-checklist').catch(() => null)]);
     if (!clientes) return;
     clientesCache = clientes;
+    if (resumen) altaChecklistResumen = resumen;
     renderKpis(clientes);
     renderClientes(clientes);
   } catch (err) {
@@ -399,6 +515,24 @@ const CREDENCIALES = [
   { servicio: 'instagram', label: 'Instagram', id: 'cIg' },
 ];
 let clienteEditando = null;
+
+function genPassword() {
+  const abc = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let p = ''; for (let i = 0; i < 10; i++) p += abc[Math.floor(Math.random() * abc.length)];
+  return p;
+}
+
+let modoDueno = 'mail'; // 'mail' | 'password'
+function pintarModoDueno() {
+  $('cDuenoModoMail').classList.toggle('primary', modoDueno === 'mail');
+  $('cDuenoModoPassword').classList.toggle('primary', modoDueno === 'password');
+  $('cDuenoHintMail').style.display = modoDueno === 'mail' ? 'block' : 'none';
+  $('cDuenoBloquePassword').style.display = modoDueno === 'password' ? 'block' : 'none';
+}
+$('cDuenoModoMail').addEventListener('click', () => { modoDueno = 'mail'; pintarModoDueno(); });
+$('cDuenoModoPassword').addEventListener('click', () => { modoDueno = 'password'; pintarModoDueno(); });
+$('cDuenoPasswordRegenerar').addEventListener('click', () => { $('cDuenoPassword').value = genPassword(); });
+$('cDuenoPasswordCopiar').addEventListener('click', () => { try { navigator.clipboard.writeText($('cDuenoPassword').value); } catch (e) {} });
 
 function renderBloqueCredenciales(existentes) {
   const tpl = $('tplCredencial').textContent;
@@ -436,6 +570,9 @@ window.abrirModalCliente = async (clientId) => {
   $('bloqueAltaServicio').style.display = clientId ? 'none' : 'block';
   $('bloqueAltaDueno').style.display = clientId ? 'none' : 'block';
   $('tituloModalCliente').textContent = clientId ? 'Editar cliente' : 'Agregar cliente';
+  $('cDuenoPassword').value = genPassword();
+  modoDueno = 'mail';
+  pintarModoDueno();
 
   let existentesCredenciales = [];
   if (clientId) {
@@ -505,7 +642,9 @@ $('cGuardar').addEventListener('click', async () => {
       clientId = r.id;
 
       const email = $('cDuenoEmail').value.trim();
-      const { userId } = await api('invitar-usuario', { method: 'POST', body: { email } });
+      const invBody = { email };
+      if (modoDueno === 'password') invBody.password = $('cDuenoPassword').value;
+      const { userId } = await api('invitar-usuario', { method: 'POST', body: invBody });
       await sbWrite('user_clients', 'POST', { user_id: userId, client_id: clientId, rol_cliente: 'dueno' });
     }
 
@@ -517,11 +656,291 @@ $('cGuardar').addEventListener('click', async () => {
       await api('client-credenciales', { method: 'POST', body: { clientId, servicio: c.servicio, usuario, password } });
     }
 
+    const eraAlta = !clienteEditando;
     $('overlayCliente').classList.remove('open');
     const clientes = await api('clientes');
     if (clientes) { clientesCache = clientes; renderKpis(clientes); renderClientes(clientes); }
+    if (eraAlta) await abrirChecklist(clientId);
+    else if (chkClientId === clientId) await cargarChecklist();
   } catch (err) {
     $('cErr').textContent = err.message;
+  }
+});
+
+// ============================================================
+// Checklist de alta: 15 pasos, la mayoría calculados solos a partir de
+// datos que ya existen (ver api/alta-checklist.js) — lo único que se
+// guarda acá es lo que pasa del lado de rdetail-bot, que esta base no
+// puede ver (sql/028).
+// ============================================================
+
+let chkClientId = null;
+let chkData = null; // última respuesta de /api/alta-checklist?clientId=
+
+function chkTok(v, label) { return v ? `<span class="ph">"${v}"</span>` : `<span class="missing">&lt;falta: ${label}&gt;</span>`; }
+
+function chkCodeInstancia() { return [`CLIENTE=${chkTok(chkData.manual.slug, 'slug elegido en rdetail-bot')} ./infra/crear-instancia.sh`]; }
+function chkCodeConfig() {
+  const m = chkData.manual;
+  const duenoLabel = chkData.dueno ? (chkData.dueno.full_name || chkData.dueno.email) : 'Dueño/a';
+  const personalLabel = m.personal_nombre || 'Encargado';
+  return [
+    '{',
+    `  "instancia": ${chkTok(m.slug, 'slug')},`,
+    '  "grupoJid": "",',
+    `  "duenoJid": ${chkTok(m.dueno_tel, 'teléfono WhatsApp del dueño')},`,
+    `  "personas": { ${m.dueno_tel ? `"${m.dueno_tel}"` : '&lt;falta: teléfono del dueño&gt;'}: "${duenoLabel} (dueña)", ${m.personal_tel ? `"${m.personal_tel}"` : '&lt;falta: teléfono del encargado&gt;'}: "${personalLabel}" },`,
+    `  "anthropicUserProfileId": ${chkTok(chkData.anthropicNombre, 'perfil de Anthropic (paso 8)')},`,
+    `  "nucleo": { "apiKey": ${chkTok(chkData.botApiKey, 'bot_api_key (paso 7)')}, "clientId": <span class="ph">"${chkClientId}"</span> }`,
+    '}',
+  ];
+}
+function chkCodeVincular() { return [`CLIENTE=${chkTok(chkData.manual.slug, 'slug')} NOMBRE=${chkTok(chkData.manual.grupo_nombre, 'nombre del grupo (paso 11)')} ./infra/buscar-grupo.sh`]; }
+function chkCodeDeploy() { return [`CLIENTE=${chkTok(chkData.manual.slug, 'slug')} ./infra/deploy.sh`]; }
+
+const CHK_STEPS = [
+  { tipo: 'cliente', title: 'Alta del cliente', desc: 'Negocio y primer servicio, ya cargados en "+ Agregar cliente".',
+    resumen: () => `✓ cargado: <b>${chkData.nombre}</b>.` },
+  { tipo: 'cliente', title: 'Dueño con acceso', desc: 'Se invita o se crea al guardar el alta.',
+    resumen: () => chkData.dueno ? `✓ ${chkData.dueno.full_name || chkData.dueno.email}` : 'Todavía no tiene acceso — revisá el alta del cliente.' },
+  { tipo: 'cliente', title: 'Sumar al resto del personal', desc: '"Usuarios y accesos" → invitar y asignar como empleado.',
+    how: 'Tocá "Hacerlo" para invitar a alguien del equipo del cliente. Podés mandarle un mail de invitación o crearle la cuenta ya con una contraseña que generamos nosotros (útil si no revisa mucho el mail).',
+    accion: 'personal',
+    resumen: () => chkData.empleados.length ? `✓ ${chkData.empleados.map((e) => e.full_name || e.email).join(', ')}` : null },
+  { tipo: 'cliente', title: 'Costos fijos (opcional)', desc: 'Alquiler, sueldos, etc. — se cargan en Números.',
+    how: 'Es opcional: solo si el cliente quiere ver el margen real, no solo lo que factura.',
+    link: (id) => `/numeros.html?client=${id}` },
+  { tipo: 'cliente', title: 'Google Calendar (opcional)', desc: 'El dueño/a conecta su propia cuenta desde Configuración.',
+    how: 'El dueño/a tiene que iniciar sesión con su propia cuenta de Google — por eso esto no lo puede hacer un admin de Núcleo por él.',
+    link: (id) => `/configuracion.html?client=${id}` },
+  { tipo: 'cliente', title: 'Meta Ads / Pauta (opcional)', desc: 'Ad Account y Page ID — se cargan en la ficha del cliente.',
+    how: 'Se cargan en el mismo modal de "Editar" del cliente, sección Meta Ads.',
+    accion: 'editar-cliente' },
+  { tipo: 'interno', title: 'Generar el bot_api_key', desc: 'Antes era un UPDATE a mano en Supabase. Ahora es un botón.',
+    accion: 'generar-bot-key' },
+  { tipo: 'interno', title: 'Crear perfil de usuario de Anthropic', desc: 'Se crea a mano en la Consola de Anthropic — acá solo se registra que ya se hizo.',
+    how: 'Andá a console.anthropic.com, creá el perfil/API key para este cliente, y volvé acá a tildarlo con el nombre que le pusiste (ej. "bb-detail-prod"). La key real nunca se carga en Nucleo OS.',
+    accion: 'anthropic' },
+  { tipo: 'interno', title: 'Crear la instancia de Evolution', desc: 'Por terminal, en rdetail-bot. Elegí el slug de la carpeta.',
+    how: 'Primero elegí y guardá el slug (ej. "bb-detail") y después corré el comando de abajo, parado en la carpeta rdetail-bot.',
+    accion: 'slug', code: chkCodeInstancia, manualFlag: 'instancia_creada' },
+  { tipo: 'interno', title: 'Completar la config', desc: 'clientes/&lt;slug&gt;/config.json — se arma con lo que ya cargaste arriba.',
+    dep: 'Tiene que existir antes del paso 12.',
+    how: 'Copiá el JSON de abajo (copiá config.ejemplo.json como base) en clientes/&lt;slug&gt;/config.json. Lo que está en naranja todavía falta.',
+    accion: 'telefonos', code: chkCodeConfig, manualFlag: 'config_completada' },
+  { tipo: 'cliente', title: 'Escanear el QR de WhatsApp', desc: 'Con el teléfono del negocio, y agregarlo al grupo del cliente.',
+    dep: 'Depende del paso 9 (instancia ya creada).',
+    how: 'WhatsApp → Dispositivos vinculados → Vincular dispositivo, y escaneá el QR que muestra la terminal al correr el paso 9.',
+    accion: 'grupo', manualFlag: 'qr_escaneado' },
+  { tipo: 'interno', title: 'Vincular el grupo', desc: 'Busca el grupo por nombre y completa grupoJid en la config.',
+    dep: 'Depende de los pasos 10 y 11.',
+    code: chkCodeVincular, manualFlag: 'grupo_vinculado' },
+  { tipo: 'interno', title: 'Deploy', desc: 'Reinicia n8n — avisar si hay otros clientes con el bot activo.',
+    code: chkCodeDeploy, manualFlag: 'deploy_hecho' },
+  { tipo: 'cliente', title: 'Probar en el grupo real', desc: 'Turno de prueba, corregirlo, cancelarlo, una consulta simple.',
+    manualFlag: 'probado' },
+  { tipo: 'cliente', title: 'Avisarle al cliente', desc: 'Que ya puede usar el grupo de WhatsApp y el panel.',
+    manualFlag: 'avisado_cliente' },
+];
+
+let chkHowClosed = new Set();
+
+window.abrirChecklist = async (clientId) => {
+  chkClientId = clientId;
+  chkHowClosed = new Set();
+  $('vistaClientes').style.display = 'none';
+  $('vistaChecklist').style.display = 'block';
+  const c = clientesCache.find((x) => x.id === clientId);
+  $('chkTitulo').textContent = `Alta de cliente — ${c ? c.nombre : ''}`;
+  $('chkSub').textContent = 'Lo que falta para que este cliente quede operando con el panel y el bot.';
+  await cargarChecklist();
+};
+
+$('chkVolver').addEventListener('click', async () => {
+  $('vistaChecklist').style.display = 'none';
+  $('vistaClientes').style.display = 'block';
+  try {
+    const [clientes, resumen] = await Promise.all([api('clientes'), api('alta-checklist').catch(() => null)]);
+    if (clientes) clientesCache = clientes;
+    if (resumen) altaChecklistResumen = resumen;
+    renderKpis(clientesCache);
+    renderClientes(clientesCache);
+  } catch (e) {}
+});
+
+async function cargarChecklist() {
+  chkData = await api(`alta-checklist?clientId=${chkClientId}`);
+  renderChecklist();
+}
+
+function renderChecklist() {
+  const hechos = Object.values(chkData.pasos).filter(Boolean).length;
+  $('chkProgresoVal').textContent = `${hechos} / ${chkData.total}`;
+  $('chkProgresoBar').style.width = Math.round((hechos / chkData.total) * 100) + '%';
+
+  $('chkLista').innerHTML = CHK_STEPS.map((s, i) => {
+    const done = !!chkData.pasos[i];
+    const resumenTxt = s.resumen ? s.resumen() : null;
+    const isOpen = s.how && !chkHowClosed.has(i);
+    const howHtml = s.how
+      ? `<button class="chk-how" data-i="${i}">${isOpen ? '▲ Ocultar' : '▼ ¿Cómo hacerlo?'}</button>${isOpen ? `<div class="chk-howbox">${s.how}</div>` : ''}`
+      : '';
+    const depHtml = s.dep ? `<div class="chk-dep">${s.dep}</div>` : '';
+    const resumenHtml = resumenTxt ? `<div class="chk-howbox" style="border-left-color:var(--good)">${resumenTxt}</div>` : '';
+
+    let accionHtml = '';
+    if (s.link) {
+      accionHtml = `<a class="btn primary small" style="margin-top:9px;display:inline-flex;text-decoration:none" href="${s.link(chkClientId)}" target="_blank" rel="noopener">Hacerlo →</a>`;
+    } else if (s.accion === 'personal') {
+      accionHtml = `<button class="btn primary small" style="margin-top:9px" type="button" onclick="chkAbrirPersonal()">Hacerlo →</button>`;
+    } else if (s.accion === 'editar-cliente') {
+      accionHtml = `<button class="btn primary small" style="margin-top:9px" type="button" onclick="abrirModalCliente('${chkClientId}')">Hacerlo →</button>`;
+    } else if (s.accion === 'generar-bot-key') {
+      accionHtml = chkData.botApiKey
+        ? `<div class="chk-code"><div class="bar2"><span>bot_api_key</span><button class="chk-copy" type="button">Copiar</button></div><pre>${chkData.botApiKey}</pre></div>`
+        : `<button class="btn primary small" style="margin-top:9px" type="button" onclick="chkGenerarBotKey()">Generar bot_api_key</button>`;
+    } else if (s.accion === 'anthropic') {
+      accionHtml = `<button class="btn ${done ? 'ghost' : 'primary'} small" style="margin-top:9px" type="button" onclick="chkAbrirAnthropic()">${done ? 'Editar' : 'Hacerlo →'}</button>`;
+    } else if (s.accion === 'slug') {
+      accionHtml = `<div class="chk-fields"><div class="chk-field"><label>Slug elegido en rdetail-bot</label><input data-manual="slug" value="${chkData.manual.slug || ''}" placeholder="bb-detail"></div></div>`;
+    } else if (s.accion === 'telefonos') {
+      accionHtml = `<div class="chk-fields">
+        <div class="chk-field"><label>Teléfono WhatsApp del dueño</label><input data-manual="dueno_tel" value="${chkData.manual.dueno_tel || ''}" placeholder="5491122334455"></div>
+        <div class="chk-field"><label>Nombre del encargado</label><input data-manual="personal_nombre" value="${chkData.manual.personal_nombre || ''}" placeholder="Brian"></div>
+        <div class="chk-field"><label>Teléfono del encargado</label><input data-manual="personal_tel" value="${chkData.manual.personal_tel || ''}" placeholder="5491199887766"></div>
+      </div>`;
+    } else if (s.accion === 'grupo') {
+      accionHtml = `<div class="chk-fields"><div class="chk-field"><label>Nombre exacto del grupo de WhatsApp</label><input data-manual="grupo_nombre" value="${chkData.manual.grupo_nombre || ''}" placeholder="BB Detail - Turnos"></div></div>`;
+    }
+
+    let codeHtml = '';
+    if (s.code) {
+      const lines = s.code();
+      const falta = lines.some((l) => l.includes('class="missing"'));
+      codeHtml = `<div class="chk-code" data-code-i="${i}">
+        <div class="bar2"><span>Terminal</span><button class="chk-copy" data-i="${i}" ${falta ? 'disabled' : ''}>${falta ? 'Faltan datos' : 'Copiar'}</button></div>
+        <pre>${lines.join('\n')}</pre>
+      </div>`;
+    }
+
+    const manualCheckHtml = s.manualFlag
+      ? `<div style="margin-top:9px"><label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer"><input type="checkbox" style="width:auto" data-manual-flag="${s.manualFlag}" ${done ? 'checked' : ''}> Marcar como hecho</label></div>`
+      : '';
+
+    return `
+      <div class="chk-row ${done ? 'done' : ''}">
+        <button class="chk-check" disabled style="opacity:.4;cursor:default">${done ? '✓' : ''}</button>
+        <div style="flex:1;min-width:0">
+          <div class="chk-top">
+            <span class="chk-num">${i + 1}</span>
+            <span class="chk-title">${s.title}</span>
+            <span class="chk-badge ${s.tipo}">${s.tipo === 'cliente' ? 'Con el cliente' : 'Interno'}</span>
+          </div>
+          <div class="chk-desc">${s.desc}</div>
+          ${howHtml}
+          ${depHtml}
+          ${resumenHtml}
+          ${accionHtml}
+          ${codeHtml}
+          ${manualCheckHtml}
+        </div>
+      </div>`;
+  }).join('');
+
+  $('chkLista').querySelectorAll('.chk-how').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = +btn.dataset.i;
+      if (chkHowClosed.has(i)) chkHowClosed.delete(i); else chkHowClosed.add(i);
+      renderChecklist();
+    });
+  });
+  $('chkLista').querySelectorAll('.chk-copy').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      const pre = btn.closest('.chk-code').querySelector('pre');
+      try {
+        navigator.clipboard.writeText(pre.textContent).then(() => {
+          btn.textContent = '¡Copiado!';
+          setTimeout(() => { btn.textContent = 'Copiar'; }, 1400);
+        });
+      } catch (e) {}
+    });
+  });
+  $('chkLista').querySelectorAll('input[data-manual]').forEach((inp) => {
+    inp.addEventListener('change', async () => {
+      await chkGuardarManual(inp.dataset.manual, inp.value.trim());
+    });
+  });
+  $('chkLista').querySelectorAll('input[data-manual-flag]').forEach((inp) => {
+    inp.addEventListener('change', async () => {
+      await chkGuardarManual(inp.dataset.manualFlag, inp.checked);
+    });
+  });
+}
+
+async function chkGuardarManual(campo, valor) {
+  try {
+    await api(`alta-checklist?clientId=${chkClientId}`, { method: 'PATCH', body: { campo, valor } });
+    await cargarChecklist();
+  } catch (err) {
+    alert('No se pudo guardar: ' + err.message);
+  }
+}
+
+window.chkGenerarBotKey = async () => {
+  try {
+    await api(`alta-checklist?clientId=${chkClientId}&accion=generar-bot-key`, { method: 'POST' });
+    await cargarChecklist();
+  } catch (err) {
+    alert('No se pudo generar: ' + err.message);
+  }
+};
+
+window.chkAbrirAnthropic = () => {
+  const nombre = prompt('Nombre del perfil/API key en la Consola de Anthropic (ej. "bb-detail-prod"):', chkData.anthropicNombre || '');
+  if (nombre === null) return;
+  api(`clientes?id=${chkClientId}`, { method: 'PATCH', body: { perfil_anthropic_creado: true, anthropic_perfil_nombre: nombre.trim() || null } })
+    .then(cargarChecklist)
+    .catch((err) => alert('No se pudo guardar: ' + err.message));
+};
+
+let modoPersonal = 'mail'; // 'mail' | 'password'
+function pintarModoPersonal() {
+  $('pModoMail').classList.toggle('primary', modoPersonal === 'mail');
+  $('pModoPassword').classList.toggle('primary', modoPersonal === 'password');
+  $('pHintMail').style.display = modoPersonal === 'mail' ? 'block' : 'none';
+  $('pBloquePassword').style.display = modoPersonal === 'password' ? 'block' : 'none';
+  $('pGuardar').textContent = modoPersonal === 'password' ? 'Crear acceso' : 'Invitar';
+}
+$('pModoMail').addEventListener('click', () => { modoPersonal = 'mail'; pintarModoPersonal(); });
+$('pModoPassword').addEventListener('click', () => { modoPersonal = 'password'; pintarModoPersonal(); });
+$('pPasswordRegenerar').addEventListener('click', () => { $('pPassword').value = genPassword(); });
+$('pPasswordCopiar').addEventListener('click', () => { try { navigator.clipboard.writeText($('pPassword').value); } catch (e) {} });
+$('pCancelar').addEventListener('click', () => $('overlayPersonal').classList.remove('open'));
+
+window.chkAbrirPersonal = () => {
+  $('pNombre').value = '';
+  $('pEmail').value = '';
+  $('pPassword').value = genPassword();
+  $('pErr').textContent = '';
+  modoPersonal = 'mail';
+  pintarModoPersonal();
+  $('overlayPersonal').classList.add('open');
+};
+
+$('pGuardar').addEventListener('click', async () => {
+  const email = $('pEmail').value.trim();
+  if (!email) { $('pErr').textContent = 'Poné un email.'; return; }
+  $('pErr').textContent = '';
+  try {
+    const body = { email, fullName: $('pNombre').value.trim() };
+    if (modoPersonal === 'password') body.password = $('pPassword').value;
+    const { userId } = await api('invitar-usuario', { method: 'POST', body });
+    await sbWrite('user_clients', 'POST', { user_id: userId, client_id: chkClientId, rol_cliente: 'empleado' });
+    $('overlayPersonal').classList.remove('open');
+    await cargarChecklist();
+  } catch (err) {
+    $('pErr').textContent = err.message;
   }
 });
 </script>

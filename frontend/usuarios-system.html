@@ -210,7 +210,25 @@ table tbody tr:hover td{background:var(--surface-2)}
     <h3>Invitar usuario</h3>
     <div class="field"><label>Email</label><input id="invEmail" type="email" placeholder="nombre@mail.com" autocomplete="off"></div>
     <div class="field"><label>Nombre completo (opcional)</label><input id="invNombre" autocomplete="off"></div>
-    <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Le llega un mail de Supabase para confirmar la cuenta y crear su propia contraseña.</p>
+    <div class="field">
+      <label>Cómo le damos el acceso</label>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn small" id="invModoMail" style="flex:1">Mandar mail de invitación</button>
+        <button type="button" class="btn small" id="invModoPassword" style="flex:1">Crear con contraseña</button>
+      </div>
+    </div>
+    <p id="invHintMail" style="font-size:12px;color:var(--muted);margin:0 0 10px">Le llega un mail de Supabase para confirmar la cuenta y crear su propia contraseña.</p>
+    <div id="invBloquePassword" style="display:none">
+      <p style="font-size:12px;color:var(--muted);margin:0 0 10px">La cuenta queda creada ya mismo, sin mandar mail — la contraseña se la pasás vos.</p>
+      <div class="field">
+        <label>Contraseña</label>
+        <div style="display:flex;gap:8px">
+          <input id="invPassword" readonly style="flex:1;font-family:ui-monospace,'SF Mono',Consolas,monospace">
+          <button class="btn ghost small" type="button" id="invPasswordRegenerar">Generar otra</button>
+          <button class="btn ghost small" type="button" id="invPasswordCopiar">Copiar</button>
+        </div>
+      </div>
+    </div>
     <div class="err" id="invErr"></div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn primary" id="invGuardar" type="button" style="flex:1">Invitar</button>
@@ -497,26 +515,51 @@ async function cargarTodo() {
   }
 }
 
+function genPassword() {
+  const abc = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let p = ''; for (let i = 0; i < 10; i++) p += abc[Math.floor(Math.random() * abc.length)];
+  return p;
+}
+
 let destinoInvitar = null;
+let modoInvitar = 'mail'; // 'mail' | 'password'
+
+function pintarModoInvitar() {
+  $('invModoMail').classList.toggle('primary', modoInvitar === 'mail');
+  $('invModoPassword').classList.toggle('primary', modoInvitar === 'password');
+  $('invHintMail').style.display = modoInvitar === 'mail' ? 'block' : 'none';
+  $('invBloquePassword').style.display = modoInvitar === 'password' ? 'block' : 'none';
+  $('invGuardar').textContent = modoInvitar === 'password' ? 'Crear acceso' : 'Invitar';
+}
+
 window.abrirInvitar = (destino) => {
   destinoInvitar = destino;
   $('invEmail').value = '';
   $('invNombre').value = '';
+  $('invPassword').value = genPassword();
   $('invErr').textContent = '';
+  modoInvitar = 'mail';
+  pintarModoInvitar();
   $('overlayInvitar').classList.add('open');
 };
 $('invCancelar').addEventListener('click', () => $('overlayInvitar').classList.remove('open'));
+$('invModoMail').addEventListener('click', () => { modoInvitar = 'mail'; pintarModoInvitar(); });
+$('invModoPassword').addEventListener('click', () => { modoInvitar = 'password'; pintarModoInvitar(); });
+$('invPasswordRegenerar').addEventListener('click', () => { $('invPassword').value = genPassword(); });
+$('invPasswordCopiar').addEventListener('click', () => { try { navigator.clipboard.writeText($('invPassword').value); } catch (e) {} });
 
 $('invGuardar').addEventListener('click', async () => {
   const email = $('invEmail').value.trim();
   if (!email) { $('invErr').textContent = 'Poné un email.'; return; }
   $('invErr').textContent = '';
   try {
-    const { userId } = await api('invitar-usuario', { method: 'POST', body: { email, fullName: $('invNombre').value.trim() } });
+    const body = { email, fullName: $('invNombre').value.trim() };
+    if (modoInvitar === 'password') body.password = $('invPassword').value;
+    const { userId } = await api('invitar-usuario', { method: 'POST', body });
     if (destinoInvitar.tipo === 'admin') {
       await sbWrite(`profiles?id=eq.${userId}`, 'PATCH', { role: 'admin' });
     } else {
-      await sbWrite('user_clients', 'POST', { user_id: userId, client_id: destinoInvitar.clientId });
+      await sbWrite('user_clients', 'POST', { user_id: userId, client_id: destinoInvitar.clientId, rol_cliente: destinoInvitar.rolCliente || 'dueno' });
     }
     $('overlayInvitar').classList.remove('open');
     await cargarTodo();
