@@ -339,8 +339,8 @@ table tbody tr:hover td{background:var(--surface-2)}
     <div id="bloqueCredenciales"></div>
     <script id="tplCredencial" type="text/plain">
       <div style="display:flex;gap:10px;align-items:flex-end;margin-bottom:10px">
-        <div class="field" style="flex:1;margin-bottom:0"><label>__LABEL__ · usuario</label><input id="__ID__Usuario" placeholder="usuario o email"></div>
-        <div class="field" style="flex:1;margin-bottom:0"><label>__LABEL__ · contraseña</label><input id="__ID__Password" type="password" placeholder="__PLACEHOLDER__"></div>
+        <div class="field" style="flex:1;margin-bottom:0"><label>__LABEL__ · usuario</label><input id="__ID__Usuario" placeholder="usuario o email" autocomplete="off" name="__ID__-usuario-no-autofill"></div>
+        <div class="field" style="flex:1;margin-bottom:0"><label>__LABEL__ · contraseña</label><input id="__ID__Password" type="password" placeholder="__PLACEHOLDER__" autocomplete="new-password" name="__ID__-password-no-autofill"></div>
         <button class="btn ghost small" type="button" id="__ID__Ver" style="margin-bottom:0">Ver</button>
       </div>
     </script>
