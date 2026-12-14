@@ -102,6 +102,19 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 .row-card{border-top:1px solid var(--line);padding:14px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .row-card:first-of-type{border-top:none}
 
+/* ---- tabla de Clientes (nombre / telefono / ultimo servicio / proximo contacto) ---- */
+table.tabla-clientes{width:100%;border-collapse:collapse;font-size:13px}
+table.tabla-clientes thead th{text-align:left;font-family:'Oswald',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;padding:0 10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.tabla-clientes thead th.sortable{cursor:pointer;user-select:none}
+table.tabla-clientes thead th.sortable:hover{color:var(--fg)}
+table.tabla-clientes thead th .arrow{opacity:.5;margin-left:3px}
+table.tabla-clientes tbody td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.tabla-clientes tbody tr:last-child td{border-bottom:none}
+table.tabla-clientes tbody tr:hover td{background:var(--surface-2)}
+table.tabla-clientes td.nombre a{color:inherit;text-decoration:none;font-weight:600}
+table.tabla-clientes td.tel{color:var(--muted)}
+table.tabla-clientes td.accion{text-align:right;white-space:nowrap}
+
 <style>
 /* ---- rediseño "plataforma viva": redondeado, sombras, hover, modo oscuro ---- */
 html[data-theme="dark"]{
@@ -530,28 +543,107 @@ async function cargarTurnos() {
 }
 
 // ---- Clientes ----
+// Lista solo a quien reservó al menos un turno (no todo crm_lead, que
+// incluye consultas que nunca llegaron a agendar). "Proximo contacto" es
+// el mismo plazo que usa "Para reactivar" (60 dias desde el ultimo
+// servicio), pero mostrado por cliente y ordenable, no como umbral fijo.
+const DOS_MESES_MS = 60 * DIA_MS;
 let leadsCache = [];
+let clientesOrden = { campo: 'proximo', asc: true };
+
 async function cargarClientes() {
-  leadsCache = await sb(`crm_leads?client_id=eq.${clientId}&select=*&order=updated_at.desc&limit=500`);
+  const [leads, turnos] = await Promise.all([
+    sb(`crm_leads?client_id=eq.${clientId}&select=id,nombre,telefono&order=updated_at.desc&limit=500`),
+    sb(`turnos?client_id=eq.${clientId}&crm_lead_id=not.is.null&select=crm_lead_id,fecha_hora&limit=5000`),
+  ]);
+  const ahora = Date.now();
+  const porLead = {};
+  turnos.forEach((t) => {
+    const info = porLead[t.crm_lead_id] || (porLead[t.crm_lead_id] = { ultimo: null });
+    const f = new Date(t.fecha_hora).getTime();
+    if (f <= ahora && (!info.ultimo || f > info.ultimo)) info.ultimo = f;
+  });
+  leadsCache = leads
+    .filter((l) => porLead[l.id])
+    .map((l) => {
+      const ultimo = porLead[l.id].ultimo;
+      return { ...l, ultimo, proximo: ultimo ? ultimo + DOS_MESES_MS : null };
+    });
   $('badgeClientes').textContent = leadsCache.length || '';
-  renderClientes(leadsCache);
+  refrescarTablaClientes();
 }
+
+function ordenarClientes(lista) {
+  const { campo, asc } = clientesOrden;
+  const val = (l) => {
+    if (campo === 'nombre') return (l.nombre || '').toLowerCase();
+    if (campo === 'telefono') return l.telefono || '';
+    if (campo === 'ultimo') return l.ultimo ?? -Infinity;
+    return l.proximo ?? Infinity; // "proximo": sin turno pasado (nunca vino) siempre al final
+  };
+  return [...lista].sort((a, b) => {
+    const va = val(a), vb = val(b);
+    if (va < vb) return asc ? -1 : 1;
+    if (va > vb) return asc ? 1 : -1;
+    return 0;
+  });
+}
+function flechaOrden(campo) {
+  return clientesOrden.campo === campo ? ` <span class="arrow">${clientesOrden.asc ? '▾' : '▴'}</span>` : '';
+}
+window.ordenarClientesPor = (campo) => {
+  if (clientesOrden.campo === campo) clientesOrden.asc = !clientesOrden.asc;
+  else clientesOrden = { campo, asc: true };
+  refrescarTablaClientes();
+};
+
 function renderClientes(leads) {
-  const ETAPA_LABEL = { consulta: 'Consulta', presupuesto: 'Presupuesto', turno: 'Turno', cliente: 'Cliente' };
-  $('listaClientes').innerHTML = leads.length ? leads.map((l) => `
-    <div class="row-card">
-      <div style="flex:1;min-width:160px">
-        <div style="font-size:13px;font-weight:600"><a href="/cliente-ficha.html?client=${clientId}&lead=${l.id}" style="color:inherit">${l.nombre || '(sin nombre)'}</a></div>
-        <div style="font-size:12px;color:var(--muted)">${l.telefono}</div>
-      </div>
-      <span class="pill off">${ETAPA_LABEL[l.etapa] || l.etapa}</span>
-      <a class="btn whatsapp" href="${linkWhatsapp(l.telefono, '')}" target="_blank" rel="noopener">WhatsApp</a>
-    </div>`).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin clientes cargados.</div>`;
+  const ahora = Date.now();
+  if (!leads.length) {
+    $('listaClientes').innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0">Todavía no hay clientes que hayan reservado un turno.</div>`;
+    return;
+  }
+  $('listaClientes').innerHTML = `
+    <div style="overflow-x:auto">
+    <table class="tabla-clientes">
+      <thead>
+        <tr>
+          <th class="sortable" onclick="ordenarClientesPor('nombre')">Nombre${flechaOrden('nombre')}</th>
+          <th class="sortable" onclick="ordenarClientesPor('telefono')">Teléfono${flechaOrden('telefono')}</th>
+          <th class="sortable" onclick="ordenarClientesPor('ultimo')">Último servicio${flechaOrden('ultimo')}</th>
+          <th class="sortable" onclick="ordenarClientesPor('proximo')">Próximo contacto${flechaOrden('proximo')}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${leads.map((l) => {
+          const ultimoHtml = l.ultimo ? fmtDia(new Date(l.ultimo).toISOString()) : `<span class="pill off">Nunca vino</span>`;
+          let proximoHtml = '—';
+          if (l.proximo) {
+            proximoHtml = l.proximo < ahora
+              ? `<span class="pill warn">Venció hace ${Math.floor((ahora - l.proximo) / DIA_MS)} d</span>`
+              : fmtDia(new Date(l.proximo).toISOString());
+          }
+          return `
+            <tr>
+              <td class="nombre"><a href="/cliente-ficha.html?client=${clientId}&lead=${l.id}">${l.nombre || '(sin nombre)'}</a></td>
+              <td class="tel">${l.telefono || '—'}</td>
+              <td>${ultimoHtml}</td>
+              <td>${proximoHtml}</td>
+              <td class="accion">${l.telefono ? `<a class="btn whatsapp small" href="${linkWhatsapp(l.telefono, '')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</td>
+            </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    </div>`;
 }
-$('buscarCliente').addEventListener('input', () => {
+
+function refrescarTablaClientes() {
   const q = $('buscarCliente').value.trim().toLowerCase();
-  renderClientes(leadsCache.filter((l) => (l.nombre || '').toLowerCase().includes(q) || (l.telefono || '').includes(q)));
-});
+  const filtrados = q ? leadsCache.filter((l) => (l.nombre || '').toLowerCase().includes(q) || (l.telefono || '').includes(q)) : leadsCache;
+  renderClientes(ordenarClientes(filtrados));
+}
+$('buscarCliente').addEventListener('input', refrescarTablaClientes);
 
 // ---- Para reactivar ----
 async function cargarReactivar() {
