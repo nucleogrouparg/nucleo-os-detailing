@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#fbeaea;
-  --accent:#D11F2B; --accent-2:#A8141F; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+  --accent:#D11F2B; --accent-2:#A8141F; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5; --info:#2563eb;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
@@ -102,18 +102,28 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 .row-card{border-top:1px solid var(--line);padding:14px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .row-card:first-of-type{border-top:none}
 
-/* ---- tabla de Clientes (nombre / telefono / ultimo servicio / proximo contacto) ---- */
-table.tabla-clientes{width:100%;border-collapse:collapse;font-size:13px}
-table.tabla-clientes thead th{text-align:left;font-family:'Oswald',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;padding:0 10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-table.tabla-clientes thead th.sortable{cursor:pointer;user-select:none}
-table.tabla-clientes thead th.sortable:hover{color:var(--fg)}
-table.tabla-clientes thead th .arrow{opacity:.5;margin-left:3px}
-table.tabla-clientes tbody td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
-table.tabla-clientes tbody tr:last-child td{border-bottom:none}
-table.tabla-clientes tbody tr:hover td{background:var(--surface-2)}
-table.tabla-clientes td.nombre a{color:inherit;text-decoration:none;font-weight:600}
-table.tabla-clientes td.tel{color:var(--muted)}
-table.tabla-clientes td.accion{text-align:right;white-space:nowrap}
+/* ---- tablero de Clientes: turno agendado / ya pasaron / hacer seg. / seg. hecho ---- */
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:start}
+.col-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 10px;border-bottom:3px solid var(--col-c,var(--line))}
+.col-head .lbl{font-size:12px;letter-spacing:.04em}
+.col-head .count{font-family:'Oswald',sans-serif;font-size:12px;font-weight:700;color:#fff;background:var(--col-c,var(--muted));border-radius:999px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.col-sub{font-size:11px;color:var(--muted);padding:8px 4px 10px}
+.col-body{display:flex;flex-direction:column;gap:10px;max-height:560px;overflow-y:auto;padding-right:2px}
+.ccard{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--col-c,var(--line));border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}
+.ccard .nombre{font-size:13px;font-weight:600}
+.ccard .nombre a{color:inherit;text-decoration:none}
+.ccard .servicio{font-size:12px;color:var(--muted)}
+.ccard .fecha-row{display:flex;align-items:center;gap:8px}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.tag.info{color:var(--info);background:rgba(37,99,235,.1)}
+.tag.off{color:var(--muted);background:var(--surface-2)}
+.tag.warn{color:var(--warn);background:rgba(180,83,9,.12)}
+.tag.good{color:var(--good);background:rgba(21,128,61,.12)}
+.ccard .acciones{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.ccard .acciones .btn{padding:6px 11px;font-size:10px}
+.col-empty{font-size:12px;color:var(--muted);padding:14px 4px;text-align:center;border:1px dashed var(--line);border-radius:8px}
+@media (max-width:980px){ .board{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:600px){ .board{grid-template-columns:1fr} }
 
 <style>
 /* ---- rediseño "plataforma viva": redondeado, sombras, hover, modo oscuro ---- */
@@ -230,13 +240,11 @@ table tbody tr:hover td{background:var(--surface-2)}
   </header>
 
   <main>
-    <p style="font-size:13px;color:var(--muted);margin:0">Seguimiento post venta, próximos turnos, tu lista de clientes, y a quién reactivar.</p>
+    <p style="font-size:13px;color:var(--muted);margin:0">Seguimiento post venta y tablero de clientes: agendados, recién atendidos, a reactivar y ya contactados.</p>
 
     <div class="tabs">
       <button class="tab-btn active" id="tabSeguimientos" type="button">Seguimientos <span class="badge" id="badgeSeguimientos"></span></button>
-      <button class="tab-btn" id="tabTurnos" type="button">Turnos <span class="badge" id="badgeTurnos"></span></button>
       <button class="tab-btn" id="tabClientes" type="button">Clientes <span class="badge" id="badgeClientes"></span></button>
-      <button class="tab-btn" id="tabReactivar" type="button">Para reactivar <span class="badge" id="badgeReactivar"></span></button>
     </div>
 
     <div id="panelSeguimientos">
@@ -247,25 +255,29 @@ table tbody tr:hover td{background:var(--surface-2)}
       </div>
     </div>
 
-    <div id="panelTurnos" style="display:none">
-      <div class="card">
-        <h3 style="font-size:13px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600;margin-bottom:10px">Próximos turnos</h3>
-        <div id="listaTurnos"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
-      </div>
-    </div>
-
     <div id="panelClientes" style="display:none">
-      <div class="card">
-        <input id="buscarCliente" placeholder="Buscar por nombre o teléfono…" style="margin-bottom:12px">
-        <div id="listaClientes"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
-      </div>
-    </div>
-
-    <div id="panelReactivar" style="display:none">
-      <div class="card">
-        <h3 style="font-size:13px;text-transform:none;letter-spacing:0;font-family:'Inter',sans-serif;font-weight:600;margin-bottom:4px">Para reactivar</h3>
-        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Clientes que ya vinieron antes y hace más de 60 días que no tienen un turno nuevo.</p>
-        <div id="listaReactivar"><div style="font-size:13px;color:var(--muted);padding:12px 0">Cargando…</div></div>
+      <input id="buscarClientesBoard" placeholder="Buscar por nombre o teléfono… (filtra las 4 columnas)" style="margin-bottom:14px">
+      <div class="board">
+        <div style="--col-c:var(--info)">
+          <div class="col-head"><span class="lbl">Turno agendado</span><span class="count" id="colAgendadoCount">0</span></div>
+          <div class="col-sub">Turnos futuros, todavía no pasaron</div>
+          <div class="col-body" id="colAgendadoBody"><div style="font-size:12px;color:var(--muted);padding:8px 2px">Cargando…</div></div>
+        </div>
+        <div style="--col-c:var(--off)">
+          <div class="col-head"><span class="lbl">Ya pasaron</span><span class="count" id="colPasaronCount">0</span></div>
+          <div class="col-sub">Tuvieron el servicio, hace menos de 2 meses</div>
+          <div class="col-body" id="colPasaronBody"><div style="font-size:12px;color:var(--muted);padding:8px 2px">Cargando…</div></div>
+        </div>
+        <div style="--col-c:var(--warn)">
+          <div class="col-head"><span class="lbl">Hacer seg.</span><span class="count" id="colHacerSegCount">0</span></div>
+          <div class="col-sub">Pasaron 2 meses o más del último servicio, sin contactar</div>
+          <div class="col-body" id="colHacerSegBody"><div style="font-size:12px;color:var(--muted);padding:8px 2px">Cargando…</div></div>
+        </div>
+        <div style="--col-c:var(--good)">
+          <div class="col-head"><span class="lbl">Seg. hecho</span><span class="count" id="colSegHechoCount">0</span></div>
+          <div class="col-sub">Ya se los contactó para reactivarlos</div>
+          <div class="col-body" id="colSegHechoBody"><div style="font-size:12px;color:var(--muted);padding:8px 2px">Cargando…</div></div>
+        </div>
       </div>
     </div>
   </main>
@@ -373,7 +385,6 @@ function aplicarTemaCliente(cliente) {
   try { localStorage.setItem('ultimo_tema', JSON.stringify({ color_primario: cliente.color_primario, color_secundario: cliente.color_secundario })); } catch (e) {}
 }
 
-const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
 const DIA_MS = 24 * 60 * 60 * 1000;
 const fmtDia = (iso) => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
 
@@ -456,7 +467,7 @@ async function resolverCliente() {
 }
 
 // ---- tabs ----
-const TABS = ['Seguimientos', 'Turnos', 'Clientes', 'Reactivar'];
+const TABS = ['Seguimientos', 'Clientes'];
 function mostrarTab(nombre) {
   TABS.forEach((t) => {
     $(`tab${t}`).classList.toggle('active', t === nombre);
@@ -519,170 +530,143 @@ async function cargarSeguimientos() {
   }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Sin seguimientos pendientes.</div>`;
 }
 
-// ---- Turnos (próximos) ----
-async function cargarTurnos() {
-  const hoy = new Date().toISOString().slice(0, 10);
-  const turnos = await sb(
-    `turnos?client_id=eq.${clientId}&fecha_hora=gte.${hoy}&estado=in.(pendiente,confirmado)&select=id,fecha_hora,precio_acordado,vehiculo,notas,client_services(nombre),crm_leads(nombre,telefono)&order=fecha_hora.asc&limit=100`
-  );
-  $('badgeTurnos').textContent = turnos.length || '';
-  $('listaTurnos').innerHTML = turnos.length ? turnos.map((t) => {
-    const quien = t.crm_leads ? [t.crm_leads.nombre, t.crm_leads.telefono].filter(Boolean).join(' · ') : (t.notas || 'Sin identificar');
-    const fecha = new Date(t.fecha_hora).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit' });
-    const hora = new Date(t.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-    return `
-      <a href="/turnos.html?client=${clientId}&turno=${t.id}" class="row-card" style="text-decoration:none;color:inherit">
-        <div style="width:110px;font-family:'Oswald',sans-serif;font-size:13px">${fecha} ${hora}</div>
-        <div style="flex:1;min-width:160px">
-          <div style="font-size:13px">${t.client_services ? t.client_services.nombre : 'Servicio'}</div>
-          <div style="font-size:12px;color:var(--muted)">${quien}</div>
-        </div>
-        <div style="font-family:'Oswald',sans-serif;font-size:13px">${money(t.precio_acordado)}</div>
-      </a>`;
-  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">No hay turnos próximos cargados.</div>`;
-}
-
-// ---- Clientes ----
-// Lista solo a quien reservó al menos un turno (no todo crm_lead, que
-// incluye consultas que nunca llegaron a agendar). "Proximo contacto" es
-// el mismo plazo que usa "Para reactivar" (60 dias desde el ultimo
-// servicio), pero mostrado por cliente y ordenable, no como umbral fijo.
+// ---- Clientes (tablero) ----
+// Reemplaza las antiguas pestañas Turnos/Clientes/Para reactivar por un
+// solo tablero: cada cliente que reservó al menos un turno cae en una sola
+// columna segun fechas. "Hacer seg." reusa la misma turno_seguimiento que
+// ya usa el seguimiento post-venta (marcarHecho/posponer de arriba), pero
+// atada al ultimo turno PASADO de cada lead en vez de uno recien completado
+// -asi si vuelve a sacar un turno nuevo, la proxima vez que venza vuelve a
+// calcularse sobre ese turno nuevo, sin arrastrar el "hecho" de antes.
 const DOS_MESES_MS = 60 * DIA_MS;
-let leadsCache = [];
-let clientesOrden = { campo: 'proximo', asc: true };
+let columnasCache = { agendado: [], pasaron: [], hacerSeg: [], segHecho: [] };
+
+const fmtDiaHora = (iso) => `${fmtDia(iso)} · ${new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`;
 
 async function cargarClientes() {
-  const [leads, turnos] = await Promise.all([
-    sb(`crm_leads?client_id=eq.${clientId}&select=id,nombre,telefono&order=updated_at.desc&limit=500`),
-    sb(`turnos?client_id=eq.${clientId}&crm_lead_id=not.is.null&select=crm_lead_id,fecha_hora&limit=5000`),
-  ]);
+  const ahoraIso = new Date().toISOString();
   const ahora = Date.now();
-  const porLead = {};
-  turnos.forEach((t) => {
-    const info = porLead[t.crm_lead_id] || (porLead[t.crm_lead_id] = { ultimo: null });
+  const hoy = ahoraIso.slice(0, 10);
+  const [turnosFuturos, leads, turnosPasados, estados] = await Promise.all([
+    sb(`turnos?client_id=eq.${clientId}&fecha_hora=gte.${ahoraIso}&estado=in.(pendiente,confirmado)&select=id,fecha_hora,notas,client_services(nombre),crm_leads(id,nombre,telefono)&order=fecha_hora.asc&limit=200`),
+    sb(`crm_leads?client_id=eq.${clientId}&select=id,nombre,telefono&limit=1000`),
+    sb(`turnos?client_id=eq.${clientId}&crm_lead_id=not.is.null&select=id,crm_lead_id,fecha_hora,client_services(nombre)&order=fecha_hora.desc&limit=5000`),
+    sb(`turno_seguimiento?client_id=eq.${clientId}&select=turno_id,estado,posponer_hasta`),
+  ]);
+  const estadoPorTurno = Object.fromEntries(estados.map((e) => [e.turno_id, e]));
+  const leadsConTurnoFuturo = new Set(turnosFuturos.filter((t) => t.crm_leads).map((t) => t.crm_leads.id));
+
+  const ultimoPasadoPorLead = {};
+  turnosPasados.forEach((t) => {
     const f = new Date(t.fecha_hora).getTime();
-    if (f <= ahora && (!info.ultimo || f > info.ultimo)) info.ultimo = f;
+    if (f > ahora) return;
+    const actual = ultimoPasadoPorLead[t.crm_lead_id];
+    if (!actual || f > actual.fecha) ultimoPasadoPorLead[t.crm_lead_id] = { turno: t, fecha: f };
   });
-  leadsCache = leads
-    .filter((l) => porLead[l.id])
-    .map((l) => {
-      const ultimo = porLead[l.id].ultimo;
-      return { ...l, ultimo, proximo: ultimo ? ultimo + DOS_MESES_MS : null };
-    });
-  $('badgeClientes').textContent = leadsCache.length || '';
-  refrescarTablaClientes();
+
+  const pasaron = [], hacerSeg = [], segHecho = [];
+  leads.forEach((l) => {
+    if (leadsConTurnoFuturo.has(l.id)) return; // ya tiene turno nuevo: va en "Turno agendado"
+    const info = ultimoPasadoPorLead[l.id];
+    if (!info) return; // nunca reservó (ni pasado ni futuro): no entra al tablero
+    const dias = Math.floor((ahora - info.fecha) / DIA_MS);
+    const item = { id: l.id, nombre: l.nombre, telefono: l.telefono, turnoId: info.turno.id, servicio: info.turno.client_services ? info.turno.client_services.nombre : 'Servicio', fecha: info.fecha, dias };
+    if (dias < 60) { pasaron.push(item); return; }
+    const est = estadoPorTurno[info.turno.id];
+    if (est && est.estado === 'hecho') { segHecho.push(item); return; }
+    if (est && est.estado === 'pospuesto' && est.posponer_hasta > hoy) return; // pospuesto: se oculta hasta que venza
+    hacerSeg.push(item);
+  });
+  pasaron.sort((a, b) => b.fecha - a.fecha);
+  hacerSeg.sort((a, b) => a.fecha - b.fecha);
+  segHecho.sort((a, b) => b.fecha - a.fecha);
+
+  columnasCache = {
+    agendado: turnosFuturos.map((t) => ({
+      id: t.id,
+      leadId: t.crm_leads ? t.crm_leads.id : null,
+      nombre: t.crm_leads ? (t.crm_leads.nombre || t.crm_leads.telefono || 'Sin nombre') : (t.notas || 'Sin identificar'),
+      telefono: t.crm_leads ? t.crm_leads.telefono : null,
+      servicio: t.client_services ? t.client_services.nombre : 'Servicio',
+      fechaTurno: t.fecha_hora,
+    })),
+    pasaron, hacerSeg, segHecho,
+  };
+  $('badgeClientes').textContent = (columnasCache.agendado.length + pasaron.length + hacerSeg.length + segHecho.length) || '';
+  renderTablero();
 }
 
-function ordenarClientes(lista) {
-  const { campo, asc } = clientesOrden;
-  const val = (l) => {
-    if (campo === 'nombre') return (l.nombre || '').toLowerCase();
-    if (campo === 'telefono') return l.telefono || '';
-    if (campo === 'ultimo') return l.ultimo ?? -Infinity;
-    return l.proximo ?? Infinity; // "proximo": sin turno pasado (nunca vino) siempre al final
-  };
-  return [...lista].sort((a, b) => {
-    const va = val(a), vb = val(b);
-    if (va < vb) return asc ? -1 : 1;
-    if (va > vb) return asc ? 1 : -1;
-    return 0;
-  });
-}
-function flechaOrden(campo) {
-  return clientesOrden.campo === campo ? ` <span class="arrow">${clientesOrden.asc ? '▾' : '▴'}</span>` : '';
-}
-window.ordenarClientesPor = (campo) => {
-  if (clientesOrden.campo === campo) clientesOrden.asc = !clientesOrden.asc;
-  else clientesOrden = { campo, asc: true };
-  refrescarTablaClientes();
+window.marcarReactivacionHecha = async (turnoId) => {
+  try {
+    await sbWrite('turno_seguimiento?on_conflict=turno_id', 'POST', { turno_id: turnoId, client_id: clientId, estado: 'hecho' }, { Prefer: 'resolution=merge-duplicates,return=representation' });
+    await cargarClientes();
+  } catch (err) { alert(err.message); }
 };
 
-function renderClientes(leads) {
-  const ahora = Date.now();
-  if (!leads.length) {
-    $('listaClientes').innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0">Todavía no hay clientes que hayan reservado un turno.</div>`;
-    return;
-  }
-  $('listaClientes').innerHTML = `
-    <div style="overflow-x:auto">
-    <table class="tabla-clientes">
-      <thead>
-        <tr>
-          <th class="sortable" onclick="ordenarClientesPor('nombre')">Nombre${flechaOrden('nombre')}</th>
-          <th class="sortable" onclick="ordenarClientesPor('telefono')">Teléfono${flechaOrden('telefono')}</th>
-          <th class="sortable" onclick="ordenarClientesPor('ultimo')">Último servicio${flechaOrden('ultimo')}</th>
-          <th class="sortable" onclick="ordenarClientesPor('proximo')">Próximo contacto${flechaOrden('proximo')}</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        ${leads.map((l) => {
-          const ultimoHtml = l.ultimo ? fmtDia(new Date(l.ultimo).toISOString()) : `<span class="pill off">Nunca vino</span>`;
-          let proximoHtml = '—';
-          if (l.proximo) {
-            proximoHtml = l.proximo < ahora
-              ? `<span class="pill warn">Venció hace ${Math.floor((ahora - l.proximo) / DIA_MS)} d</span>`
-              : fmtDia(new Date(l.proximo).toISOString());
-          }
-          return `
-            <tr>
-              <td class="nombre"><a href="/cliente-ficha.html?client=${clientId}&lead=${l.id}">${l.nombre || '(sin nombre)'}</a></td>
-              <td class="tel">${l.telefono || '—'}</td>
-              <td>${ultimoHtml}</td>
-              <td>${proximoHtml}</td>
-              <td class="accion">${l.telefono ? `<a class="btn whatsapp small" href="${linkWhatsapp(l.telefono, '')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</td>
-            </tr>`;
-        }).join('')}
-      </tbody>
-    </table>
-    </div>`;
+function filtrarPorBusqueda(lista, q) {
+  if (!q) return lista;
+  return lista.filter((x) => (x.nombre || '').toLowerCase().includes(q) || (x.telefono || '').includes(q));
 }
 
-function refrescarTablaClientes() {
-  const q = $('buscarCliente').value.trim().toLowerCase();
-  const filtrados = q ? leadsCache.filter((l) => (l.nombre || '').toLowerCase().includes(q) || (l.telefono || '').includes(q)) : leadsCache;
-  renderClientes(ordenarClientes(filtrados));
-}
-$('buscarCliente').addEventListener('input', refrescarTablaClientes);
+function renderTablero() {
+  const q = $('buscarClientesBoard').value.trim().toLowerCase();
+  const agendado = filtrarPorBusqueda(columnasCache.agendado, q);
+  const pasaron = filtrarPorBusqueda(columnasCache.pasaron, q);
+  const hacerSeg = filtrarPorBusqueda(columnasCache.hacerSeg, q);
+  const segHecho = filtrarPorBusqueda(columnasCache.segHecho, q);
 
-// ---- Para reactivar ----
-async function cargarReactivar() {
-  const [leads, turnos] = await Promise.all([
-    sb(`crm_leads?client_id=eq.${clientId}&etapa=eq.cliente&select=id,nombre,telefono`),
-    sb(`turnos?client_id=eq.${clientId}&crm_lead_id=not.is.null&select=crm_lead_id,fecha_hora`),
-  ]);
-  const ultimaPorLead = {};
-  turnos.forEach((t) => {
-    const actual = ultimaPorLead[t.crm_lead_id];
-    if (!actual || t.fecha_hora > actual) ultimaPorLead[t.crm_lead_id] = t.fecha_hora;
-  });
-  const limite = Date.now() - 60 * DIA_MS;
-  const candidatos = leads
-    .map((l) => ({ ...l, ultima: ultimaPorLead[l.id] }))
-    .filter((l) => l.ultima && new Date(l.ultima).getTime() < limite)
-    .sort((a, b) => new Date(a.ultima) - new Date(b.ultima));
+  $('colAgendadoCount').textContent = agendado.length;
+  $('colPasaronCount').textContent = pasaron.length;
+  $('colHacerSegCount').textContent = hacerSeg.length;
+  $('colSegHechoCount').textContent = segHecho.length;
 
-  $('badgeReactivar').textContent = candidatos.length || '';
-  $('listaReactivar').innerHTML = candidatos.length ? candidatos.map((l) => {
-    const dias = Math.floor((Date.now() - new Date(l.ultima).getTime()) / DIA_MS);
+  $('colAgendadoBody').innerHTML = agendado.length ? agendado.map((t) => `
+    <div class="ccard" style="--col-c:var(--info)">
+      <div class="fecha-row"><span class="tag info">${fmtDiaHora(t.fechaTurno)}</span></div>
+      <div class="nombre">${t.leadId ? `<a href="/cliente-ficha.html?client=${clientId}&lead=${t.leadId}">${t.nombre}</a>` : t.nombre}</div>
+      <div class="servicio">${t.servicio}</div>
+      ${t.telefono ? `<div class="servicio">${t.telefono}</div>` : ''}
+    </div>`).join('') : `<div class="col-empty">Sin turnos agendados.</div>`;
+
+  $('colPasaronBody').innerHTML = pasaron.length ? pasaron.map((l) => `
+    <div class="ccard" style="--col-c:var(--off)">
+      <div class="fecha-row"><span class="tag off">Hace ${l.dias} d</span></div>
+      <div class="nombre"><a href="/cliente-ficha.html?client=${clientId}&lead=${l.id}">${l.nombre || '(sin nombre)'}</a></div>
+      <div class="servicio">${l.servicio} · ${fmtDia(new Date(l.fecha).toISOString())}</div>
+      ${l.telefono ? `<div class="servicio">${l.telefono}</div>` : ''}
+    </div>`).join('') : `<div class="col-empty">Nadie recién atendido.</div>`;
+
+  $('colHacerSegBody').innerHTML = hacerSeg.length ? hacerSeg.map((l) => {
     const mensaje = `¡Hola ${l.nombre || ''}! Hace un tiempo que no te vemos — ¿tenés ganas de agendar un turno?`;
     return `
-      <div class="row-card">
-        <div style="flex:1;min-width:160px">
-          <div style="font-size:13px;font-weight:600"><a href="/cliente-ficha.html?client=${clientId}&lead=${l.id}" style="color:inherit">${l.nombre || l.telefono}</a></div>
-          <div style="font-size:12px;color:var(--muted)">Último turno hace ${dias} días</div>
+      <div class="ccard" style="--col-c:var(--warn)">
+        <div class="fecha-row"><span class="tag warn">Venció hace ${l.dias - 60} d</span></div>
+        <div class="nombre"><a href="/cliente-ficha.html?client=${clientId}&lead=${l.id}">${l.nombre || '(sin nombre)'}</a></div>
+        <div class="servicio">Último servicio: ${fmtDia(new Date(l.fecha).toISOString())}</div>
+        ${l.telefono ? `<div class="servicio">${l.telefono}</div>` : ''}
+        <div class="acciones">
+          ${l.telefono ? `<a class="btn whatsapp" href="${linkWhatsapp(l.telefono, mensaje)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+          <button class="btn ghost" type="button" data-festejo onclick="marcarReactivacionHecha('${l.turnoId}')">Marcar hecho</button>
         </div>
-        <a class="btn whatsapp" href="${linkWhatsapp(l.telefono, mensaje)}" target="_blank" rel="noopener">WhatsApp</a>
       </div>`;
-  }).join('') : `<div style="font-size:13px;color:var(--muted);padding:12px 0">Nadie para reactivar por ahora.</div>`;
+  }).join('') : `<div class="col-empty">Nadie para reactivar por ahora.</div>`;
+
+  $('colSegHechoBody').innerHTML = segHecho.length ? segHecho.map((l) => `
+    <div class="ccard" style="--col-c:var(--good)">
+      <div class="fecha-row"><span class="tag good">✓ Contactado</span></div>
+      <div class="nombre"><a href="/cliente-ficha.html?client=${clientId}&lead=${l.id}">${l.nombre || '(sin nombre)'}</a></div>
+      <div class="servicio">Último servicio: ${fmtDia(new Date(l.fecha).toISOString())}</div>
+      ${l.telefono ? `<div class="servicio">${l.telefono}</div>` : ''}
+    </div>`).join('') : `<div class="col-empty">Nadie contactado todavía.</div>`;
 }
+$('buscarClientesBoard').addEventListener('input', renderTablero);
 
 (async () => {
   try {
     await resolverCliente();
     document.getElementById('navConfiguracion').href = `/configuracion.html?client=${clientId}`;
     await aplicarPermisosNav();
-    await Promise.all([cargarSeguimientos(), cargarTurnos(), cargarClientes(), cargarReactivar()]);
+    await Promise.all([cargarSeguimientos(), cargarClientes()]);
   } catch (err) {
     $('listaSeguimientos').innerHTML = `<div style="font-size:13px;color:var(--warn)">${err.message}</div>`;
   }
