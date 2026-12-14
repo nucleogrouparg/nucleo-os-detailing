@@ -7,6 +7,23 @@ orden entre las dos columnas importa en los puntos marcados.
 Para que quede más claro qué va en cada lugar, cada paso tiene el ejemplo
 de un cliente ficticio: **"BB Detail"**, con `slug` **`bb-detail`**.
 
+## Orden real, de principio a fin
+
+Las dos listas de acá abajo están separadas por tipo de tarea, pero en la
+práctica se van alternando. Este es el orden real:
+
+1. **Con el cliente, pasos 1 a 6** (alta, invitar al dueño, sumar
+   personal, costos fijos, Google Calendar, Meta Ads) — no bloquean nada
+   de lo que sigue, se pueden hacer tranquilo.
+2. **Interno, pasos 1 a 4** (generar `bot_api_key`, crear perfil de
+   Anthropic, crear la instancia de Evolution, completar la config).
+3. **Con el cliente, paso 7** (escanear el QR y agregar el número al
+   grupo) — recién acá, porque necesita la instancia ya creada.
+4. **Interno, pasos 5 y 6** (vincular el grupo, deploy) — recién acá,
+   porque necesitan que el bot ya esté adentro del grupo.
+5. **Con el cliente, pasos 8 y 9** (probar en el grupo real, avisarle al
+   cliente).
+
 ## Con el cliente
 
 1. **Alta del cliente**: pedirle nombre del negocio y al menos un servicio
@@ -90,7 +107,7 @@ los datos de BB Detail puestos.
    ```
    Esto devuelve algo como
    `a3f1c9e2b7d4f6a8c0e1b3d5f7a9c2e4b6d8f0a2c4e6b8d1` — guardalo, es el
-   `nucleo.apiKey` del paso 5.
+   `nucleo.apiKey` del paso 4.
 
 2. **Crear el perfil de usuario de Anthropic** del cliente.
 
@@ -115,7 +132,7 @@ los datos de BB Detail puestos.
      -d '{"access_type":"application","external_user_details":{"reference_id":"bb-detail"}}'
    ```
    Esto devuelve un `id` como `uprof_01BBDetailXYZ987654321` — guardalo,
-   es el `anthropicUserProfileId` del paso 5.
+   es el `anthropicUserProfileId` del paso 4.
 
 3. **Crear la instancia de Evolution** (en `rdetail-bot`).
 
@@ -131,23 +148,10 @@ los datos de BB Detail puestos.
    ```
    Después de esto, el cliente escanea el QR (ver Con el cliente, paso 7).
 
-4. **Vincular el grupo**.
-
-   **Vacío:**
-   ```bash
-   CLIENTE=<slug> NOMBRE="Nombre exacto del grupo" ./infra/buscar-grupo.sh
-   ```
-   **Qué dato va ahí:** el `<slug>` de este cliente, y el nombre del grupo
-   de WhatsApp tal cual aparece escrito en WhatsApp (mayúsculas, espacios
-   y todo).
-
-   **Ejemplo completo (BB Detail):**
-   ```bash
-   CLIENTE=bb-detail NOMBRE="BB Detail - Turnos" ./infra/buscar-grupo.sh
-   ```
-
-5. **Completar la config**: copiar `config.ejemplo.json` a
-   `clientes/<slug>/config.json` y llenarla a mano.
+4. **Completar la config**: copiar `config.ejemplo.json` a
+   `clientes/<slug>/config.json` y llenarla a mano. Esto tiene que pasar
+   **antes** de vincular el grupo (paso 5) — el script del paso 5 no
+   arranca si este archivo todavía no existe.
 
    **Vacío** (`config.ejemplo.json`, tal como está en el repo):
    ```json
@@ -182,7 +186,7 @@ los datos de BB Detail puestos.
      (es siempre el mismo, no cambia por cliente).
    - `nucleo.apiKey`: el `bot_api_key` que generaste en el paso 1.
    - `nucleo.clientId`: el `client_id` ("Con el cliente", paso 1).
-   - `grupoJid`: se deja vacío en el archivo — lo completa solo el paso 4
+   - `grupoJid`: se deja vacío acá — lo completa solo el paso 5
      (`buscar-grupo.sh`), no hace falta tocarlo a mano.
 
    **Ejemplo completo (BB Detail):**
@@ -205,6 +209,22 @@ los datos de BB Detail puestos.
        "clientId": "7f3c1a90-44d2-4b61-9e02-7a9b6ec0d821"
      }
    }
+   ```
+
+5. **Vincular el grupo**. Hace falta que el archivo del paso 4 ya exista y
+   que el bot ya esté agregado al grupo (Con el cliente, paso 7).
+
+   **Vacío:**
+   ```bash
+   CLIENTE=<slug> NOMBRE="Nombre exacto del grupo" ./infra/buscar-grupo.sh
+   ```
+   **Qué dato va ahí:** el `<slug>` de este cliente, y el nombre del grupo
+   de WhatsApp tal cual aparece escrito en WhatsApp (mayúsculas, espacios
+   y todo).
+
+   **Ejemplo completo (BB Detail):**
+   ```bash
+   CLIENTE=bb-detail NOMBRE="BB Detail - Turnos" ./infra/buscar-grupo.sh
    ```
 
 6. **Deploy**.
