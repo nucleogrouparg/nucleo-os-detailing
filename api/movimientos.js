@@ -22,7 +22,7 @@
 
 const { db, cors, requireClientSectionAccess } = require('./_lib/db');
 const { matchLead } = require('./_lib/telefono');
-const { registrarIngreso } = require('./_lib/pagos');
+const { registrarIngreso, saldoTurno } = require('./_lib/pagos');
 
 // Set cerrado de categorías de gasto (sql/024) — todo gasto nuevo, venga del
 // panel o del bot, tiene que traer una de estas; `categoria` sigue siendo el
@@ -64,7 +64,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { clientId, tipo, monto, categoria, categoriaGasto, fecha, cliente, turnoId, leadId, waMsgId, waEcoMsgId } = req.body || {};
+      const { clientId, tipo, monto, categoria, categoriaGasto, fecha, cliente, turnoId, leadId, waMsgId, waEcoMsgId, forzar } = req.body || {};
       if (!clientId || !tipo || !monto) {
         return res.status(400).json({ error: 'Faltan datos: clientId, tipo, monto' });
       }
@@ -90,6 +90,19 @@ module.exports = async function handler(req, res) {
       if (turnoId) {
         const turno = (await db(`turnos?id=eq.${turnoId}&client_id=eq.${clientId}&select=crm_lead_id`))[0];
         if (!turno) return res.status(400).json({ error: 'Ese turno no existe para este cliente' });
+        // Un pago que deja el restante en negativo casi siempre significa que
+        // el precio acordado del turno está mal cargado (ver incidente turno
+        // Carlos Alberto Mena, 15/12/2026), no que cobraron de más. `forzar`
+        // es la salida para el caso real (propina, redondeo).
+        if (!forzar) {
+          const saldoActual = await saldoTurno(turnoId);
+          const restante = saldoActual ? Number(saldoActual.saldo) : 0;
+          if (Number(monto) > restante) {
+            return res.status(400).json({
+              error: `Ese pago ($${Number(monto).toLocaleString('es-AR')}) es mayor al restante de este turno ($${restante.toLocaleString('es-AR')}). Revisá el precio acordado del turno antes de cargarlo.`,
+            });
+          }
+        }
         const resultado = await registrarIngreso({
           clientId, leadId: turno.crm_lead_id, turnoId, monto, categoria, matchTipo: 'exacto', fecha, waMsgId, waEcoMsgId,
         });

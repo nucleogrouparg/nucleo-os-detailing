@@ -15,6 +15,12 @@ const { matchLead } = require('./_lib/telefono');
 const { saldoTurno, registrarIngreso } = require('./_lib/pagos');
 const { sincronizarTurno, borrarEventoTurno, nombreDeNotas } = require('./_lib/google-calendar');
 
+// Un precio real de detailing nunca baja de esto — por debajo, es casi
+// seguro un placeholder tipeado para completar el form y corregir después
+// (ver incidente turno Carlos Alberto Mena, 15/12/2026: quedó en $1 y un
+// pago posterior dejó el restante en negativo).
+const PRECIO_MINIMO = 1000;
+
 module.exports = async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -107,6 +113,9 @@ module.exports = async function handler(req, res) {
       if (!clientId || !fechaHora || !precioAcordado) {
         return res.status(400).json({ error: 'Faltan datos: clientId, fechaHora, precioAcordado' });
       }
+      if (Number(precioAcordado) < PRECIO_MINIMO) {
+        return res.status(400).json({ error: `Precio acordado demasiado bajo ($${Number(precioAcordado)}) — ¿un placeholder en vez del precio real?` });
+      }
       await requireClientSectionAccess(req, clientId, 'calendario', { acciones: true });
 
       const { lead, tipo } = await matchLead(clientId, cliente || {});
@@ -172,7 +181,12 @@ module.exports = async function handler(req, res) {
       if (servicioId !== undefined) patch.servicio_id = servicioId;
       if (fechaHora !== undefined) patch.fecha_hora = fechaHora;
       if (vehiculo !== undefined) patch.vehiculo = vehiculo;
-      if (precioAcordado !== undefined) patch.precio_acordado = precioAcordado;
+      if (precioAcordado !== undefined) {
+        if (Number(precioAcordado) < PRECIO_MINIMO) {
+          return res.status(400).json({ error: `Precio acordado demasiado bajo ($${Number(precioAcordado)}) — ¿un placeholder en vez del precio real?` });
+        }
+        patch.precio_acordado = precioAcordado;
+      }
       if (estado !== undefined) patch.estado = estado;
       if (notas !== undefined) patch.notas = notas;
       if (waEcoMsgId !== undefined) patch.wa_eco_msg_id = waEcoMsgId || null;
