@@ -834,6 +834,7 @@ $('mConfirmar').addEventListener('click', async () => {
 });
 $('mEliminar').addEventListener('click', async () => {
   if (!editandoMovId) return;
+  if (!confirm(movTipo === 'ingreso' ? '¿Eliminar este ingreso?' : '¿Eliminar este gasto?')) return;
   $('mErr').textContent = '';
   try {
     await api(`movimientos?id=${editandoMovId}`, { method: 'DELETE' });

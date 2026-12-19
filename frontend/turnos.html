@@ -851,6 +851,7 @@ $('tConfirmar').addEventListener('click', async () => {
 });
 $('tEliminar').addEventListener('click', async () => {
   if (!editandoId) return;
+  if (!confirm('¿Eliminar este turno? Los ingresos ya cobrados quedan sin turno asociado.')) return;
   $('tErr').textContent = '';
   try {
     await api(`turnos?id=${editandoId}`, { method: 'DELETE' });
