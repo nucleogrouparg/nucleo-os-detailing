@@ -659,6 +659,14 @@ $('cGuardar').addEventListener('click', async () => {
   if (!clienteEditando && !$('cServNombre').value.trim()) { $('cErr').textContent = 'Falta al menos un servicio.'; return; }
   if (!clienteEditando && !$('cDuenoEmail').value.trim()) { $('cErr').textContent = 'Falta el email del dueño.'; return; }
 
+  const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+  let marketingClientId = $('cMarketingClientId').value.trim();
+  if (marketingClientId) {
+    const m = marketingClientId.match(UUID_RE);
+    if (!m) { $('cErr').textContent = 'El id de Nucleo OS no tiene el formato correcto: pegá solo el id (lo ves en la URL client.html?id=..., no hace falta la URL completa).'; return; }
+    marketingClientId = m[0];
+  }
+
   const payload = {
     nombre,
     zona: $('cZona').value.trim() || null,
@@ -672,7 +680,7 @@ $('cGuardar').addEventListener('click', async () => {
     color_secundario: $('cColorSecundario').value || null,
     perfil_anthropic_creado: $('cAnthropic').checked,
     anthropic_perfil_nombre: $('cAnthropicPerfilNombre').value.trim() || null,
-    marketing_client_id: $('cMarketingClientId').value.trim() || null,
+    marketing_client_id: marketingClientId || null,
     meta: {
       meta_ad_account_id: $('cMetaAdAccount').value.trim() || null,
       meta_page_id: $('cMetaPageId').value.trim() || null,
