@@ -12,7 +12,7 @@
 // parte de este endpoint.
 // ============================================================
 
-const { db, cors, requireAdmin } = require('./_lib/db');
+const { db, cors, requireAdmin, hoyAR } = require('./_lib/db');
 
 const CAMPOS_CLIENTE = [
   'nombre', 'vertical', 'zona', 'cupo_simultaneo',
@@ -51,7 +51,7 @@ module.exports = async function handler(req, res) {
 
     if (req.method === 'GET') {
       const clientes = await db('clients?select=*&order=nombre.asc');
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = hoyAR();
 
       const conKpis = await Promise.all(
         clientes.map(async (c) => {

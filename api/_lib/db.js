@@ -14,6 +14,12 @@ const svc = () => ({
   'Content-Type': 'application/json',
 });
 
+// "Hoy" en hora de Argentina, no en UTC (los serverless de Vercel corren en
+// UTC). Sin esto, entre las 21:00 y las 23:59 ART el día ya cambió para el
+// server pero no para el cliente -- KPIs y rangos de fecha por default
+// quedaban contando el día siguiente.
+const hoyAR = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+
 async function db(path, opts = {}) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     headers: { ...svc(), ...(opts.headers || {}) },
@@ -107,4 +113,4 @@ function cors(res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
 }
 
-module.exports = { db, svc, requireUser, requireAdmin, requireBotAccess, requireClientAccess, requireClientSectionAccess, cors };
+module.exports = { db, svc, hoyAR, requireUser, requireAdmin, requireBotAccess, requireClientAccess, requireClientSectionAccess, cors };

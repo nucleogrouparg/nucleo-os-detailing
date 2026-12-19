@@ -6,7 +6,7 @@
 // juntos, sin tener que entrar a Turnos de cada uno. Solo admin.
 // ============================================================
 
-const { db, cors, requireAdmin } = require('./_lib/db');
+const { db, cors, requireAdmin, hoyAR } = require('./_lib/db');
 const { saldoTurno } = require('./_lib/pagos');
 
 module.exports = async function handler(req, res) {
@@ -17,7 +17,7 @@ module.exports = async function handler(req, res) {
   try {
     await requireAdmin(req);
 
-    const fecha = req.query.fecha || new Date().toISOString().slice(0, 10);
+    const fecha = req.query.fecha || hoyAR();
     const turnos = await db(
       `turnos?fecha_hora=gte.${fecha}&fecha_hora=lte.${fecha}T23:59:59&order=fecha_hora.asc&select=*,clients(nombre),client_services(nombre),crm_leads(nombre,telefono)`
     );
