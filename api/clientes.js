@@ -56,9 +56,9 @@ module.exports = async function handler(req, res) {
       const conKpis = await Promise.all(
         clientes.map(async (c) => {
           const [turnosHoy, saldos, sinVincular] = await Promise.all([
-            db(`turnos?client_id=eq.${c.id}&fecha_hora=gte.${hoy}&fecha_hora=lte.${hoy}T23:59:59&select=id`),
+            db(`turnos?client_id=eq.${c.id}&fecha_hora=gte.${hoy}&fecha_hora=lte.${hoy}T23:59:59&estado=neq.cancelado&select=id`),
             db(`turnos_saldo?client_id=eq.${c.id}&saldo=gt.0&select=saldo`),
-            db(`turnos?client_id=eq.${c.id}&match_tipo=eq.sin_vincular&fecha_hora=gte.${hoy}&select=id`),
+            db(`turnos?client_id=eq.${c.id}&match_tipo=eq.sin_vincular&fecha_hora=gte.${hoy}&estado=neq.cancelado&select=id`),
           ]);
           const saldoPendiente = saldos.reduce((acc, s) => acc + Number(s.saldo || 0), 0);
           return {
