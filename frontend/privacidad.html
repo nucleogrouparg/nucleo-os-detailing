@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Política de Privacidad</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --surface:#ffffff; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76;
+  --accent:#D11F2B; --accent-2:#A8141F;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif;padding:24px;display:flex;justify-content:center}
+.page{width:100%;max-width:720px;padding:40px 0}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:32px}
+.brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent-2),var(--accent))}
+.brand b{font-family:'Space Grotesk',sans-serif;font-size:15px}
+.brand span{color:var(--muted);font-size:12px;display:block}
+h1{font-family:'Space Grotesk',sans-serif;font-size:26px;margin:0 0 4px}
+p.sub{color:var(--muted);font-size:13px;margin:0 0 32px}
+h2{font-family:'Space Grotesk',sans-serif;font-size:16px;margin:28px 0 8px}
+p,li{font-size:14px;line-height:1.6;color:var(--fg)}
+ul{margin:8px 0;padding-left:20px}
+a{color:var(--accent-2)}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="brand">
+    <div class="mark"></div>
+    <div><b>Nucleo OS Detailing</b><span>Sistema propio de Núcleo</span></div>
+  </div>
+
+  <h1>Política de Privacidad</h1>
+  <p class="sub">Última actualización: diciembre de 2026</p>
+
+  <p>
+    Nucleo OS Detailing es un panel de gestión interno desarrollado por Núcleo
+    para sus clientes de detailing y estética vehicular. Esta página describe
+    qué datos maneja la plataforma y cómo se usan.
+  </p>
+
+  <h2>Qué datos maneja la plataforma</h2>
+  <p>El panel almacena, por cada cliente (negocio) que lo usa:</p>
+  <ul>
+    <li>Datos de turnos: nombre, teléfono y vehículo de sus propios clientes finales.</li>
+    <li>Movimientos de caja (ingresos y gastos) del negocio.</li>
+    <li>Usuarios con acceso al panel y su rol.</li>
+  </ul>
+
+  <h2>Integración con Google Calendar</h2>
+  <p>
+    Si un negocio conecta su cuenta de Google, el panel usa esa conexión
+    exclusivamente para reflejar sus propios turnos en un calendario
+    secundario dedicado ("Turnos — [nombre del negocio]") dentro de su cuenta
+    de Google. Es una integración de un solo sentido: el panel escribe
+    eventos en ese calendario, nunca lee ni accede a otros calendarios,
+    contactos o datos de la cuenta de Google del usuario.
+  </p>
+  <p>
+    El acceso se puede revocar en cualquier momento desde la sección
+    Configuración del panel (botón "Desconectar") o desde la propia cuenta de
+    Google en
+    <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.
+  </p>
+
+  <h2>Con quién se comparten los datos</h2>
+  <p>
+    Los datos no se venden ni se comparten con terceros ajenos a la
+    operación del propio negocio. Se almacenan en la base de datos de la
+    plataforma (Supabase) y, cuando corresponde, se reflejan en el Google
+    Calendar del propio negocio.
+  </p>
+
+  <h2>Contacto</h2>
+  <p>
+    Para consultas sobre esta política o para solicitar la eliminación de
+    datos, escribir a
+    <a href="mailto:nucleo@nucleopymes.com">nucleo@nucleopymes.com</a>.
+  </p>
+
+  <footer>Nucleo OS Detailing — Núcleo</footer>
+</div>
+</body>
+</html>
