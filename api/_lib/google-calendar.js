@@ -201,15 +201,49 @@ function armarEvento(turno, datos) {
   };
 }
 
-// Crea o actualiza el evento espejo de un turno. Devuelve el google_event_id
-// NUEVO solo cuando hubo que crearlo (para que el llamador lo guarde); si
-// solo lo actualizó, o si no hay conexión activa, o si algo de Google
-// falló, devuelve null y nunca tira -- no puede frenar la escritura real.
-async function sincronizarTurno(clientId, turno, datos) {
+// Marca la conexión como caída para que el pill "Conectado" de
+// Configuración dibuje la verdad -- hasta este fix, un refresh_token
+// revocado/vencido dejaba la bandera `activo` en true para siempre (se
+// pone en true una sola vez, al conectar) y el silencio hacía parecer que
+// todo andaba bien mientras ningún turno se reflejaba más.
+async function marcarConexionCaida(clientId) {
   try {
-    const conexion = await conexionActiva(clientId);
-    if (!conexion) return null;
-    const accessToken = await renovarAccessToken(conexion.refresh_token);
+    await db(`client_google_calendar?client_id=eq.${clientId}`, { method: 'PATCH', body: { activo: false } });
+  } catch (e) {
+    console.error('Google Calendar: no se pudo marcar la conexión como caída:', e.message);
+  }
+}
+
+// Crea o actualiza el evento espejo de un turno. Devuelve { ok, eventId }:
+//   ok=true,  eventId=<id>  -> se creó un evento nuevo, el llamador debe
+//                              persistir ese id en el turno.
+//   ok=true,  eventId=null  -> se actualizó el evento que ya existía, nada
+//                              nuevo que guardar.
+//   ok=false, eventId=null  -> no se pudo (sin conexión, token caído, error
+//                              de Google) -- el llamador NO debe asumir que
+//                              el evento quedó al día.
+// Nunca tira -- un problema de Google no puede frenar la escritura real.
+// Toda falla se loguea (antes, una falla al ACTUALIZAR un evento existente
+// quedaba 100% muda: ni console.error -- el evento se quedaba con el dato
+// viejo para siempre, sin ningún rastro de que algo había fallado, y el
+// llamador no tenía forma de distinguir "actualizado bien" de "falló").
+async function sincronizarTurno(clientId, turno, datos) {
+  const conexion = await conexionActiva(clientId).catch((e) => {
+    console.error('Google Calendar: no se pudo leer la conexión:', e.message);
+    return null;
+  });
+  if (!conexion) return { ok: false, eventId: null };
+
+  let accessToken;
+  try {
+    accessToken = await renovarAccessToken(conexion.refresh_token);
+  } catch (e) {
+    console.error('Google Calendar: refresh token inválido, marco la conexión caída:', e.message);
+    await marcarConexionCaida(clientId);
+    return { ok: false, eventId: null };
+  }
+
+  try {
     const evento = armarEvento(turno, datos);
     const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(conexion.calendar_id)}/events`;
 
@@ -219,7 +253,11 @@ async function sincronizarTurno(clientId, turno, datos) {
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(evento),
       });
-      if (r.ok || r.status !== 404) return null; // actualizado, o error que no se arregla recreando
+      if (r.ok) return { ok: true, eventId: null }; // actualizado bien
+      if (r.status !== 404) {
+        console.error('Google Calendar update event:', r.status, await r.text());
+        return { ok: false, eventId: null };
+      }
       // 404: el evento ya no existe del lado de Google (lo borraron a mano) -- se recrea abajo
     }
 
@@ -228,27 +266,47 @@ async function sincronizarTurno(clientId, turno, datos) {
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(evento),
     });
-    if (!r.ok) { console.error('Google Calendar create event:', r.status, await r.text()); return null; }
+    if (!r.ok) { console.error('Google Calendar create event:', r.status, await r.text()); return { ok: false, eventId: null }; }
     const creado = await r.json();
-    return creado.id;
+    return { ok: true, eventId: creado.id };
   } catch (e) {
     console.error('Google Calendar sync error:', e.message);
-    return null;
+    return { ok: false, eventId: null };
   }
 }
 
+// Devuelve true solo cuando se CONFIRMÓ que el evento ya no existe del lado
+// de Google (borrado ahora, o ya no estaba). false en cualquier otro caso
+// (sin conexión, token caído, error de red/API) -- el llamador NO debe
+// limpiar turno.google_event_id si esto da false, porque eso es perder para
+// siempre el único dato que permitiría reintentar el borrado después: el
+// evento queda huérfano en el calendario, visible, pero ya no vinculado a
+// ningún turno real.
 async function borrarEventoTurno(clientId, turno) {
-  if (!turno.google_event_id) return;
+  if (!turno.google_event_id) return true;
+  const conexion = await conexionActiva(clientId).catch(() => null);
+  if (!conexion) return false;
+
+  let accessToken;
   try {
-    const conexion = await conexionActiva(clientId);
-    if (!conexion) return;
-    const accessToken = await renovarAccessToken(conexion.refresh_token);
-    await fetch(
+    accessToken = await renovarAccessToken(conexion.refresh_token);
+  } catch (e) {
+    console.error('Google Calendar: refresh token inválido al borrar, marco la conexión caída:', e.message);
+    await marcarConexionCaida(clientId);
+    return false;
+  }
+
+  try {
+    const r = await fetch(
       `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(conexion.calendar_id)}/events/${turno.google_event_id}`,
       { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } }
     );
+    if (r.ok || r.status === 404 || r.status === 410) return true; // borrado, o ya no existía
+    console.error('Google Calendar delete event:', r.status, await r.text());
+    return false;
   } catch (e) {
     console.error('Google Calendar delete error:', e.message);
+    return false;
   }
 }
 
