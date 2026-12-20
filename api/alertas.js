@@ -11,6 +11,8 @@
 //   - saldo_turno_pasado:    el turno ya pasó y quedó plata sin cobrar
 //   - cliente_inactivo:      hace días que no entra un turno nuevo
 //   - cliente_incompleto:    el lead quedó cargado sin nombre
+//   - google_calendar_caido: la conexión con Google Calendar se cayó
+//                             (token vencido/revocado, ver _lib/google-calendar.js)
 //
 // POST /api/alertas            → reporta un evento (bot-key, ej. rdetail-bot)
 //   Reemplaza "alertas_sistema" del panel viejo: hoy el único caso de uso es
@@ -34,13 +36,14 @@ async function alertasDeCliente(clientId) {
   const ahora = new Date();
   const haceTreintaDias = new Date(ahora.getTime() - 30 * DIA_MS).toISOString();
 
-  const [sinVincularTurnos, sinVincularMovs, saldosPasados, ultimoTurno, leadsIncompletos, eventos] = await Promise.all([
+  const [sinVincularTurnos, sinVincularMovs, saldosPasados, ultimoTurno, leadsIncompletos, eventos, googleCal] = await Promise.all([
     db(`turnos?client_id=eq.${clientId}&match_tipo=eq.sin_vincular&fecha_hora=gte.${haceTreintaDias}&select=id,fecha_hora,vehiculo&order=fecha_hora.desc`),
     db(`movimientos_negocio?client_id=eq.${clientId}&match_tipo=eq.sin_vincular&fecha=gte.${haceTreintaDias.slice(0, 10)}&select=id,tipo,monto,categoria,fecha&order=fecha.desc`),
     db(`turnos_saldo?client_id=eq.${clientId}&saldo=gt.0&fecha_hora=gte.${haceTreintaDias}&fecha_hora=lt.${ahora.toISOString()}&select=turno_id,fecha_hora,saldo`),
     db(`turnos?client_id=eq.${clientId}&select=created_at&order=created_at.desc&limit=1`),
     db(`crm_leads?client_id=eq.${clientId}&nombre=is.null&select=id,telefono,created_at&order=created_at.desc`),
     db(`alertas_eventos?client_id=eq.${clientId}&ts=gte.${haceTreintaDias}&select=id,tipo,detalle,ts&order=ts.desc`),
+    db(`client_google_calendar?client_id=eq.${clientId}&select=activo,updated_at`),
   ]);
 
   sinVincularTurnos.forEach((t) => alertas.push({
@@ -95,6 +98,16 @@ async function alertasDeCliente(clientId) {
     fecha: e.ts,
     href: null,
   }));
+
+  if (googleCal[0] && googleCal[0].activo === false) {
+    alertas.push({
+      tipo: 'google_calendar_caido',
+      severidad: 'bad',
+      mensaje: 'Google Calendar se desconectó: los turnos dejaron de reflejarse',
+      fecha: googleCal[0].updated_at,
+      href: `/configuracion.html?client=${clientId}`,
+    });
+  }
 
   const ultimaCarga = ultimoTurno[0] && ultimoTurno[0].created_at;
   if (ultimaCarga) {
