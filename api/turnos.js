@@ -163,8 +163,8 @@ module.exports = async function handler(req, res) {
       }
       const clienteNombre = (lead && lead.nombre) || nombreDeNotas(notas);
       const telefono = (cliente && cliente.telefonoCompleto) || (lead && lead.telefono) || null;
-      const googleEventId = await sincronizarTurno(clientId, turno, { clienteNombre, telefono, servicioNombre, duracionMin, saldoInfo: saldo });
-      if (googleEventId) await db(`turnos?id=eq.${turno.id}`, { method: 'PATCH', body: { google_event_id: googleEventId } });
+      const { eventId } = await sincronizarTurno(clientId, turno, { clienteNombre, telefono, servicioNombre, duracionMin, saldoInfo: saldo });
+      if (eventId) await db(`turnos?id=eq.${turno.id}`, { method: 'PATCH', body: { google_event_id: eventId } });
 
       return res.status(201).json({ turno, lead, match_tipo: tipo, saldo });
     }
@@ -225,8 +225,13 @@ module.exports = async function handler(req, res) {
       // etc.) actualiza el evento que ya existía.
       if (patch.estado === 'cancelado') {
         if (turno.google_event_id) {
-          await borrarEventoTurno(actual.client_id, turno);
-          await db(`turnos?id=eq.${id}`, { method: 'PATCH', body: { google_event_id: null } });
+          const borrado = await borrarEventoTurno(actual.client_id, turno);
+          // Si Google no confirmó el borrado (token caído, rate limit, etc.)
+          // no se limpia el id: hacerlo igual deja el evento huérfano para
+          // siempre, porque ese id es el único dato que permite reintentar.
+          if (borrado) {
+            await db(`turnos?id=eq.${id}`, { method: 'PATCH', body: { google_event_id: null } });
+          }
         }
       } else {
         let servicioNombre = null, duracionMin = 60;
@@ -240,9 +245,9 @@ module.exports = async function handler(req, res) {
           const [l] = await db(`crm_leads?id=eq.${turno.crm_lead_id}&select=nombre,telefono`);
           if (l) { if (l.nombre) clienteNombre = l.nombre; telefono = l.telefono || null; }
         }
-        const googleEventId = await sincronizarTurno(actual.client_id, turno, { clienteNombre, telefono, servicioNombre, duracionMin, saldoInfo: saldo });
-        if (googleEventId && !turno.google_event_id) {
-          await db(`turnos?id=eq.${id}`, { method: 'PATCH', body: { google_event_id: googleEventId } });
+        const { eventId } = await sincronizarTurno(actual.client_id, turno, { clienteNombre, telefono, servicioNombre, duracionMin, saldoInfo: saldo });
+        if (eventId && !turno.google_event_id) {
+          await db(`turnos?id=eq.${id}`, { method: 'PATCH', body: { google_event_id: eventId } });
         }
       }
 

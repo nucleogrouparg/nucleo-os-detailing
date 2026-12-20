@@ -217,6 +217,10 @@ table tbody tr:hover td{background:var(--surface-2)}
         </div>
         <span class="pill off" id="googleEstado">—</span>
         <button class="btn ghost small" id="googleBtn" style="margin-left:8px">Conectar</button>
+        <button class="btn ghost small" id="googleResyncBtn" style="margin-left:8px;display:none">Resincronizar</button>
+      </div>
+      <div class="row" id="googleResyncResultRow" style="display:none">
+        <div style="font-size:12px;color:var(--muted)" id="googleResyncResult"></div>
       </div>
     </div>
   </main>
@@ -258,8 +262,12 @@ async function sb(path) {
   if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
   return res.json();
 }
-async function api(path) {
-  const res = await fetch(`/api/${path}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+async function api(path, opts = {}) {
+  const res = await fetch(`/api/${path}`, {
+    method: opts.method || 'GET',
+    headers: { Authorization: `Bearer ${session.access_token}`, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
   return data;
@@ -424,10 +432,35 @@ async function cargarGoogleCalendar() {
       : 'Conectá un Google Calendar para que los turnos se vean reflejados ahí automáticamente.';
     $('googleBtn').textContent = estado.conectado ? 'Desconectar' : 'Conectar';
     $('googleBtn').onclick = estado.conectado ? desconectarGoogle : conectarGoogle;
+    $('googleResyncBtn').style.display = estado.conectado ? 'inline-block' : 'none';
   } catch (e) {
     $('googleDetalle').textContent = 'No se pudo cargar el estado.';
   }
 }
+// Repara el espejo contra lo que YA está guardado en nucleo: crea los
+// turnos del rango que no tengan evento todavía y pisa el contenido de los
+// que ya lo tienen (por si quedaron con datos viejos -- ver fix del
+// sincronizarTurno mudo). No toca nada de nucleo, solo reescribe Calendar.
+$('googleResyncBtn').addEventListener('click', async () => {
+  const mesTxt = prompt('¿Qué mes resincronizar? Formato AAAA-MM (ej: 2026-12)', new Date().toISOString().slice(0, 7));
+  if (!mesTxt || !/^\d{4}-\d{2}$/.test(mesTxt)) return;
+  const [anio, mes] = mesTxt.split('-').map(Number);
+  const desde = `${mesTxt}-01`;
+  const ultimoDia = new Date(anio, mes, 0).getDate();
+  const hasta = `${mesTxt}-${String(ultimoDia).padStart(2, '0')}`;
+  $('googleResyncBtn').disabled = true;
+  $('googleResyncBtn').textContent = 'Resincronizando…';
+  $('googleResyncResultRow').style.display = 'flex';
+  $('googleResyncResult').textContent = 'Esto puede tardar un rato si hay muchos turnos…';
+  try {
+    const resultado = await api('google-calendar-backfill', { method: 'POST', body: { clientId, desde, hasta, forzar: true } });
+    $('googleResyncResult').textContent = `${desde} a ${hasta}: ${resultado.total} turnos · ${resultado.creados} creados · ${resultado.actualizados} actualizados · ${resultado.fallidos} fallidos${resultado.fallidos ? ' (revisá la conexión, puede haberse caído)' : ''}`;
+  } catch (e) {
+    $('googleResyncResult').textContent = `Error: ${e.message}`;
+  }
+  $('googleResyncBtn').disabled = false;
+  $('googleResyncBtn').textContent = 'Resincronizar';
+});
 async function conectarGoogle() {
   try {
     const { url } = await api(`google-calendar-connect?clientId=${clientId}`);

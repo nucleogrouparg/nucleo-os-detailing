@@ -8,8 +8,11 @@
 // si quedó mal creado (nucleo sigue siendo la fuente de verdad, nunca se
 // toca acá; esto solo vuelve a escribir el evento de Calendar).
 //
-// Reusa sincronizarTurno, así que nunca tira por un error de Google: solo
-// cuenta cuántos pudo crear.
+// Reusa sincronizarTurno, así que nunca tira por un error de Google -- pero
+// ahora distingue éxito de fallo (antes, un turno que ya tenía
+// google_event_id y falló al actualizarse se contaba igual que uno que se
+// actualizó bien: "fallidos" en la respuesta es justamente lo que antes no
+// se podía ver).
 
 const { db, cors, requireClientAccess } = require('./_lib/db');
 const { sincronizarTurno, nombreDeNotas } = require('./_lib/google-calendar');
@@ -30,22 +33,24 @@ module.exports = async function handler(req, res) {
       `turnos?client_id=eq.${clientId}&fecha_hora=gte.${desde}&fecha_hora=lte.${hasta}T23:59:59&estado=neq.cancelado${filtroGoogleId}&select=*,client_services(nombre,duracion_min),crm_leads(nombre,telefono)`
     );
 
-    let creados = 0, actualizados = 0;
+    let creados = 0, actualizados = 0, fallidos = 0;
     for (const t of turnos) {
       const clienteNombre = (t.crm_leads && t.crm_leads.nombre) || nombreDeNotas(t.notas);
       const telefono = (t.crm_leads && t.crm_leads.telefono) || null;
       const servicioNombre = t.client_services ? t.client_services.nombre : null;
       const duracionMin = t.client_services ? t.client_services.duracion_min : 60;
       const saldoInfo = await saldoTurno(t.id);
-      const googleEventId = await sincronizarTurno(clientId, t, { clienteNombre, telefono, servicioNombre, duracionMin, saldoInfo });
-      if (googleEventId) {
-        await db(`turnos?id=eq.${t.id}`, { method: 'PATCH', body: { google_event_id: googleEventId } });
+      const { ok, eventId } = await sincronizarTurno(clientId, t, { clienteNombre, telefono, servicioNombre, duracionMin, saldoInfo });
+      if (eventId) {
+        await db(`turnos?id=eq.${t.id}`, { method: 'PATCH', body: { google_event_id: eventId } });
         creados++;
-      } else if (t.google_event_id) {
+      } else if (ok) {
         actualizados++;
+      } else {
+        fallidos++;
       }
     }
-    return res.status(200).json({ total: turnos.length, creados, actualizados });
+    return res.status(200).json({ total: turnos.length, creados, actualizados, fallidos });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.message });
   }
