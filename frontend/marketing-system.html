@@ -77,7 +77,7 @@ input,select{width:100%;background:var(--surface-2);border:1px solid var(--line)
 
 /* ---- propio de Marketing: tablero kanban, no estaba en numeros.html ---- */
 .wrap{max-width:none}
-.board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:14px;overflow-x:auto}
+.board{display:grid;grid-template-columns:repeat(9,minmax(200px,1fr));gap:14px;overflow-x:auto}
 .col{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;min-width:220px}
 .colh{display:flex;align-items:center;gap:8px;padding:4px 6px 12px}
 .colh .dot{width:7px;height:7px;border-radius:50%;flex:none}
@@ -202,7 +202,6 @@ table tbody tr:hover td{background:var(--surface-2)}
     <div>
       <div class="section-head">
         <h1 class="section-title">Marketing</h1>
-        <button class="btn primary" id="btnNueva" type="button">+ Nueva pieza</button>
       </div>
       <p style="color:var(--muted);font-size:13px;margin-top:6px" id="subtitulo">Cargando…</p>
     </div>
@@ -211,43 +210,6 @@ table tbody tr:hover td{background:var(--surface-2)}
 
     <div class="board" id="board"></div>
   </main>
-</div>
-
-<div class="overlay" id="overlayPieza">
-  <div class="modal">
-    <h3 id="piezaTitulo">Nueva pieza</h3>
-    <div class="field"><label>Cliente</label><select id="pzCliente"></select></div>
-    <div class="field"><label>Título</label><input id="pzTitulo" placeholder="Ej: Reel lavado premium"></div>
-    <div class="field">
-      <label>Tipo</label>
-      <select id="pzTipo">
-        <option value="reel">Reel</option>
-        <option value="flyer">Flyer</option>
-        <option value="carrusel">Carrusel</option>
-        <option value="historia">Historia</option>
-        <option value="video">Video</option>
-      </select>
-    </div>
-    <div class="field">
-      <label>Etapa</label>
-      <select id="pzEtapa">
-        <option value="para_hacer">Para hacer</option>
-        <option value="en_produccion">En producción</option>
-        <option value="para_revisar">Para revisar</option>
-        <option value="listo">Listo</option>
-        <option value="publicado">Publicado</option>
-      </select>
-    </div>
-    <div class="field"><label>Detalle de estado (opcional)</label><input id="pzDetalle" placeholder="Ej: esperando grabación"></div>
-    <div class="field"><label>Asignado a</label><select id="pzAsignado"><option value="">Sin asignar</option></select></div>
-    <div class="field"><label>Fecha de publicación (opcional)</label><input id="pzFecha" type="date"></div>
-    <div class="err" id="pzErr"></div>
-    <div style="display:flex;gap:8px;margin-top:8px">
-      <button class="btn primary" id="pzGuardar" type="button" style="flex:1">Guardar</button>
-      <button class="btn" id="pzCancelar" type="button">Cancelar</button>
-    </div>
-    <button class="btn" id="pzEliminar" type="button" style="margin-top:8px;width:100%;color:var(--bad);border-color:rgba(190,18,60,.3);display:none">Eliminar pieza</button>
-  </div>
 </div>
 
 <script>
@@ -273,26 +235,9 @@ $('logoutBtn').addEventListener('click', async () => {
   window.location.href = '/index.html';
 });
 
-async function sb(path) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` } });
-  if (!res.ok) throw new Error(`Supabase ${res.status} en ${path.split('?')[0]}`);
-  return res.json();
-}
-async function sbWrite(path, method, body) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    method,
-    headers: {
-      apikey: SUPABASE_ANON,
-      Authorization: `Bearer ${session.access_token}`,
-      'Content-Type': 'application/json',
-      Prefer: 'return=representation',
-    },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error((await res.text()) || `Supabase ${res.status}`);
-  const text = await res.text();
-  return text ? JSON.parse(text) : null;
-}
+// Vidriera de solo lectura: lo que se produce/sube pasa únicamente en
+// Nucleo OS (client.html). Acá solo se mira.
+const NUCLEO_OS_PUBLIC_URL = 'https://nucleo-os.vercel.app';
 
 function hashId(id) {
   let h = 0;
@@ -301,26 +246,31 @@ function hashId(id) {
 }
 const PALETA = ['#0f766e', '#475569', '#15803d', '#b45309', '#2563a8', '#be123c'];
 const colorCliente = (id) => PALETA[hashId(id) % PALETA.length];
-const initials = (name) => { if (!name) return '—'; const p = name.trim().split(/\s+/); return (p[0][0] + (p[1]?.[0] || '')).toUpperCase(); };
 
 const COLS = [
-  { k: 'para_hacer',    t: 'Para hacer',    dot: 'var(--muted)' },
-  { k: 'en_produccion', t: 'En producción', dot: 'var(--accent-2)' },
-  { k: 'para_revisar',  t: 'Para revisar',  dot: 'var(--warn)' },
-  { k: 'listo',         t: 'Listo',         dot: 'var(--accent)' },
-  { k: 'publicado',     t: 'Publicado',     dot: 'var(--good)' },
+  { k: 'idea',            t: 'Ideas',             dot: 'var(--muted)' },
+  { k: 'production',      t: 'Producción',        dot: 'var(--accent-2)' },
+  { k: 'internal_review', t: 'Revisión interna',  dot: 'var(--warn)' },
+  { k: 'corrections',     t: 'Correcciones',       dot: 'var(--bad)' },
+  { k: 'rev_corrections', t: 'Rev. correcciones',  dot: 'var(--warn)' },
+  { k: 'client_review',   t: 'Aprob. cliente',     dot: 'var(--accent)' },
+  { k: 'approved',        t: 'Aprobado',           dot: 'var(--good)' },
+  { k: 'scheduled',       t: 'Programado',         dot: 'var(--good)' },
+  { k: 'published',       t: 'Publicado',          dot: 'var(--good)' },
 ];
-const TIPO_LABEL = { reel: 'Reel', flyer: 'Flyer', carrusel: 'Carrusel', historia: 'Historia', video: 'Video' };
+const PLATAFORMA_LABEL = {
+  ig_post: 'IG Post', ig_reel: 'IG Reel', ig_story: 'IG Story',
+  linkedin: 'LinkedIn', facebook: 'Facebook', tiktok: 'TikTok', youtube_short: 'YouTube',
+};
 
 let clientesCache = [];
-let perfilesCache = [];
 let piezasCache = [];
 let hoy = new Date().toISOString().slice(0, 10);
 
 function render() {
-  const activas = piezasCache.filter((p) => p.etapa !== 'publicado');
-  const atrasadas = piezasCache.filter((p) => p.etapa !== 'publicado' && p.fecha_publicacion && p.fecha_publicacion < hoy);
-  $('subtitulo').textContent = 'Lo que hay para producir en todos los clientes, en un solo tablero.';
+  const activas = piezasCache.filter((p) => p.status !== 'published');
+  const atrasadas = activas.filter((p) => p.scheduled_for && p.scheduled_for.slice(0, 10) < hoy);
+  $('subtitulo').textContent = 'Lo que hay en producción en Nucleo OS, para todos los clientes vinculados, en un solo vistazo. Subir y producir sigue pasando allá.';
   $('kpis').innerHTML = `
     <div class="kpi"><div class="lbl">Piezas activas</div><div class="val">${activas.length}</div></div>
     <div class="kpi"><div class="lbl">Clientes con piezas</div><div class="val">${new Set(activas.map((p) => p.client_id)).size}</div></div>
@@ -328,21 +278,19 @@ function render() {
   `;
 
   $('board').innerHTML = COLS.map((col) => {
-    const items = piezasCache.filter((p) => p.etapa === col.k);
+    const items = piezasCache.filter((p) => p.status === col.k);
     const cards = items.map((p) => {
       const cliente = clientesCache.find((c) => c.id === p.client_id);
-      const asignado = perfilesCache.find((pr) => pr.id === p.asignado_a);
-      const atrasada = p.etapa !== 'publicado' && p.fecha_publicacion && p.fecha_publicacion < hoy;
+      const atrasada = p.status !== 'published' && p.scheduled_for && p.scheduled_for.slice(0, 10) < hoy;
+      const fecha = p.scheduled_for || p.published_at;
       return `
-        <button type="button" class="piece-card" onclick="abrirPieza('${p.id}')">
+        <a class="piece-card" href="${NUCLEO_OS_PUBLIC_URL}/client.html?id=${cliente ? cliente.marketing_client_id : ''}" target="_blank" rel="noopener">
           <span class="cl" style="background:${colorCliente(p.client_id)}">${cliente ? cliente.nombre : '—'}</span>
-          <div class="tt">${p.titulo}</div>
-          ${p.estado_detalle ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">${p.estado_detalle}</div>` : ''}
+          <div class="tt">${p.title}</div>
           <div class="ft">
-            <span class="fmt ${atrasada ? 'late' : ''}">${TIPO_LABEL[p.tipo] || p.tipo}${p.fecha_publicacion ? ' · ' + p.fecha_publicacion : ''}</span>
-            <span class="who">${initials(asignado ? asignado.full_name : null)}</span>
+            <span class="fmt ${atrasada ? 'late' : ''}">${PLATAFORMA_LABEL[p.platform] || p.platform || '—'}${fecha ? ' · ' + fecha.slice(0, 10) : ''}</span>
           </div>
-        </button>`;
+        </a>`;
     }).join('');
     return `
       <div class="col">
@@ -352,98 +300,21 @@ function render() {
   }).join('');
 }
 
-function opcionesClientes() {
-  $('pzCliente').innerHTML = clientesCache.map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('');
-}
-function opcionesAsignado() {
-  $('pzAsignado').innerHTML = '<option value="">Sin asignar</option>' + perfilesCache.map((p) => `<option value="${p.id}">${p.full_name || p.email}</option>`).join('');
-}
-
-let editandoId = null;
-
-window.abrirPieza = (id) => {
-  const p = piezasCache.find((x) => x.id === id);
-  editandoId = id;
-  $('piezaTitulo').textContent = 'Editar pieza';
-  $('pzErr').textContent = '';
-  opcionesClientes(); opcionesAsignado();
-  $('pzCliente').value = p.client_id;
-  $('pzTitulo').value = p.titulo;
-  $('pzTipo').value = p.tipo;
-  $('pzEtapa').value = p.etapa;
-  $('pzDetalle').value = p.estado_detalle || '';
-  $('pzAsignado').value = p.asignado_a || '';
-  $('pzFecha').value = p.fecha_publicacion || '';
-  $('pzEliminar').style.display = 'block';
-  $('overlayPieza').classList.add('open');
-};
-
-$('btnNueva').addEventListener('click', () => {
-  editandoId = null;
-  $('piezaTitulo').textContent = 'Nueva pieza';
-  $('pzErr').textContent = '';
-  opcionesClientes(); opcionesAsignado();
-  $('pzTitulo').value = '';
-  $('pzTipo').value = 'reel';
-  $('pzEtapa').value = 'para_hacer';
-  $('pzDetalle').value = '';
-  $('pzAsignado').value = '';
-  $('pzFecha').value = '';
-  $('pzEliminar').style.display = 'none';
-  $('overlayPieza').classList.add('open');
-});
-
-$('pzCancelar').addEventListener('click', () => $('overlayPieza').classList.remove('open'));
-
-$('pzGuardar').addEventListener('click', async () => {
-  const titulo = $('pzTitulo').value.trim();
-  if (!$('pzCliente').value) { $('pzErr').textContent = 'Elegí un cliente.'; return; }
-  if (!titulo) { $('pzErr').textContent = 'Cargá un título.'; return; }
-  const body = {
-    client_id: $('pzCliente').value,
-    titulo,
-    tipo: $('pzTipo').value,
-    etapa: $('pzEtapa').value,
-    estado_detalle: $('pzDetalle').value.trim() || null,
-    asignado_a: $('pzAsignado').value || null,
-    fecha_publicacion: $('pzFecha').value || null,
-    updated_at: new Date().toISOString(),
-  };
-  try {
-    if (editandoId) {
-      await sbWrite(`content_pieces?id=eq.${editandoId}`, 'PATCH', body);
-    } else {
-      await sbWrite('content_pieces', 'POST', body);
-    }
-    $('overlayPieza').classList.remove('open');
-    await cargarTodo();
-  } catch (err) {
-    $('pzErr').textContent = err.message;
-  }
-});
-
-$('pzEliminar').addEventListener('click', async () => {
-  if (!editandoId) return;
-  try {
-    await sbWrite(`content_pieces?id=eq.${editandoId}`, 'DELETE', undefined);
-    $('overlayPieza').classList.remove('open');
-    await cargarTodo();
-  } catch (err) {
-    $('pzErr').textContent = err.message;
-  }
-});
-
 async function cargarTodo() {
   try {
-    const [clientes, perfiles, piezas] = await Promise.all([
-      sb('clients?select=id,nombre&order=nombre.asc'),
-      sb('profiles?select=id,full_name,email&order=full_name.asc'),
-      sb('content_pieces?select=*&order=created_at.desc'),
-    ]);
-    clientesCache = clientes;
-    perfilesCache = perfiles;
-    piezasCache = piezas;
+    const res = await fetch('/api/marketing-feed', { headers: { Authorization: `Bearer ${session.access_token}` } });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Error ${res.status}`);
+    const feed = await res.json();
+    clientesCache = feed.clientes || [];
+    piezasCache = feed.piezas || [];
     render();
+    if (feed.sinVincular && feed.sinVincular.length) {
+      $('subtitulo').insertAdjacentHTML('afterend', `
+        <p style="color:var(--warn);font-size:12px;margin-top:4px">
+          Sin vincular a Nucleo OS todavía: ${feed.sinVincular.map((c) => c.nombre).join(', ')}.
+          Se carga en Clientes → Editar cliente → Marketing (Nucleo OS).
+        </p>`);
+    }
   } catch (err) {
     $('board').innerHTML = `<div style="font-size:13px;color:var(--warn)">No se pudo cargar: ${err.message}</div>`;
   }

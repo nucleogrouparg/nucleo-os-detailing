@@ -20,6 +20,7 @@ const CAMPOS_CLIENTE = [
   'color_primario', 'color_secundario',
   'costos_fijos_mensuales', 'costos_fijos_categoria',
   'perfil_anthropic_creado', 'anthropic_perfil_nombre',
+  'marketing_client_id',
 ];
 
 function soloCamposCliente(body) {
