@@ -111,8 +111,8 @@ textarea{resize:vertical;min-height:70px}
       <a href="/alertas.html" class="navlink">Alertas</a>
       <a href="/pauta-system.html" class="navlink">Pauta</a>
       <a href="/reservas.html" class="navlink">Reservas</a>
-      <a href="/marketing-system.html" class="navlink">Marketing</a>
-      <a href="/contenido.html" class="navlink active">Contenido</a>
+      <span class="navlink disabled">Marketing</span>
+      <span class="navlink disabled">Contenido</span>
       <a href="/caja-system.html" class="navlink">Caja</a>
       <a href="/costos-ia-system.html" class="navlink">Costos IA</a>
       <span class="navlink disabled">Configuración</span>
@@ -128,20 +128,19 @@ textarea{resize:vertical;min-height:70px}
     <div class="section-head">
       <div>
         <h1 class="section-title">Contenido</h1>
-        <p style="color:var(--muted);font-size:13px;margin-top:6px">Pipeline propio de nucleo-os-detailing: Drive y Metricool corren nativo acá. Solo clientes con la estructura de Drive activada.</p>
-      </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <select id="selCliente" style="min-width:220px"></select>
-        <button class="btn ghost small" id="btnDriveGeneral" type="button" style="display:none">Drive General</button>
-        <button class="btn ghost small" id="btnMetricool" type="button" style="display:none">Metricool</button>
-        <button class="btn primary" id="btnNueva" type="button">+ Nueva pieza</button>
+        <p style="color:var(--muted);font-size:13px;margin-top:6px">Esta sección está en pausa por ahora.</p>
       </div>
     </div>
 
-    <div id="kpis" class="kpi-row"></div>
-    <div id="aviso" style="color:var(--warn);font-size:12px"></div>
-
-    <div class="board" id="board"></div>
+    <div style="display:none">
+      <select id="selCliente" style="min-width:220px"></select>
+      <button class="btn ghost small" id="btnDriveGeneral" type="button">Drive General</button>
+      <button class="btn ghost small" id="btnMetricool" type="button">Metricool</button>
+      <button class="btn primary" id="btnNueva" type="button">+ Nueva pieza</button>
+      <div id="kpis" class="kpi-row"></div>
+      <div id="aviso" style="color:var(--warn);font-size:12px"></div>
+      <div class="board" id="board"></div>
+    </div>
   </main>
 </div>
 
@@ -466,14 +465,7 @@ $('btnRevisarEditado').addEventListener('click', async () => {
   if (res.ok) { $('overlay').classList.remove('open'); await cargarPiezas(); }
 });
 
-(async function init() {
-  try {
-    await cargarClientes();
-    await cargarPiezas();
-  } catch (e) {
-    $('aviso').textContent = e.message;
-  }
-})();
+// Sección en pausa: no se carga nada (ver cargarClientes/cargarPiezas más arriba).
 </script>
 </body>
 </html>
