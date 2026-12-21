@@ -10,6 +10,15 @@
   "rewrites": [
     { "source": "/((?!api/|frontend/).*)", "destination": "/frontend/$1" }
   ],
+  "functions": {
+    "api/metricool.js": { "maxDuration": 60 },
+    "api/cron-autopublish.js": { "maxDuration": 60 },
+    "api/cron-metricool-sync.js": { "maxDuration": 300 }
+  },
+  "crons": [
+    { "path": "/api/cron-autopublish", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron-metricool-sync", "schedule": "*/30 * * * *" }
+  ],
   "buildCommand": "node scripts/build-vercel.js",
   "outputDirectory": "."
 }
