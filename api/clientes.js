@@ -82,7 +82,13 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: 'Falta al menos un servicio' });
       }
 
-      const [cliente] = await db('clients', { method: 'POST', headers: { Prefer: 'return=representation' }, body: soloCamposCliente(body) });
+      // drive_estructura arranca en true: todo cliente nuevo nace ya operable
+      // en Contenido, sin el paso manual que hoy hace falta para los viejos.
+      const [cliente] = await db('clients', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: { ...soloCamposCliente(body), drive_estructura: true },
+      });
 
       await db('client_services', {
         method: 'POST',
