@@ -55,10 +55,14 @@ textarea{resize:vertical;min-height:70px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
 .overlay.open{display:flex}
 .modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto}
+.modal.modal-wide{max-width:860px}
 .modal h3{font-size:16px;margin-bottom:16px;text-transform:none;font-family:'Inter',sans-serif;letter-spacing:0;font-weight:600}
 .modal h3::before{content:none}
 .err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
 .modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.modal-grid{display:grid;grid-template-columns:1fr 280px;gap:24px}
+.col-drive{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:14px;align-self:start}
+@media (max-width:720px){.modal-grid{grid-template-columns:1fr}}
 
 .board{display:grid;grid-template-columns:repeat(9,minmax(200px,1fr));gap:14px;overflow-x:auto}
 .col{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;min-width:220px}
@@ -140,44 +144,55 @@ textarea{resize:vertical;min-height:70px}
 </div>
 
 <div class="overlay" id="overlay">
-  <div class="modal">
+  <div class="modal modal-wide">
     <h3 id="modalTitulo">Nueva pieza</h3>
-    <div class="field"><label>Título</label><input id="fTitulo" type="text" maxlength="200"></div>
-    <div class="field"><label>Red</label>
-      <select id="fPlatform">
-        <option value="">— sin elegir —</option>
-        <option value="ig_post">IG Post</option>
-        <option value="ig_reel">IG Reel</option>
-        <option value="ig_story">IG Story</option>
-        <option value="facebook">Facebook</option>
-        <option value="linkedin">LinkedIn</option>
-        <option value="tiktok">TikTok</option>
-        <option value="youtube_short">YouTube Short</option>
-      </select>
+    <div class="modal-grid">
+      <div class="col-form">
+        <div class="field"><label>Título</label><input id="fTitulo" type="text" maxlength="200"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field" id="campoEstado" style="display:none">
+            <label>Estado</label>
+            <select id="fEstado">
+              <option value="idea">Idea</option>
+              <option value="production">Producción</option>
+              <option value="internal_review">Revisión interna</option>
+              <option value="corrections">Correcciones</option>
+              <option value="rev_corrections">Rev. correcciones</option>
+              <option value="client_review">Aprob. cliente</option>
+              <option value="approved">Aprobado</option>
+              <option value="scheduled">Programado</option>
+              <option value="published">Publicado</option>
+            </select>
+          </div>
+          <div class="field"><label>Programado para</label><input id="fFecha" type="datetime-local"></div>
+        </div>
+        <div class="field"><label>Red</label>
+          <select id="fPlatform">
+            <option value="">— sin elegir —</option>
+            <option value="ig_post">IG Post</option>
+            <option value="ig_reel">IG Reel</option>
+            <option value="ig_story">IG Story</option>
+            <option value="facebook">Facebook</option>
+            <option value="linkedin">LinkedIn</option>
+            <option value="tiktok">TikTok</option>
+            <option value="youtube_short">YouTube Short</option>
+          </select>
+        </div>
+        <div class="field"><label>Texto (copy)</label><textarea id="fCopy"></textarea></div>
+        <div class="field"><label>Hashtags</label><input id="fHashtags" type="text"></div>
+      </div>
+
+      <div class="col-drive">
+        <label style="margin-bottom:8px">Archivos &amp; Drive</label>
+        <p style="font-size:11px;color:var(--muted);margin:0 0 10px">El equipo de edición trabaja directo en estas carpetas. El video y la portada se detectan solos apenas aparecen en EDITADO — no hace falta pegar ningún link.</p>
+        <div id="seccionDrive" style="display:none">
+          <div id="carpetasDrive" style="font-size:12px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
+          <div id="autoDetectado" style="font-size:12px;color:var(--muted);line-height:1.6"></div>
+        </div>
+        <p id="sinDrive" style="font-size:12px;color:var(--muted)">Las carpetas se crean apenas guardes la pieza — después volvé a abrirla acá para verlas.</p>
+      </div>
     </div>
-    <div class="field"><label>Texto (copy)</label><textarea id="fCopy"></textarea></div>
-    <div class="field"><label>Hashtags</label><input id="fHashtags" type="text"></div>
-    <div class="field"><label>Programado para</label><input id="fFecha" type="datetime-local"></div>
-    <div class="field" id="campoEstado" style="display:none">
-      <label>Estado</label>
-      <select id="fEstado">
-        <option value="idea">Idea</option>
-        <option value="production">Producción</option>
-        <option value="internal_review">Revisión interna</option>
-        <option value="corrections">Correcciones</option>
-        <option value="rev_corrections">Rev. correcciones</option>
-        <option value="client_review">Aprob. cliente</option>
-        <option value="approved">Aprobado</option>
-        <option value="scheduled">Programado</option>
-        <option value="published">Publicado</option>
-      </select>
-    </div>
-    <div id="seccionDrive" style="display:none;margin-top:4px;padding-top:14px;border-top:1px solid var(--line)">
-      <label style="margin-bottom:10px">Archivos &amp; Drive</label>
-      <p style="font-size:11px;color:var(--muted);margin:0 0 10px">El equipo de edición trabaja directo en estas carpetas de Drive. El video y la portada se detectan solos apenas aparecen en EDITADO — no hace falta pegar ningún link acá.</p>
-      <div id="carpetasDrive" style="font-size:12px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
-      <div id="autoDetectado" style="font-size:12px;color:var(--muted);line-height:1.6"></div>
-    </div>
+
     <div class="err" id="modalErr"></div>
 
     <div class="modal-actions">
@@ -312,6 +327,7 @@ function limpiarModal() {
   $('seccionDrive').style.display = 'none';
   $('carpetasDrive').innerHTML = '';
   $('autoDetectado').innerHTML = '';
+  $('sinDrive').style.display = 'block';
 }
 
 function abrirCreacion() {
@@ -369,6 +385,7 @@ async function abrirEdicion(id) {
   if (p.metricool_status) autoLineas.push(`Metricool: ${p.metricool_status}${p.metricool_error ? ' — ' + p.metricool_error : ''}`);
   $('autoDetectado').innerHTML = autoLineas.join('<br>');
   $('seccionDrive').style.display = 'block';
+  $('sinDrive').style.display = 'none';
 
   $('btnMetricool').style.display = 'inline-block';
   $('btnRevisarEditado').style.display = p.drive_editado_folder_id ? 'inline-block' : 'none';
