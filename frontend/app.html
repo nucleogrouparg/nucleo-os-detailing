@@ -346,6 +346,24 @@ table tbody tr:hover td{background:var(--surface-2)}
       <p style="font-size:11px;color:var(--muted);margin:4px 0 0">Para que la pestaña Marketing muestre el contenido real de este cliente. Se completa una sola vez; sin esto no va a aparecer acá.</p>
     </div>
 
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:14px 0 8px">Contenido (Drive / Metricool)</div>
+    <div class="field">
+      <label>ID de blog en Metricool</label>
+      <div style="display:flex;gap:8px">
+        <input id="cMetricoolBlogId" style="flex:1" placeholder="Ej: 7176083">
+        <button class="btn ghost small" type="button" id="cAbrirMetricool">Metricool</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin:4px 0 0">Lo ves en la URL del planner de Metricool (planner/autolist?blogId=...). Hace falta para programar posteos desde Contenido.</p>
+    </div>
+    <div class="field">
+      <label>Link a la carpeta general en Drive</label>
+      <div style="display:flex;gap:8px">
+        <input id="cDriveRootFolderUrl" style="flex:1" placeholder="https://drive.google.com/drive/folders/...">
+        <button class="btn ghost small" type="button" id="cAbrirDrive">Drive General</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin:4px 0 0">Solo para tenerla a mano; no reemplaza la estructura de carpetas que arma el sistema.</p>
+    </div>
+
     <div style="display:flex;align-items:center;gap:8px;margin:14px 0 4px">
       <input type="checkbox" id="cAnthropic" style="width:auto">
       <label style="margin:0" for="cAnthropic">Ya creé el perfil de Anthropic separado para este cliente</label>
@@ -582,7 +600,8 @@ window.abrirModalCliente = async (clientId) => {
   $('cErr').textContent = '';
   ['cNombre', 'cZona', 'cCupo', 'cDireccion', 'cTelefono', 'cPersonaContacto', 'cHorario', 'cLogoUrl',
     'cServNombre', 'cServPrecioAuto', 'cServPrecioCamioneta', 'cServDuracion', 'cDuenoEmail',
-    'cMetaAdAccount', 'cMetaPageId', 'cAnthropicPerfilNombre', 'cMarketingClientId'].forEach((id) => { $(id).value = ''; });
+    'cMetaAdAccount', 'cMetaPageId', 'cAnthropicPerfilNombre', 'cMarketingClientId',
+    'cMetricoolBlogId', 'cDriveRootFolderUrl'].forEach((id) => { $(id).value = ''; });
   $('cColorPrimario').value = '#D11F2B';
   $('cColorSecundario').value = '#A8141F';
   $('cMetaSocioEstado').value = '';
@@ -617,6 +636,8 @@ window.abrirModalCliente = async (clientId) => {
       $('cAnthropic').checked = !!c.perfil_anthropic_creado;
       $('cAnthropicPerfilNombre').value = c.anthropic_perfil_nombre || '';
       $('cMarketingClientId').value = c.marketing_client_id || '';
+      $('cMetricoolBlogId').value = c.metricool_blog_id || '';
+      $('cDriveRootFolderUrl').value = c.drive_root_folder_url || '';
       $('cBorrarNombreEsperado').textContent = c.nombre || '';
     }
     try { existentesCredenciales = await api(`client-credenciales?clientId=${clientId}`); } catch (e) {}
@@ -653,6 +674,18 @@ $('cBorrarConfirmar').addEventListener('click', async () => {
 $('btnNuevoCliente').addEventListener('click', () => abrirModalCliente(null));
 $('cCancelar').addEventListener('click', () => $('overlayCliente').classList.remove('open'));
 
+const METRICOOL_USER_ID = '4788229';
+$('cAbrirMetricool').addEventListener('click', () => {
+  const blogId = $('cMetricoolBlogId').value.trim();
+  if (!blogId) { $('cErr').textContent = 'Primero cargá el ID de blog en Metricool.'; return; }
+  window.open(`https://app.metricool.com/planner/autolist?blogId=${encodeURIComponent(blogId)}&userId=${METRICOOL_USER_ID}`, '_blank');
+});
+$('cAbrirDrive').addEventListener('click', () => {
+  const url = $('cDriveRootFolderUrl').value.trim();
+  if (!url) { $('cErr').textContent = 'Primero pegá el link de la carpeta en Drive.'; return; }
+  window.open(url, '_blank');
+});
+
 $('cGuardar').addEventListener('click', async () => {
   $('cErr').textContent = '';
   const nombre = $('cNombre').value.trim();
@@ -682,6 +715,8 @@ $('cGuardar').addEventListener('click', async () => {
     perfil_anthropic_creado: $('cAnthropic').checked,
     anthropic_perfil_nombre: $('cAnthropicPerfilNombre').value.trim() || null,
     marketing_client_id: marketingClientId || null,
+    metricool_blog_id: $('cMetricoolBlogId').value.trim() || null,
+    drive_root_folder_url: $('cDriveRootFolderUrl').value.trim() || null,
     meta: {
       meta_ad_account_id: $('cMetaAdAccount').value.trim() || null,
       meta_page_id: $('cMetaPageId').value.trim() || null,

@@ -132,6 +132,8 @@ textarea{resize:vertical;min-height:70px}
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <select id="selCliente" style="min-width:220px"></select>
+        <button class="btn ghost small" id="btnDriveGeneral" type="button" style="display:none">Drive General</button>
+        <button class="btn ghost small" id="btnMetricool" type="button" style="display:none">Metricool</button>
         <button class="btn primary" id="btnNueva" type="button">+ Nueva pieza</button>
       </div>
     </div>
@@ -304,6 +306,18 @@ async function cargarClientes() {
   }
   $('selCliente').innerHTML = clientesCache.map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('');
   clienteActual = clientesCache[0].id;
+  pintarAccesos();
+}
+
+const METRICOOL_USER_ID = '4788229';
+function pintarAccesos() {
+  const c = clientesCache.find((x) => x.id === clienteActual);
+  const drive = c && c.drive_root_folder_url;
+  const blogId = c && c.metricool_blog_id;
+  $('btnDriveGeneral').style.display = drive ? 'inline-block' : 'none';
+  $('btnDriveGeneral').onclick = () => window.open(drive, '_blank');
+  $('btnMetricool').style.display = blogId ? 'inline-block' : 'none';
+  $('btnMetricool').onclick = () => window.open(`https://app.metricool.com/planner/autolist?blogId=${encodeURIComponent(blogId)}&userId=${METRICOOL_USER_ID}`, '_blank');
 }
 
 async function cargarPiezas() {
@@ -314,7 +328,7 @@ async function cargarPiezas() {
   render();
 }
 
-$('selCliente').addEventListener('change', (e) => { clienteActual = e.target.value; cargarPiezas(); });
+$('selCliente').addEventListener('change', (e) => { clienteActual = e.target.value; pintarAccesos(); cargarPiezas(); });
 
 function limpiarModal() {
   $('fTitulo').value = '';
