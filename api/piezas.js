@@ -27,12 +27,17 @@ function supa() {
   return createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+const CRON_SECRET = process.env.CRON_SECRET || '';
+
 module.exports = async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
 
-  try { await requireAdmin(req); }
-  catch (e) { return res.status(e.status || 401).json({ error: e.message }); }
+  const esSecreto = CRON_SECRET && req.headers.authorization === `Bearer ${CRON_SECRET}`;
+  if (!esSecreto) {
+    try { await requireAdmin(req); }
+    catch (e) { return res.status(e.status || 401).json({ error: e.message }); }
+  }
 
   try {
     if (req.method === 'GET') {

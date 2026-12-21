@@ -172,10 +172,12 @@ textarea{resize:vertical;min-height:70px}
         <option value="published">Publicado</option>
       </select>
     </div>
-    <div class="field"><label>Link editado (Drive o URL pública)</label><input id="fAsset" type="text" placeholder="https://drive.google.com/..."></div>
-    <div class="field"><label>Portada / miniatura (opcional, para reels)</label><input id="fPortada" type="text" placeholder="https://drive.google.com/..."></div>
-
-    <div id="driveInfo" style="font-size:12px;color:var(--muted)"></div>
+    <div id="seccionDrive" style="display:none;margin-top:4px;padding-top:14px;border-top:1px solid var(--line)">
+      <label style="margin-bottom:10px">Archivos &amp; Drive</label>
+      <p style="font-size:11px;color:var(--muted);margin:0 0 10px">El equipo de edición trabaja directo en estas carpetas de Drive. El video y la portada se detectan solos apenas aparecen en EDITADO — no hace falta pegar ningún link acá.</p>
+      <div id="carpetasDrive" style="font-size:12px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
+      <div id="autoDetectado" style="font-size:12px;color:var(--muted);line-height:1.6"></div>
+    </div>
     <div class="err" id="modalErr"></div>
 
     <div class="modal-actions">
@@ -306,10 +308,10 @@ function limpiarModal() {
   $('fHashtags').value = '';
   $('fFecha').value = '';
   $('fEstado').value = 'idea';
-  $('fAsset').value = '';
-  $('fPortada').value = '';
   $('modalErr').textContent = '';
-  $('driveInfo').innerHTML = '';
+  $('seccionDrive').style.display = 'none';
+  $('carpetasDrive').innerHTML = '';
+  $('autoDetectado').innerHTML = '';
 }
 
 function abrirCreacion() {
@@ -321,6 +323,13 @@ function abrirCreacion() {
   $('btnRevisarEditado').style.display = 'none';
   $('btnEliminar').style.display = 'none';
   $('overlay').classList.add('open');
+}
+
+function filaCarpeta(etiqueta, url) {
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+    <span style="color:var(--muted)">${etiqueta}</span>
+    ${url ? `<a href="${url}" target="_blank" rel="noopener" class="btn ghost small">Abrir</a>` : `<span style="color:var(--muted);font-size:11px">— todavía no se creó —</span>`}
+  </div>`;
 }
 
 function aDatetimeLocal(iso) {
@@ -344,14 +353,22 @@ async function abrirEdicion(id) {
   $('fFecha').value = aDatetimeLocal(p.scheduled_for);
   $('campoEstado').style.display = 'block';
   $('fEstado').value = p.status;
-  $('fAsset').value = p.asset_url || '';
-  $('fPortada').value = (p.production_brief && p.production_brief.portada) || '';
 
-  const info = [];
-  if (p.drive_pieza_folder_url) info.push(`<a href="${p.drive_pieza_folder_url}" target="_blank" rel="noopener">Abrir carpeta en Drive</a>`);
-  if (p.drive_error) info.push(`<span style="color:var(--bad)">Drive: ${p.drive_error}</span>`);
-  if (p.metricool_status) info.push(`Metricool: ${p.metricool_status}${p.metricool_error ? ' — ' + p.metricool_error : ''}`);
-  $('driveInfo').innerHTML = info.join('<br>');
+  $('carpetasDrive').innerHTML = [
+    filaCarpeta('Carpeta de la pieza', p.drive_pieza_folder_url),
+    filaCarpeta('Carpeta CRUDO (material sin editar)', p.drive_crudo_folder_url),
+    filaCarpeta('Carpeta EDITADO (acá va la pieza final)', p.drive_editado_folder_url),
+  ].join('');
+
+  const portadaActual = (p.production_brief && p.production_brief.portada) || p.asset_portada_url || null;
+  const autoLineas = [
+    `Video detectado: ${p.asset_url ? `<a href="${p.asset_url}" target="_blank" rel="noopener">abrir</a>` : '— ninguno todavía, subí el editado a la carpeta EDITADO —'}`,
+    `Portada: ${portadaActual ? `<a href="${portadaActual}" target="_blank" rel="noopener">abrir</a>` : '— se usa el primer frame del video si no hay una imagen aparte en EDITADO —'}`,
+  ];
+  if (p.drive_error) autoLineas.push(`<span style="color:var(--bad)">Drive: ${p.drive_error}</span>`);
+  if (p.metricool_status) autoLineas.push(`Metricool: ${p.metricool_status}${p.metricool_error ? ' — ' + p.metricool_error : ''}`);
+  $('autoDetectado').innerHTML = autoLineas.join('<br>');
+  $('seccionDrive').style.display = 'block';
 
   $('btnMetricool').style.display = 'inline-block';
   $('btnRevisarEditado').style.display = p.drive_editado_folder_id ? 'inline-block' : 'none';
@@ -370,8 +387,6 @@ $('btnGuardar').addEventListener('click', async () => {
     copyBody: $('fCopy').value || null,
     hashtags: $('fHashtags').value || null,
     scheduledFor: $('fFecha').value ? new Date($('fFecha').value).toISOString() : null,
-    assetUrl: $('fAsset').value || null,
-    portada: $('fPortada').value || null,
   };
   if (!payload.title) { $('modalErr').textContent = 'Falta el título'; return; }
 
