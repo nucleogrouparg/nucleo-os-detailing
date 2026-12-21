@@ -78,9 +78,6 @@ module.exports = async function handler(req, res) {
     if (req.method === 'POST') {
       const body = req.body || {};
       if (!body.nombre || !body.nombre.trim()) return res.status(400).json({ error: 'Falta el nombre del negocio' });
-      if (!body.servicio || !body.servicio.nombre || !body.servicio.nombre.trim()) {
-        return res.status(400).json({ error: 'Falta al menos un servicio' });
-      }
 
       // drive_estructura arranca en true: todo cliente nuevo nace ya operable
       // en Contenido, sin el paso manual que hoy hace falta para los viejos.
@@ -90,16 +87,19 @@ module.exports = async function handler(req, res) {
         body: { ...soloCamposCliente(body), drive_estructura: true },
       });
 
-      await db('client_services', {
-        method: 'POST',
-        body: {
-          client_id: cliente.id,
-          nombre: body.servicio.nombre,
-          precio_auto: body.servicio.precio_auto || null,
-          precio_camioneta: body.servicio.precio_camioneta || null,
-          duracion_min: body.servicio.duracion_min || 60,
-        },
-      });
+      // Todo lo demás se puede completar después: el alta solo exige el nombre.
+      if (body.servicio && body.servicio.nombre && body.servicio.nombre.trim()) {
+        await db('client_services', {
+          method: 'POST',
+          body: {
+            client_id: cliente.id,
+            nombre: body.servicio.nombre,
+            precio_auto: body.servicio.precio_auto || null,
+            precio_camioneta: body.servicio.precio_camioneta || null,
+            duracion_min: body.servicio.duracion_min || 60,
+          },
+        });
+      }
 
       await upsertPautaConfig(cliente.id, body.meta);
 
