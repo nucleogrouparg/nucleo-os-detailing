@@ -8,7 +8,9 @@
 //                                            (reach, likes, comments, saves)
 //                                            y las guarda en pieces.metrics
 //
-// Auth: admin (requireAdmin). Portado de Nucleo OS (api/metricool.js),
+// Auth: admin (requireAdmin), o `Authorization: Bearer <CRON_SECRET>` (mismo
+// atajo que /api/drive-sync, para probar por curl sin sesión de usuario).
+// Portado de Nucleo OS (api/metricool.js),
 // recortado: sin el fallback a client_assets (acá no existió nunca el
 // flujo viejo del Designer) y sin el candado de portal de cliente
 // (todavía no hay portal de aprobación construido sobre content_pieces).
@@ -342,8 +344,12 @@ module.exports = async function handler(req, res) {
     return res.status(503).json({ error: 'Faltan METRICOOL_API_KEY o METRICOOL_USER_ID en Vercel env' });
   }
 
-  try { await requireAdmin(req); }
-  catch (e) { return res.status(e.status || 401).json({ error: e.message }); }
+  const CRON_SECRET = process.env.CRON_SECRET || '';
+  const esSecreto = CRON_SECRET && req.headers.authorization === `Bearer ${CRON_SECRET}`;
+  if (!esSecreto) {
+    try { await requireAdmin(req); }
+    catch (e) { return res.status(e.status || 401).json({ error: e.message }); }
+  }
 
   try {
     // === GET: pull métricas de una pieza ===
