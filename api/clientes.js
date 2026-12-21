@@ -21,6 +21,7 @@ const CAMPOS_CLIENTE = [
   'costos_fijos_mensuales', 'costos_fijos_categoria',
   'perfil_anthropic_creado', 'anthropic_perfil_nombre',
   'marketing_client_id',
+  'metricool_blog_id', 'drive_root_folder_url',
 ];
 
 function soloCamposCliente(body) {
