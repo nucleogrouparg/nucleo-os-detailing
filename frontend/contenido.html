@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nucleo OS Detailing · Contenido</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#fbeaea;
+  --accent:#D11F2B; --accent-2:#A8141F; --good:#15803d; --warn:#b45309; --bad:#be123c; --off:#9a99a5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif}
+h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
+.wrap{max-width:none;margin:0 auto;position:relative}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:16px}
+.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.navlink{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+.navlink.active{background:var(--accent);color:#fff}
+.navlink.disabled{opacity:.35;cursor:default}
+.navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
+
+.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+main{padding:26px 28px;display:flex;flex-direction:column;gap:26px;position:relative;z-index:1}
+.section-title{font-size:13px;display:flex;align-items:center;gap:6px}
+.section-title::before{content:'—';color:var(--accent)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.kpi .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-family:'Oswald',sans-serif}
+.kpi .val{font-family:'Oswald',sans-serif;font-size:26px;margin-top:6px;font-weight:700;font-variant-numeric:tabular-nums}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+
+.btn{font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.03em;border-radius:999px;padding:9px 18px;border:1px solid var(--line);cursor:pointer;background:var(--surface);color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.btn.bad{background:var(--surface);border-color:var(--bad);color:var(--bad)}
+.btn.small{padding:7px 14px;font-size:10px}
+.logout{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-align:left;padding:0;text-decoration:underline}
+
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+input,select,textarea{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 11px;font-size:13px;font-family:'Inter',sans-serif}
+textarea{resize:vertical;min-height:70px}
+.field{margin-bottom:12px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto}
+.modal h3{font-size:16px;margin-bottom:16px;text-transform:none;font-family:'Inter',sans-serif;letter-spacing:0;font-weight:600}
+.modal h3::before{content:none}
+.err{color:var(--warn);font-size:12px;margin-top:10px;min-height:16px}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+
+.board{display:grid;grid-template-columns:repeat(9,minmax(200px,1fr));gap:14px;overflow-x:auto}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;min-width:220px}
+.colh{display:flex;align-items:center;gap:8px;padding:4px 6px 12px}
+.colh .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.colh .t{font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.colh .c{margin-left:auto;font-family:'Oswald',sans-serif;font-size:11px;color:var(--muted)}
+.piece-card{display:block;width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:11px 12px;margin-bottom:9px;cursor:pointer;color:var(--fg);font:inherit}
+.piece-card:hover{border-color:var(--accent)}
+.piece-card .tt{font-size:13px;font-weight:600;line-height:1.32}
+.piece-card .ft{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.piece-card .fmt{font-family:'Oswald',sans-serif;font-size:10px;color:var(--muted);text-transform:uppercase}
+.piece-card .late{color:var(--bad)}
+.piece-card .warn{color:var(--warn);font-size:11px;margin-top:6px}
+.col-empty{font-size:11px;color:var(--muted);opacity:.5;padding:8px 6px;text-align:center}
+
+.navToggle{display:none;background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--fg)}
+@media (max-width:860px){
+  .navToggle{display:flex;align-items:center;justify-content:center}
+  nav.tabs{flex-basis:100%;display:none;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:10px}
+  nav.tabs.open{display:flex}
+  .navlink{width:100%;text-align:left}
+  .statusbar{flex-basis:100%}
+}
+@media (max-width:600px){
+  main{padding:16px}
+  .topbar{padding:12px 16px}
+  input,select,textarea{font-size:16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">N</div>
+      <div>
+        <div class="brand-name">Nucleo OS</div>
+        <div class="brand-sub">Detailing · System</div>
+      </div>
+    </div>
+    <button class="navToggle" id="navToggle" type="button" aria-label="Menú">☰</button>
+    <nav class="tabs">
+      <a href="/resumen-system.html" class="navlink">Resumen</a>
+      <a href="/app.html" class="navlink">Clientes</a>
+      <a href="/alertas.html" class="navlink">Alertas</a>
+      <a href="/pauta-system.html" class="navlink">Pauta</a>
+      <a href="/reservas.html" class="navlink">Reservas</a>
+      <a href="/marketing-system.html" class="navlink">Marketing</a>
+      <a href="/contenido.html" class="navlink active">Contenido</a>
+      <a href="/caja-system.html" class="navlink">Caja</a>
+      <a href="/costos-ia-system.html" class="navlink">Costos IA</a>
+      <span class="navlink disabled">Configuración</span>
+      <a href="/usuarios-system.html" class="navlink">Usuarios y accesos</a>
+    </nav>
+    <div class="statusbar">
+      <span style="font-size:11px;color:var(--off)" id="whoami">admin · Núcleo</span>
+      <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="section-head">
+      <div>
+        <h1 class="section-title">Contenido</h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:6px">Pipeline propio de nucleo-os-detailing: Drive y Metricool corren nativo acá. Solo clientes con la estructura de Drive activada.</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <select id="selCliente" style="min-width:220px"></select>
+        <button class="btn primary" id="btnNueva" type="button">+ Nueva pieza</button>
+      </div>
+    </div>
+
+    <div id="kpis" class="kpi-row"></div>
+    <div id="aviso" style="color:var(--warn);font-size:12px"></div>
+
+    <div class="board" id="board"></div>
+  </main>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="modalTitulo">Nueva pieza</h3>
+    <div class="field"><label>Título</label><input id="fTitulo" type="text" maxlength="200"></div>
+    <div class="field"><label>Red</label>
+      <select id="fPlatform">
+        <option value="">— sin elegir —</option>
+        <option value="ig_post">IG Post</option>
+        <option value="ig_reel">IG Reel</option>
+        <option value="ig_story">IG Story</option>
+        <option value="facebook">Facebook</option>
+        <option value="linkedin">LinkedIn</option>
+        <option value="tiktok">TikTok</option>
+        <option value="youtube_short">YouTube Short</option>
+      </select>
+    </div>
+    <div class="field"><label>Texto (copy)</label><textarea id="fCopy"></textarea></div>
+    <div class="field"><label>Hashtags</label><input id="fHashtags" type="text"></div>
+    <div class="field"><label>Programado para</label><input id="fFecha" type="datetime-local"></div>
+    <div class="field" id="campoEstado" style="display:none">
+      <label>Estado</label>
+      <select id="fEstado">
+        <option value="idea">Idea</option>
+        <option value="production">Producción</option>
+        <option value="internal_review">Revisión interna</option>
+        <option value="corrections">Correcciones</option>
+        <option value="rev_corrections">Rev. correcciones</option>
+        <option value="client_review">Aprob. cliente</option>
+        <option value="approved">Aprobado</option>
+        <option value="scheduled">Programado</option>
+        <option value="published">Publicado</option>
+      </select>
+    </div>
+    <div class="field"><label>Link editado (Drive o URL pública)</label><input id="fAsset" type="text" placeholder="https://drive.google.com/..."></div>
+    <div class="field"><label>Portada / miniatura (opcional, para reels)</label><input id="fPortada" type="text" placeholder="https://drive.google.com/..."></div>
+
+    <div id="driveInfo" style="font-size:12px;color:var(--muted)"></div>
+    <div class="err" id="modalErr"></div>
+
+    <div class="modal-actions">
+      <button class="btn primary" id="btnGuardar" type="button">Guardar</button>
+      <button class="btn ghost" id="btnMetricool" type="button" style="display:none">Programar en Metricool</button>
+      <button class="btn ghost" id="btnRevisarEditado" type="button" style="display:none">Revisar EDITADO ahora</button>
+      <button class="btn bad" id="btnEliminar" type="button" style="display:none">Eliminar</button>
+      <button class="btn ghost" id="btnCerrar" type="button">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL  = '%%SUPABASE_URL%%';
+const SUPABASE_ANON = '%%SUPABASE_ANON_KEY%%';
+const $ = (id) => document.getElementById(id);
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('sb_session') || 'null'); } catch (e) {}
+if (!session || !session.access_token || (session.expires_at && session.expires_at * 1000 < Date.now())) {
+  window.location.href = '/index.html';
+}
+
+$('logoutBtn').addEventListener('click', async () => {
+  try {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${session.access_token}` },
+    });
+  } catch (e) {}
+  localStorage.removeItem('sb_session');
+  window.location.href = '/index.html';
+});
+
+var navToggle = document.getElementById('navToggle');
+if (navToggle) navToggle.addEventListener('click', function () { document.querySelector('nav.tabs').classList.toggle('open'); });
+
+function auth() { return { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }; }
+
+const COLS = [
+  { k: 'idea',            t: 'Ideas',             dot: 'var(--muted)' },
+  { k: 'production',      t: 'Producción',        dot: 'var(--accent-2)' },
+  { k: 'internal_review', t: 'Revisión interna',  dot: 'var(--warn)' },
+  { k: 'corrections',     t: 'Correcciones',       dot: 'var(--bad)' },
+  { k: 'rev_corrections', t: 'Rev. correcciones',  dot: 'var(--warn)' },
+  { k: 'client_review',   t: 'Aprob. cliente',     dot: 'var(--accent)' },
+  { k: 'approved',        t: 'Aprobado',           dot: 'var(--good)' },
+  { k: 'scheduled',       t: 'Programado',         dot: 'var(--good)' },
+  { k: 'published',       t: 'Publicado',          dot: 'var(--good)' },
+];
+const PLATAFORMA_LABEL = {
+  ig_post: 'IG Post', ig_reel: 'IG Reel', ig_story: 'IG Story',
+  linkedin: 'LinkedIn', facebook: 'Facebook', tiktok: 'TikTok', youtube_short: 'YouTube',
+};
+
+let clientesCache = [];
+let piezasCache = [];
+let clienteActual = null;
+let piezaActual = null; // null = creando
+let hoy = new Date().toISOString().slice(0, 10);
+
+function render() {
+  const activas = piezasCache.filter((p) => p.status !== 'published');
+  const atrasadas = activas.filter((p) => p.scheduled_for && p.scheduled_for.slice(0, 10) < hoy);
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Piezas activas</div><div class="val">${activas.length}</div></div>
+    <div class="kpi" style="border-color:rgba(190,18,60,.3)"><div class="lbl" style="color:var(--bad)">Atrasadas</div><div class="val" style="color:var(--bad)">${atrasadas.length}</div></div>
+  `;
+
+  $('board').innerHTML = COLS.map((col) => {
+    const items = piezasCache.filter((p) => p.status === col.k);
+    const cards = items.map((p) => {
+      const atrasada = p.status !== 'published' && p.scheduled_for && p.scheduled_for.slice(0, 10) < hoy;
+      const fecha = p.scheduled_for || p.published_at;
+      const avisos = [];
+      if (p.drive_error) avisos.push('Drive: ' + p.drive_error);
+      if (p.metricool_status === 'failed') avisos.push('Metricool: ' + (p.metricool_error || 'falló'));
+      return `
+        <button class="piece-card" data-id="${p.id}" type="button">
+          <div class="tt">${p.title}</div>
+          <div class="ft">
+            <span class="fmt ${atrasada ? 'late' : ''}">${PLATAFORMA_LABEL[p.platform] || p.platform || '—'}${fecha ? ' · ' + fecha.slice(0, 10) : ''}</span>
+          </div>
+          ${avisos.length ? `<div class="warn">${avisos.join(' · ')}</div>` : ''}
+        </button>`;
+    }).join('');
+    return `
+      <div class="col">
+        <div class="colh"><span class="dot" style="background:${col.dot}"></span><span class="t">${col.t}</span><span class="c">${items.length}</span></div>
+        ${items.length ? cards : `<div class="col-empty">—</div>`}
+      </div>`;
+  }).join('');
+
+  document.querySelectorAll('.piece-card').forEach((el) => {
+    el.addEventListener('click', () => abrirEdicion(el.dataset.id));
+  });
+}
+
+async function cargarClientes() {
+  const res = await fetch('/api/clientes', { headers: auth() });
+  if (!res.ok) throw new Error('No pude cargar clientes');
+  const todos = await res.json();
+  clientesCache = todos.filter((c) => c.drive_estructura);
+  if (!clientesCache.length) {
+    $('aviso').textContent = 'Ningún cliente tiene la estructura de Drive activada todavía (clients.drive_estructura).';
+    $('selCliente').innerHTML = '';
+    $('btnNueva').disabled = true;
+    return;
+  }
+  $('selCliente').innerHTML = clientesCache.map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('');
+  clienteActual = clientesCache[0].id;
+}
+
+async function cargarPiezas() {
+  if (!clienteActual) return;
+  const res = await fetch(`/api/piezas?clientId=${clienteActual}`, { headers: auth() });
+  if (!res.ok) { $('aviso').textContent = (await res.json().catch(() => ({}))).error || 'Error cargando piezas'; return; }
+  piezasCache = await res.json();
+  render();
+}
+
+$('selCliente').addEventListener('change', (e) => { clienteActual = e.target.value; cargarPiezas(); });
+
+function limpiarModal() {
+  $('fTitulo').value = '';
+  $('fPlatform').value = '';
+  $('fCopy').value = '';
+  $('fHashtags').value = '';
+  $('fFecha').value = '';
+  $('fEstado').value = 'idea';
+  $('fAsset').value = '';
+  $('fPortada').value = '';
+  $('modalErr').textContent = '';
+  $('driveInfo').innerHTML = '';
+}
+
+function abrirCreacion() {
+  piezaActual = null;
+  limpiarModal();
+  $('modalTitulo').textContent = 'Nueva pieza';
+  $('campoEstado').style.display = 'none';
+  $('btnMetricool').style.display = 'none';
+  $('btnRevisarEditado').style.display = 'none';
+  $('btnEliminar').style.display = 'none';
+  $('overlay').classList.add('open');
+}
+
+function aDatetimeLocal(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+async function abrirEdicion(id) {
+  const res = await fetch(`/api/piezas?id=${id}`, { headers: auth() });
+  if (!res.ok) return;
+  const p = await res.json();
+  piezaActual = p;
+  limpiarModal();
+  $('modalTitulo').textContent = 'Editar pieza';
+  $('fTitulo').value = p.title || '';
+  $('fPlatform').value = p.platform || '';
+  $('fCopy').value = p.copy_body || '';
+  $('fHashtags').value = p.hashtags || '';
+  $('fFecha').value = aDatetimeLocal(p.scheduled_for);
+  $('campoEstado').style.display = 'block';
+  $('fEstado').value = p.status;
+  $('fAsset').value = p.asset_url || '';
+  $('fPortada').value = (p.production_brief && p.production_brief.portada) || '';
+
+  const info = [];
+  if (p.drive_pieza_folder_url) info.push(`<a href="${p.drive_pieza_folder_url}" target="_blank" rel="noopener">Abrir carpeta en Drive</a>`);
+  if (p.drive_error) info.push(`<span style="color:var(--bad)">Drive: ${p.drive_error}</span>`);
+  if (p.metricool_status) info.push(`Metricool: ${p.metricool_status}${p.metricool_error ? ' — ' + p.metricool_error : ''}`);
+  $('driveInfo').innerHTML = info.join('<br>');
+
+  $('btnMetricool').style.display = 'inline-block';
+  $('btnRevisarEditado').style.display = p.drive_editado_folder_id ? 'inline-block' : 'none';
+  $('btnEliminar').style.display = 'inline-block';
+  $('overlay').classList.add('open');
+}
+
+$('btnNueva').addEventListener('click', abrirCreacion);
+$('btnCerrar').addEventListener('click', () => $('overlay').classList.remove('open'));
+
+$('btnGuardar').addEventListener('click', async () => {
+  $('modalErr').textContent = '';
+  const payload = {
+    title: $('fTitulo').value.trim(),
+    platform: $('fPlatform').value || null,
+    copyBody: $('fCopy').value || null,
+    hashtags: $('fHashtags').value || null,
+    scheduledFor: $('fFecha').value ? new Date($('fFecha').value).toISOString() : null,
+    assetUrl: $('fAsset').value || null,
+    portada: $('fPortada').value || null,
+  };
+  if (!payload.title) { $('modalErr').textContent = 'Falta el título'; return; }
+
+  try {
+    let res;
+    if (piezaActual) {
+      payload.status = $('fEstado').value;
+      res = await fetch(`/api/piezas?id=${piezaActual.id}`, { method: 'PATCH', headers: auth(), body: JSON.stringify(payload) });
+    } else {
+      payload.clientId = clienteActual;
+      res = await fetch('/api/piezas', { method: 'POST', headers: auth(), body: JSON.stringify(payload) });
+    }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error guardando');
+    $('overlay').classList.remove('open');
+    await cargarPiezas();
+  } catch (e) {
+    $('modalErr').textContent = e.message;
+  }
+});
+
+$('btnEliminar').addEventListener('click', async () => {
+  if (!piezaActual) return;
+  if (!confirm(`¿Eliminar "${piezaActual.title}"? La carpeta de Drive se archiva en _Eliminadas, no se borra.`)) return;
+  const res = await fetch(`/api/piezas?id=${piezaActual.id}`, { method: 'DELETE', headers: auth() });
+  if (!res.ok) { $('modalErr').textContent = (await res.json().catch(() => ({}))).error || 'Error eliminando'; return; }
+  $('overlay').classList.remove('open');
+  await cargarPiezas();
+});
+
+$('btnMetricool').addEventListener('click', async () => {
+  if (!piezaActual) return;
+  $('modalErr').textContent = 'Programando…';
+  const res = await fetch('/api/metricool', { method: 'POST', headers: auth(), body: JSON.stringify({ piece_id: piezaActual.id }) });
+  const data = await res.json();
+  $('modalErr').textContent = res.ok ? '' : (data.error || 'Error programando en Metricool');
+  if (res.ok) { $('overlay').classList.remove('open'); await cargarPiezas(); }
+});
+
+$('btnRevisarEditado').addEventListener('click', async () => {
+  if (!piezaActual) return;
+  $('modalErr').textContent = 'Revisando EDITADO…';
+  const res = await fetch(`/api/drive-sync?pieza=${piezaActual.id}&editado=1`, { headers: auth() });
+  const data = await res.json();
+  $('modalErr').textContent = res.ok ? '' : (data.error || 'Error revisando Drive');
+  if (res.ok) { $('overlay').classList.remove('open'); await cargarPiezas(); }
+});
+
+(async function init() {
+  try {
+    await cargarClientes();
+    await cargarPiezas();
+  } catch (e) {
+    $('aviso').textContent = e.message;
+  }
+})();
+</script>
+</body>
+</html>
