@@ -62,8 +62,9 @@ function leerNombre(nombre) {
     }
   }
   // Sin prefijo reconocido, el nombre entero es el título. Ojo: NO se parte
-  // por el guión igual, porque "Router TP-Link 4G" se llama así.
-  return { title: limpio.slice(0, 200) || 'Sin título', platform: null };
+  // por el guión igual, porque "Router TP-Link 4G" se llama así. El buzón es
+  // de videos: por defecto nace como Reel, no sin formato.
+  return { title: limpio.slice(0, 200) || 'Sin título', platform: 'ig_reel' };
 }
 
 // La última vez que algo se movió acá adentro, en milisegundos.
@@ -100,8 +101,8 @@ function instrucciones(cliente) {
     '  STORY - Detrás de escena',
     '  POST - Novedades de la semana',
     '',
-    'Si no ponés nada, la pieza igual se crea y el formato se elige después',
-    'desde el tablero.',
+    'Si no ponés nada, nace igual como Reel (es lo que se sube acá). Se puede',
+    'cambiar después desde el tablero si hace falta otro formato.',
     '',
     'Esperá a que terminen de subir todos los videos antes de irte: la carpeta',
     'se procesa recién cuando deja de moverse por unos minutos.',
