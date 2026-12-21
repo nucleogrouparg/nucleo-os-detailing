@@ -12,7 +12,16 @@
 // parte de este endpoint.
 // ============================================================
 
+const { createClient } = require('@supabase/supabase-js');
 const { db, cors, requireAdmin, hoyAR } = require('./_lib/db');
+const driveBuzon = require('./_lib/drive-buzon');
+const driveCarpetas = require('./_lib/drive-carpetas');
+
+function supa() {
+  return createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
 
 const CAMPOS_CLIENTE = [
   'nombre', 'vertical', 'zona', 'cupo_simultaneo',
@@ -99,6 +108,17 @@ module.exports = async function handler(req, res) {
             duracion_min: body.servicio.duracion_min || 60,
           },
         });
+      }
+
+      // Best-effort: abre ya el buzón de Drive del cliente (con su LEEME),
+      // para que esté ahí esperando sin que haga falta cargar una pieza
+      // primero. Nunca rompe el alta si Drive no está configurado o falla.
+      if (driveCarpetas.isEnabled()) {
+        try {
+          await driveBuzon.revisarCliente(supa(), { id: cliente.id, nombre: cliente.nombre }, { errores: [] });
+        } catch (e) {
+          console.warn('[clientes] no pude crear el buzón de Drive:', e.message);
+        }
       }
 
       await upsertPautaConfig(cliente.id, body.meta);

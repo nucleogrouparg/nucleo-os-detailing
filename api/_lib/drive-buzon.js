@@ -225,4 +225,4 @@ async function revisarBuzones(db) {
   return { ok: true, clientes: clientes.length, ...out };
 }
 
-module.exports = { revisarBuzones, leerNombre, minutosQuietud, BUZON };
+module.exports = { revisarBuzones, revisarCliente, leerNombre, minutosQuietud, BUZON };
