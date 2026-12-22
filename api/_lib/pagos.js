@@ -44,7 +44,7 @@ async function registrarIngreso({ clientId, leadId, turnoId, monto, categoria, m
       match_tipo: matchTipo || 'sin_vincular',
       fecha: fecha || undefined,
       wa_msg_id: waMsgId || null,
-      wa_eco_msg_id: waEcoMsgId || null,
+      wa_eco_msg_ids: waEcoMsgId ? [waEcoMsgId] : [],
     },
   });
   const saldo = destino ? await saldoTurno(destino) : null;

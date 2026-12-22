@@ -32,12 +32,14 @@ module.exports = async function handler(req, res) {
       await requireClientSectionAccess(req, clientId, 'calendario');
 
       // Lookup exacto por un mensaje de WhatsApp: el que lo creó (dedup de un
-      // webhook reentregado) o el eco con el que el bot confirmó (encontrar
-      // el turno al citarlo para corregir/borrar) — rdetail-bot no siempre
-      // sabe cuál de los dos es, así que matchea cualquiera de las dos columnas.
+      // webhook reentregado) o CUALQUIERA de los ecos con los que el bot lo
+      // confirmó alguna vez (encontrar el turno al citarlo para
+      // corregir/borrar, aunque se cite la reserva original y no la última
+      // corrección — ver sql/033) — rdetail-bot no siempre sabe cuál es, así
+      // que matchea contra wa_msg_id o el array wa_eco_msg_ids.
       if (waMsgId) {
         const q = encodeURIComponent(waMsgId);
-        const turnos = await db(`turnos?client_id=eq.${clientId}&or=(wa_msg_id.eq.${q},wa_eco_msg_id.eq.${q})&select=id`);
+        const turnos = await db(`turnos?client_id=eq.${clientId}&or=(wa_msg_id.eq.${q},wa_eco_msg_ids.cs.{${q}})&select=id`);
         return res.status(200).json(turnos);
       }
 
@@ -134,7 +136,7 @@ module.exports = async function handler(req, res) {
           precio_acordado: precioAcordado,
           notas: notas || null,
           wa_msg_id: waMsgId || null,
-          wa_eco_msg_id: waEcoMsgId || null,
+          wa_eco_msg_ids: waEcoMsgId ? [waEcoMsgId] : [],
         },
       });
 
@@ -172,7 +174,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'PATCH') {
       const { id } = req.query;
       if (!id) return res.status(400).json({ error: 'Falta id' });
-      const actual = (await db(`turnos?id=eq.${id}&select=client_id`))[0];
+      const actual = (await db(`turnos?id=eq.${id}&select=client_id,wa_eco_msg_ids`))[0];
       if (!actual) return res.status(404).json({ error: 'No existe ese turno' });
       await requireClientSectionAccess(req, actual.client_id, 'calendario', { acciones: true });
 
@@ -189,7 +191,13 @@ module.exports = async function handler(req, res) {
       }
       if (estado !== undefined) patch.estado = estado;
       if (notas !== undefined) patch.notas = notas;
-      if (waEcoMsgId !== undefined) patch.wa_eco_msg_id = waEcoMsgId || null;
+      // Se AGREGA al array en vez de pisarlo (sql/033): cada corrección manda
+      // un mensaje de confirmación nuevo, y cualquiera de los anteriores —
+      // incluida la reserva original — tiene que seguir sirviendo para citar.
+      if (waEcoMsgId) {
+        const previos = actual.wa_eco_msg_ids || [];
+        if (!previos.includes(waEcoMsgId)) patch.wa_eco_msg_ids = [...previos, waEcoMsgId];
+      }
 
       // Si en el modal se tocó teléfono/nombre, re-matchea para no dejar el
       // turno vinculado a un lead viejo o sin nombre corregido.
