@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nucleo OS Detailing · Ficha de cliente</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=optional">
 <style>
 :root{
   --bg:#f7f7f8; --surface:#ffffff; --surface-2:#fafafa; --line:#e4e4ea; --fg:#16161d; --muted:#6b6b76; --accent-tint:#fbeaea;
@@ -15,23 +15,25 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui
 h1,h2,h3{margin:0;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;font-weight:600}
 .wrap{max-width:none;margin:0 auto;position:relative}
 
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
-.brand{display:flex;align-items:center;gap:10px}
-.brand .mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:16px}
-.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;letter-spacing:.05em}
-.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 22px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:8px;flex:none;order:1}
+.brand .mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2),var(--accent));flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Oswald',sans-serif;font-weight:700;font-size:13px}
+.brand-name{font-family:'Oswald',sans-serif;font-weight:700;font-size:12px;letter-spacing:.05em;line-height:1.2}
+.brand-sub{font-size:8.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:inline-block;min-width:120px;white-space:nowrap}
 
-nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
-.navlink{padding:9px 16px;border-radius:999px;text-decoration:none;font-size:11px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);white-space:nowrap}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap;order:3}
+.navlink{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;text-decoration:none;font-size:10.5px;font-weight:700;font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);white-space:nowrap}
+.navlink .ico{font-size:12px;font-family:'Inter',sans-serif;font-weight:400}
 .navlink.active{background:var(--accent);color:#fff}
 .navlink.disabled{opacity:.35;cursor:default}
 .navlink:not(.active):not(.disabled):hover{background:var(--surface-2)}
 
-.statusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-basis:100%;justify-content:flex-end}
+.statusbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;order:5;flex-basis:100%}
 .icon-btn{background:none;border:none;color:var(--fg);width:20px;height:20px;border-radius:999px;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
 .icon-btn:hover{background:var(--surface-2)}
-.search-wrap{position:relative}
-.search-input{width:200px;border-radius:999px;padding:7px 14px;font-size:12px}
+.search-wrap{position:relative;order:4;margin-left:auto}
+.search-input{width:190px;border-radius:999px;padding:7px 12px;font-size:12px;transition:width .15s ease}
+.search-input:focus{width:250px}
 .search-results{position:absolute;top:calc(100% + 6px);left:0;width:300px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:8px;z-index:30;display:none}
 .search-results.open{display:block}
 .search-results .grp{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:6px 8px 2px}
@@ -133,7 +135,7 @@ table tbody tr:hover td{background:var(--surface-2)}
 }
 
 /* ---- responsive: mobile ---- */
-.navToggle{display:none;background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--fg)}
+.navToggle{display:none;order:2;background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--fg)}
 @media (max-width:860px){
   .navToggle{display:flex;align-items:center;justify-content:center}
   nav.tabs{flex-basis:100%;display:none;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:10px}
@@ -165,25 +167,25 @@ table tbody tr:hover td{background:var(--surface-2)}
         <div class="brand-sub" id="clienteNombre">Cargando…</div>
       </div>
     </div>
+    <button class="navToggle" id="navToggle" type="button" aria-label="Menú">☰</button>
+    <nav class="tabs">
+      <a href="#" class="navlink" id="navNumeros"><span class="ico">📊</span>Resumen</a>
+      <a href="#" class="navlink" id="navMovimientos"><span class="ico">💵</span>Movimientos</a>
+      <a href="#" class="navlink" id="navCalendario"><span class="ico">📅</span>Calendario</a>
+      <span class="navlink disabled"><span class="ico">🧲</span>CRM</span>
+      <a href="#" class="navlink" id="navClientes"><span class="ico">👤</span>Clientes</a>
+      <a href="#" class="navlink" id="navMetricas"><span class="ico">📈</span>Métricas</a>
+      <a href="#" class="navlink" id="navPrecios"><span class="ico">🏷️</span>Precios</a>
+      <a href="#" class="navlink" id="navPauta"><span class="ico">📣</span>Pauta</a>
+      <a href="#" class="navlink" id="navAlertas"><span class="ico">🔔</span>Alertas</a>
+      <span class="navlink disabled"><span class="ico">🌐</span>Landing</span>
+    </nav>
     <div class="search-wrap">
       <input id="buscarGlobal" class="search-input" type="search" placeholder="Buscar cliente, turno, pago…" autocomplete="off">
       <div class="search-results" id="buscarResultados"></div>
     </div>
-    <button class="navToggle" id="navToggle" type="button" aria-label="Menú">☰</button>
-    <nav class="tabs">
-      <a href="#" class="navlink" id="navNumeros">Resumen</a>
-      <a href="#" class="navlink" id="navMovimientos">Movimientos</a>
-      <a href="#" class="navlink" id="navCalendario">Calendario</a>
-      <span class="navlink disabled">CRM</span>
-      <a href="#" class="navlink" id="navClientes">Clientes</a>
-      <a href="#" class="navlink" id="navMetricas">Métricas</a>
-      <a href="#" class="navlink" id="navPrecios">Precios</a>
-      <a href="#" class="navlink" id="navPauta">Pauta</a>
-      <a href="#" class="navlink" id="navAlertas">Alertas</a>
-      <span class="navlink disabled">Landing</span>
-    </nav>
     <div class="statusbar">
-      <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:none;text-decoration:none">← System</a>
+      <a href="/app.html" class="btn ghost small" id="volverSystem" style="display:flex;visibility:hidden;text-decoration:none">← System</a>
       <a href="#" class="btn ghost small" id="navConfiguracion" style="text-decoration:none">⚙ Configuración</a>
       <button class="logout" id="logoutBtn" type="button">Cerrar sesión</button>
     </div>
@@ -295,7 +297,7 @@ function aplicarTemaCliente(cliente) {
   try { localStorage.setItem('ultimo_tema', JSON.stringify({ color_primario: cliente.color_primario, color_secundario: cliente.color_secundario })); } catch (e) {}
 }
 
-const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR');
+const money = (n) => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
 const fmtDia = (iso) => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 function linkWhatsapp(telefono, mensaje) { return `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`; }
 
@@ -312,7 +314,7 @@ async function resolverCliente() {
 
   const perfil = (await sb(`profiles?id=eq.${session.user.id}&select=role`))[0];
   if (perfil.role === 'admin') {
-    $('volverSystem').style.display = 'flex';
+    $('volverSystem').style.visibility = 'visible';
   } else {
     const uc = (await sb(`user_clients?user_id=eq.${session.user.id}&client_id=eq.${clientId}&select=client_id&limit=1`))[0];
     if (!uc) throw new Error('No tenés acceso a este cliente.');
