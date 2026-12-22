@@ -29,6 +29,7 @@ const DEBOUNCE_MS = 15 * 60 * 1000;
 
 const MENSAJE_POR_TIPO = {
   sin_credito_ia: (e) => `El bot se quedó sin crédito de IA${e.detalle ? ` (${e.detalle})` : ''}`,
+  error_bot: (e) => `El bot tuvo un error${e.detalle ? `: ${e.detalle}` : ''}`,
 };
 
 async function alertasDeCliente(clientId) {
