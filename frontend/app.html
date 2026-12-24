@@ -785,14 +785,16 @@ function chkCodeConfig() {
   const duenoLabel = chkData.dueno ? (chkData.dueno.full_name || chkData.dueno.email) : 'Dueño/a';
   const personalLabel = m.personal_nombre || 'Encargado';
   return [
+    `cat > clientes/${m.slug || '&lt;slug&gt;'}/config.json <<'EOF'`,
     '{',
     `  "instancia": ${chkTok(m.slug, 'slug')},`,
     '  "grupoJid": "",',
     `  "duenoJid": ${chkTok(m.dueno_tel, 'teléfono WhatsApp del dueño')},`,
     `  "personas": { ${m.dueno_tel ? `"${m.dueno_tel}"` : '&lt;falta: teléfono del dueño&gt;'}: "${duenoLabel} (dueña)", ${m.personal_tel ? `"${m.personal_tel}"` : '&lt;falta: teléfono del encargado&gt;'}: "${personalLabel}" },`,
     `  "anthropicUserProfileId": ${chkTok(chkData.anthropicNombre, 'perfil de Anthropic (paso 8)')},`,
-    `  "nucleo": { "apiKey": ${chkTok(chkData.botApiKey, 'bot_api_key (paso 7)')}, "clientId": <span class="ph">"${chkClientId}"</span> }`,
+    `  "nucleo": { "baseUrl": <span class="ph">"https://nucleo-os-detailing-zeta.vercel.app"</span>, "apiKey": ${chkTok(chkData.botApiKey, 'bot_api_key (paso 7)')}, "clientId": <span class="ph">"${chkClientId}"</span> }`,
     '}',
+    'EOF',
   ];
 }
 function chkCodeVincular() { return [`CLIENTE=${chkTok(chkData.manual.slug, 'slug')} NOMBRE=${chkTok(chkData.manual.grupo_nombre, 'nombre del grupo (paso 11)')} ./infra/buscar-grupo.sh`]; }
@@ -824,9 +826,9 @@ const CHK_STEPS = [
   { tipo: 'interno', title: 'Crear la instancia de Evolution', desc: 'Por terminal, en rdetail-bot. Elegí el slug de la carpeta.',
     how: 'Primero elegí y guardá el slug (ej. "bb-detail") y después corré el comando de abajo, parado en la carpeta rdetail-bot.',
     accion: 'slug', code: chkCodeInstancia, manualFlag: 'instancia_creada' },
-  { tipo: 'interno', title: 'Completar la config', desc: 'clientes/&lt;slug&gt;/config.json — se arma con lo que ya cargaste arriba.',
+  { tipo: 'interno', title: 'Completar la config', desc: 'clientes/&lt;slug&gt;/config.json — se crea con un solo pegado en la terminal.',
     dep: 'Tiene que existir antes del paso 12.',
-    how: 'Copiá el JSON de abajo (copiá config.ejemplo.json como base) en clientes/&lt;slug&gt;/config.json. Lo que está en naranja todavía falta.',
+    how: 'Copiá el comando de abajo con el botón Copiar y pegalo ENTERO de una (no lo cortes) en la terminal, parado en la carpeta rdetail-bot: ya trae el "cat > ... &lt;&lt;EOF" armado, así que crea el archivo solo, sin que tengas que escribir nada a mano ni abrir un editor. Lo que está en naranja todavía falta.',
     accion: 'telefonos', code: chkCodeConfig, manualFlag: 'config_completada' },
   { tipo: 'cliente', title: 'Escanear el QR de WhatsApp', desc: 'Con el teléfono del negocio, y agregarlo al grupo del cliente.',
     dep: 'Depende del paso 9 (instancia ya creada).',
