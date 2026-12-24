@@ -370,8 +370,8 @@ table tbody tr:hover td{background:var(--surface-2)}
       <label style="margin:0" for="cAnthropic">Ya creé el perfil de Anthropic separado para este cliente</label>
     </div>
     <div style="margin:4px 0 0">
-      <label style="font-size:11px;color:var(--muted)">Nombre del perfil / API key (ej. rdetail-prod) — solo para identificarlo, nunca la key real</label>
-      <input id="cAnthropicPerfilNombre" placeholder="rdetail-prod">
+      <label style="font-size:11px;color:var(--muted)">Id del perfil de Anthropic (empieza con "uprof_...", lo devuelve ./infra/crear-perfil-anthropic.sh) — NO el nombre de una Clave de API</label>
+      <input id="cAnthropicPerfilNombre" placeholder="uprof_011Chr8tocQsAh9adj5BR7p3">
     </div>
 
     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:14px 0 8px">Accesos internos</div>
@@ -779,6 +779,7 @@ let chkData = null; // última respuesta de /api/alta-checklist?clientId=
 
 function chkTok(v, label) { return v ? `<span class="ph">"${v}"</span>` : `<span class="missing">&lt;falta: ${label}&gt;</span>`; }
 
+function chkCodeAnthropic() { return [`CLIENTE=${chkTok(chkData.manual.slug, 'slug — lo cargás en el paso de más abajo, "Crear la instancia de Evolution"')} ./infra/crear-perfil-anthropic.sh`]; }
 function chkCodeInstancia() { return [`CLIENTE=${chkTok(chkData.manual.slug, 'slug elegido en rdetail-bot')} ./infra/crear-instancia.sh`]; }
 function chkCodeConfig() {
   const m = chkData.manual;
@@ -820,9 +821,9 @@ const CHK_STEPS = [
     accion: 'editar-cliente' },
   { tipo: 'interno', title: 'Generar el bot_api_key', desc: 'Antes era un UPDATE a mano en Supabase. Ahora es un botón.',
     accion: 'generar-bot-key' },
-  { tipo: 'interno', title: 'Crear perfil de usuario de Anthropic', desc: 'Se crea a mano en la Consola de Anthropic — acá solo se registra que ya se hizo.',
-    how: 'Andá a console.anthropic.com, creá el perfil/API key para este cliente, y volvé acá a tildarlo con el nombre que le pusiste (ej. "bb-detail-prod"). La key real nunca se carga en Nucleo OS.',
-    accion: 'anthropic' },
+  { tipo: 'interno', title: 'Crear perfil de usuario de Anthropic', desc: 'Por terminal, en rdetail-bot. NO es una Clave de API nueva.',
+    how: 'Corré el comando de abajo, parado en la carpeta rdetail-bot. Te devuelve un id que arranca con "uprof_..." — pegá ESE id acá abajo (no un nombre inventado: si acá termina pegado el nombre de una Clave de API en vez del uprof_..., Claude rechaza todos los mensajes del grupo y el bot contesta siempre "se me cayo el sistema").',
+    accion: 'anthropic', code: chkCodeAnthropic },
   { tipo: 'interno', title: 'Crear la instancia de Evolution', desc: 'Por terminal, en rdetail-bot. Elegí el slug de la carpeta.',
     how: 'Primero elegí y guardá el slug (ej. "bb-detail") y después corré el comando de abajo, parado en la carpeta rdetail-bot.',
     accion: 'slug', code: chkCodeInstancia, manualFlag: 'instancia_creada' },
@@ -999,7 +1000,7 @@ window.chkGenerarBotKey = async () => {
 };
 
 window.chkAbrirAnthropic = () => {
-  const nombre = prompt('Nombre del perfil/API key en la Consola de Anthropic (ej. "bb-detail-prod"):', chkData.anthropicNombre || '');
+  const nombre = prompt('Id que devolvió el comando de arriba (empieza con "uprof_..."). NO el nombre de una Clave de API:', chkData.anthropicNombre || '');
   if (nombre === null) return;
   api(`clientes?id=${chkClientId}`, { method: 'PATCH', body: { perfil_anthropic_creado: true, anthropic_perfil_nombre: nombre.trim() || null } })
     .then(cargarChecklist)
