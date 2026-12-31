@@ -688,6 +688,7 @@ $('cAbrirDrive').addEventListener('click', () => {
 });
 
 $('cGuardar').addEventListener('click', async () => {
+  if ($('cGuardar').disabled) return;
   $('cErr').textContent = '';
   const nombre = $('cNombre').value.trim();
   if (!nombre) { $('cErr').textContent = 'Falta el nombre del negocio.'; return; }
@@ -723,6 +724,7 @@ $('cGuardar').addEventListener('click', async () => {
     },
   };
 
+  $('cGuardar').disabled = true;
   try {
     let clientId = clienteEditando;
     if (clienteEditando) {
@@ -764,6 +766,8 @@ $('cGuardar').addEventListener('click', async () => {
     else if (chkClientId === clientId) await cargarChecklist();
   } catch (err) {
     $('cErr').textContent = err.message;
+  } finally {
+    $('cGuardar').disabled = false;
   }
 });
 
